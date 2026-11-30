@@ -1,40 +1,42 @@
-# SRCA — INTEX Fall 2026
+# Solomon Rise & Care (SR&C) — INTEX Fall 2026
 
-Website, admin site and offline field app for the **Solomon Rise & Care Association (SRCA)**, a non-profit in the Solomon Islands working on education, basic needs (water, shelter) and job creation.
+Website, staff admin and offline field app for **Solomon Rise & Care**, a non-profit in the Solomon Islands working on education, clean water & shelter, and job creation.
+
+**Live prototype:** https://aaronpace7913.github.io/srca/ (updates about a minute after every merge to `main`)
 
 ## What's here
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | Bare-bones clickable prototype of all three parts (public site, admin, field app) in one self-contained HTML file. Used for ideation — not the production app. |
+| `index.html` | The whole prototype: public site, staff admin and field app in one file. No build step. |
+| `img/` | Photos from SR&C's deck, cropped and compressed to about 100 KB each. |
+| `manifest.json`, `sw.js`, `icon-*.png` | Make the field app installable on Android ("Add to Home screen") and able to open with no signal. |
 
-## Run the prototype
+## Try it
 
-Live at **https://aaronpace7913.github.io/srca/** (updates a minute after every push to `main`). Or open `index.html` locally in any browser.
+- **Public site:** the stats on Home are *added up from approved field reports*. SR&C's real figures (977 children, 105 WASH stations, 110 employees, 65 women fed, 600+ microloans) are seeded as "baseline" reports.
+- **Staff admin:** `#admin`. Use the prefilled login, pick a role, MFA code `482913`. Opens on the **Today** screen.
+- **Field app:** `#field`. Five one-tap steps: where → what → how many → photo/voice + consent → save. Tap the green "Online" pill to fake losing signal.
+- **Requirements map:** `#checklist`. Lists every requirement and where it lives.
+- Data is saved in your browser only. Use *Field app › Demo tools › Reset demo data* to start over.
 
-- Start at **Requirements map** — every client requirement with a link to where it lives in the prototype.
-- **Admin login:** use the prefilled email/password, pick a role (admin / editor / viewer), MFA code `482913`.
-- **Field app:** toggle *Airplane mode*, save entries, reconnect to sync. "Acceptance test" adds 10 offline entries.
-- All data is sample data held in memory; reloading resets it.
+## Design decisions
 
-## What's stubbed in the prototype
+- **No donor accounts.** Donors get a private "magic link" to their conversation instead of a password. Staff reply from the admin inbox; replies go out by email.
+- **Separate staff login.** Staff log in at `#admin` (linked only from the footer), with MFA. Donors never see it.
+- **The field app is a PWA, not a Kotlin app.** The brief asks for "a mobile web app (installable as a progressive web app)". It shares the same server and database as the website and works on any cheap Android through Chrome.
+- **System fonts, inline icons, lazy photos.** This keeps first load small on slow 3G.
 
-- No database — everything resets on reload (real build: PostgreSQL on RDS/Aurora).
-- MFA, GPS and email are simulated (emails show as previews).
-- AI triage is keyword rules standing in for an AI API call.
-- Map is a simplified SVG of the islands.
-- Offline storage is in memory (real build: IndexedDB + service worker).
+## Still to build (team)
 
-## Not covered yet (team deliverables)
-
-Logo & brand kit · ERD / 3NF normalization / SQL script (IS 402) · Node app with login, cookies, external API (IS 403) · AWS Beanstalk, VPC, HTTPS, Secrets Manager (IS 404) · build-vs-buy, running costs, threat model, backups, handoff docs · AI disclosure statement.
+Node/Express + PostgreSQL backend (IS 402/403) · real login, MFA and sessions (cookies) · IndexedDB + background photo upload · real email (SPF/DKIM/DMARC) · AI API · AWS Beanstalk deployment (IS 404) · logo and brand kit · handoff docs.
 
 ## Working together
 
-1. Create a branch for each feature: `git checkout -b feature/<name>`
-2. Push and open a pull request into `main`.
-3. Get a teammate to review, then merge. (IS 404 requires a link to a merged PR from a feature branch.)
+1. `git checkout -b feature/<name>`
+2. Push, open a pull request into `main`, and get a teammate to review it.
+3. Merge. Merged PRs are required for IS 404.
 
 ## AI disclosure
 
-The initial prototype in `index.html` was generated with Claude (Anthropic) from the INTEX requirements. The team is responsible for reviewing, testing and extending it.
+The prototype was generated with Claude (Anthropic) from the INTEX requirements, the SR&C deck and the team's FigJam board. The team reviews, tests and extends it.
