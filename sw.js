@@ -1,0 +1,28 @@
+// Service worker: keeps the app working with no signal.
+// Strategy: serve the saved copy first (fast, works offline), then refresh it in the background.
+// Bump VERSION whenever you change cached files so phones pick up the new version.
+const VERSION = 'srca-v2';
+const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png',
+  './img/team.jpg', './img/water.jpg', './img/crew.jpg', './img/cafe.jpg'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return; // never cache uploads or API writes
+  e.respondWith(caches.open(VERSION).then(async cache => {
+    const saved = await cache.match(e.request, { ignoreSearch: true });
+    const fresh = fetch(e.request).then(res => {
+      if (res.ok && new URL(e.request.url).origin === location.origin) cache.put(e.request, res.clone());
+      return res;
+    }).catch(() => saved);
+    return saved || fresh;
+  }));
+});

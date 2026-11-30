@@ -3,423 +3,567 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SRCA Prototype</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#0a3a66">
+<meta name="description" content="Solomon Rise & Care uplifts families in the Solomon Islands through education, clean water and shelter, and job creation.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Solomon Rise &amp; Care</title>
 <style>
-/* VOICE: warm, plain, trustworthy — a working prototype for a small island non-profit
-   IDEA: a sunrise over the reef, taken from the Solomon Islands flag's blue, green and gold
-   PICTURE: an SVG map of the islands with live project pins fed by approved field entries
-   COLOUR and TYPE: ocean blue ground bands, reef green support, gold accent; Lexend + Atkinson Hyperlegible
-   LAYOUT: top nav (public / admin / field app), one view at a time by #hash, stacks to one column on phones */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1720);--soft:light-dark(#eef4f8,#13232f);--ink:light-dark(#10212d,#e8f0f5);--mute:light-dark(#4a5f6e,#a9bccb);--blue:light-dark(#0b4f8a,#5fb0f0);--deep:#0a3a66;--green:light-dark(#1d7a4a,#5cc98d);--gold:#f2c230;--red:light-dark(#b3261e,#ff8a80);--line:light-dark(#d3dee6,#2a3e4d)}
+/* Design rules for the team:
+   - System fonts only (no web-font download) so pages stay small on slow 3G.
+   - One accent colour per job: blue = links/buttons, green = good/done, gold = attention, red = problem.
+   - Big tap targets (min 48px) everywhere; field app buttons are 64px+.
+   - One idea per screen. If a screen needs scrolling to find the main button, split it. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1720);--soft:light-dark(#f1f6f9,#13232f);--ink:light-dark(#10212d,#e8f0f5);--mute:light-dark(#4a5f6e,#a9bccb);--blue:light-dark(#0b5394,#6cb6f2);--deep:#0a3a66;--green:light-dark(#1d7a4a,#5cc98d);--gold:#f2c230;--red:light-dark(#b3261e,#ff8a80);--line:light-dark(#d3dee6,#2a3e4d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Lexend,system-ui,sans-serif;line-height:1.1;text-wrap:balance;margin:0 0 .5em}
-h1{font-size:clamp(32px,5vw,48px)}h2{font-size:26px}h3{font-size:19px}
-a{color:var(--blue)}p{max-width:70ch}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.12;text-wrap:balance;margin:0 0 .5em;font-weight:750}
+h1{font-size:clamp(30px,5vw,46px)}h2{font-size:clamp(23px,3vw,30px)}h3{font-size:19px}
+a{color:var(--blue)}p{max-width:68ch}
+img{max-width:100%;display:block}
 .band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
-.wrap{max-width:1240px;margin:0 auto}
+.wrap{max-width:1180px;margin:0 auto}
+.alt{background:var(--soft)}
+/* ---- header ---- */
 header{background:var(--deep);color:#fff;position:sticky;top:0;z-index:5}
-.top{display:flex;align-items:center;gap:12px;padding:8px max(5vw,16px);flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:700 18px Lexend,sans-serif}
-.modes{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
-.modes a,.pnav a{color:#fff;text-decoration:none;padding:8px 12px;border-radius:8px;min-height:40px;display:inline-flex;align-items:center}
-.modes a.on{background:var(--gold);color:#10212d;font-weight:700}
-.pnav{display:flex;gap:2px;overflow-x:auto;padding:0 max(5vw,16px) 6px;background:var(--deep)}
-.pnav a{flex:none;font-size:15px;opacity:.85}.pnav a.on{opacity:1;box-shadow:inset 0 -3px var(--gold)}
-.hero{background:var(--deep);color:#fff;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;align-items:center}
-.hero p{color:#d7e6f2;font-size:18px}
-@media(max-width:800px){.hero{grid-template-columns:1fr}}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.proto{background:#06243f;font-size:13px;display:flex;gap:4px;padding:4px max(5vw,16px);overflow-x:auto;align-items:center}
+.proto span{opacity:.7;flex:none}.proto a{color:#fff;text-decoration:none;padding:4px 10px;border-radius:6px;flex:none}.proto a.on{background:var(--gold);color:#10212d;font-weight:700}
+.top{display:flex;align-items:center;gap:12px;padding:10px max(5vw,16px);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:750;font-size:18px}
+.pnav{display:flex;gap:2px;overflow-x:auto;margin-left:auto}
+.pnav a{color:#fff;text-decoration:none;padding:10px 12px;border-radius:8px;flex:none;font-size:16px}
+.pnav a.on{box-shadow:inset 0 -3px var(--gold)}
+.pnav a.cta{background:var(--gold);color:#10212d;font-weight:700}
+/* ---- public ---- */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center;background:var(--deep);color:#fff}
+.hero p{color:#d7e6f2;font-size:19px}
+.hero img{border-radius:16px;aspect-ratio:4/3;object-fit:cover;width:100%}
+@media(max-width:760px){.hero{grid-template-columns:1fr}}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px}
+.stat{background:var(--soft);border-radius:14px;padding:16px}
+.stat b{display:block;font-size:clamp(30px,4vw,40px);color:var(--blue);line-height:1.1}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
 .card{background:var(--soft);border-radius:14px;padding:18px}
-.stat{font:700 clamp(28px,4vw,40px) Lexend,sans-serif;color:var(--blue)}
-.hero .stat{color:var(--gold)}
-.muted{color:var(--mute);font-size:14px}
-.tag{display:inline-block;font-size:13px;padding:2px 9px;border-radius:99px;background:var(--line);margin:2px 4px 2px 0}
+.alt .card{background:var(--bg)}
+.card.photo{padding:0;overflow:hidden}.card.photo img{aspect-ratio:3/2;object-fit:cover;width:100%}.card.photo div{padding:16px}
+.split{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:760px){.split{grid-template-columns:1fr}}
+.split img{border-radius:14px}
+.muted{color:var(--mute);font-size:15px}
+.big-quote{font-size:clamp(22px,3vw,28px);font-weight:700;border-left:5px solid var(--gold);padding-left:16px;margin:16px 0}
+.tag{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:var(--line);margin:2px 4px 2px 0;white-space:nowrap}
 .tag.ok{background:var(--green);color:#fff}.tag.warn{background:var(--gold);color:#10212d}.tag.bad{background:var(--red);color:#fff}
-button,.btn{font:inherit;font-weight:700;min-height:44px;padding:8px 16px;border-radius:10px;border:2px solid var(--blue);background:var(--blue);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.src{font-size:13px;color:var(--mute);margin-top:10px}
+/* ---- controls ---- */
+button,.btn{font:inherit;font-weight:700;min-height:48px;padding:8px 18px;border-radius:12px;border:2px solid var(--blue);background:var(--blue);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 button.ghost,.btn.ghost{background:transparent;color:var(--blue)}
-button.sm{min-height:34px;padding:4px 10px;font-size:14px}
+.hero .btn.ghost{color:#fff;border-color:#fff}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#10212d}
+button.sm{min-height:38px;padding:4px 12px;font-size:15px}
+button.ok{background:var(--green);border-color:var(--green)}
 button:disabled{opacity:.45;cursor:not-allowed}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-label{display:block;font-weight:700;margin:12px 0 4px}
-input,select,textarea{font:inherit;font-size:16px;width:100%;padding:10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
-input[type=checkbox],input[type=radio]{width:auto;margin-right:6px}
-.chk{font-weight:400;display:flex;align-items:center;margin:4px 0}
-.form{max-width:640px}
+label{display:block;font-weight:700;margin:14px 0 4px}
+input,select,textarea{font:inherit;font-size:17px;width:100%;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input[type=checkbox]{width:22px;height:22px;margin-right:10px;flex:none}
+.chk{font-weight:400;display:flex;align-items:center;margin:6px 0}
+.form{max-width:620px}
 .hp{position:absolute;left:-9999px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
-td.n,th.n{text-align:right}
-.scroll{overflow-x:auto}
-.side{display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px}
-.side nav{display:flex;flex-direction:column;gap:4px}
-.side nav button{justify-content:flex-start;background:transparent;color:var(--ink);border-color:transparent}
-.side nav button.on{background:var(--soft);border-color:var(--blue)}
-@media(max-width:800px){.side{grid-template-columns:1fr}.side nav{flex-direction:row;overflow-x:auto}.side nav button{flex:none}}
-.note{border-left:4px solid var(--gold);background:var(--soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0;font-size:15px}
-.fig{position:relative;background:#0a3a66;border-radius:14px;overflow:hidden}
-.fig svg{display:block;width:100%;height:auto}
-.phone{max-width:400px;margin:0 auto;border:10px solid #222;border-radius:28px;overflow:hidden;background:var(--bg)}
-.phone .bar{background:var(--deep);color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center}
-.phone .body{padding:14px;max-height:none}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
-.bars div{margin:6px 0}.bars span{display:block;height:14px;background:var(--green);border-radius:4px}
-.thumb{width:72px;height:54px;object-fit:cover;border-radius:6px}
-.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:9;max-width:90vw}
-pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:8px;font-size:14px;overflow-x:auto}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.note{border-left:4px solid var(--gold);background:var(--soft);padding:10px 14px;border-radius:0 10px 10px 0;margin:14px 0;font-size:15px}
+.fig{background:#0a3a66;border-radius:14px;overflow:hidden}.fig svg{display:block;width:100%;height:auto}
+.pin{cursor:pointer}
+.bars div{margin:8px 0}.bars span{display:block;height:12px;background:var(--green);border-radius:4px;margin-top:4px}
 footer{background:var(--deep);color:#cfe0ee}footer a{color:#fff}
-@media(prefers-reduced-motion:no-preference){.pin{transition:r .2s}.pin:hover{r:11}}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700}.stack td:empty{display:none}}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:9;max-width:92vw;font-weight:600}
+pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:10px;font-size:14px;overflow-x:auto}
+/* ---- admin ---- */
+.side{display:grid;grid-template-columns:190px minmax(0,1fr);gap:24px}
+.side nav{display:flex;flex-direction:column;gap:4px}
+.side nav button{justify-content:flex-start;background:transparent;color:var(--ink);border-color:transparent;font-weight:600}
+.side nav button.on{background:var(--soft);border-color:var(--blue)}
+.side nav .count{margin-left:auto;background:var(--gold);color:#10212d;border-radius:99px;padding:0 8px;font-size:13px}
+@media(max-width:800px){.side{grid-template-columns:1fr}.side nav{flex-direction:row;overflow-x:auto}.side nav button{flex:none}}
+.todo{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:12px;background:var(--soft);margin:10px 0;flex-wrap:wrap}
+.todo .ic{width:12px;height:12px;border-radius:50%;flex:none}
+.thread{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.msg{max-width:85%;padding:10px 14px;border-radius:14px;background:var(--soft)}
+.msg.staff{align-self:flex-end;background:var(--blue);color:#fff}
+.msg small{display:block;opacity:.75;font-size:12px;margin-top:4px}
+.thumb{width:72px;height:54px;object-fit:cover;border-radius:6px}
+/* ---- field app ---- */
+.phone{max-width:420px;margin:0 auto;border:10px solid #1a1a1a;border-radius:30px;overflow:hidden;background:var(--bg);min-height:640px;display:flex;flex-direction:column}
+@media(max-width:480px){.phone{border:0;border-radius:0;max-width:none}.field-band{padding:0}}
+.phone .bar{background:var(--deep);color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.phone .body{padding:16px;flex:1;display:flex;flex-direction:column}
+.dots{display:flex;gap:6px;margin-bottom:12px}.dots i{flex:1;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--blue)}
+.choices{display:grid;gap:10px}
+.choice{min-height:68px;justify-content:flex-start;text-align:left;font-size:18px;background:var(--soft);color:var(--ink);border-color:var(--line)}
+.choice.on{border-color:var(--blue);background:light-dark(#e3f0fb,#16324a)}
+.choice svg{flex:none}
+.stepper{display:flex;align-items:center;gap:8px}.stepper input{text-align:center;font-size:24px;font-weight:700}
+.stepper button{min-width:56px;font-size:24px}
+.foot{margin-top:auto;display:flex;gap:10px;padding-top:16px}.foot button{flex:1;min-height:58px;font-size:18px}
+.netpill{border:0;min-height:34px;padding:4px 12px;font-size:14px;border-radius:99px}
+.sendlist div{padding:10px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+@media(prefers-reduced-motion:no-preference){.pin{transition:r .15s}.pin:hover{r:12}}
 </style>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header>
-  <div class="top">
-    <a class="brand" href="#home" aria-label="SRCA home">
-      <svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#1d7a4a"/><path d="M8 24a12 12 0 0 1 24 0z" fill="#f2c230"/><path d="M5 27q5-3 10 0t10 0 10 0" stroke="#fff" stroke-width="2.5" fill="none"/><path d="M7 32q5-3 10 0t10 0 7 0" stroke="#fff" stroke-width="2.5" fill="none"/></svg>
+  <div class="proto" aria-label="Prototype sections"><span>Prototype:</span>
+    <a href="#home" data-m="public">Public site</a><a href="#admin" data-m="admin">Staff admin</a><a href="#field" data-m="field">Field app</a><a href="#checklist" data-m="checklist">Requirements map</a>
+  </div>
+  <div class="top" id="topbar">
+    <a class="brand" href="#home" aria-label="Solomon Rise and Care home">
+      <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#1d7a4a"/><path d="M8 24a12 12 0 0 1 24 0z" fill="#f2c230"/><path d="M5 27q5-3 10 0t10 0 10 0" stroke="#fff" stroke-width="2.5" fill="none"/><path d="M7 32q5-3 10 0t10 0 7 0" stroke="#fff" stroke-width="2.5" fill="none"/></svg>
       Solomon Rise &amp; Care
     </a>
-    <nav class="modes" aria-label="Prototype sections">
-      <a href="#checklist" data-m="checklist">Requirements map</a>
-      <a href="#home" data-m="public">Public site</a>
-      <a href="#admin" data-m="admin">Admin</a>
-      <a href="#field" data-m="field">Field app</a>
-    </nav>
+    <nav class="pnav" id="pnav" aria-label="Main"></nav>
   </div>
-  <nav class="pnav" id="pnav" aria-label="Public site"></nav>
 </header>
 <main id="main" tabindex="-1"></main>
-<footer class="band"><div class="wrap row" style="justify-content:space-between">
-  <span>Solomon Rise &amp; Care Association · Registered charitable association, est. 2025</span>
-  <span><a href="#privacy">Privacy policy</a> · <a href="#accountability">Accountability</a> · <a href="#contact">Contact</a></span>
+<footer class="band" id="foot"><div class="wrap row" style="justify-content:space-between">
+  <span>Solomon Rise &amp; Care (SR&amp;C) · Honiara, Solomon Islands</span>
+  <span><a href="#privacy">Privacy</a> · <a href="#accountability">Accountability</a> · <a href="#contact">Contact</a> · <a href="#admin">Staff login</a></span>
 </div></footer>
 <div id="toast" class="toast" role="status" hidden></div>
 
 <script>
 {
-/* ============ DATA (all sample data for the prototype; in the real build this lives in PostgreSQL) ============ */
-const P={education:'Education',needs:'Basic needs',jobs:'Job creation'};
+/* =====================================================================
+   DATA
+   Everything below would live in PostgreSQL in the real build.
+   Headline numbers on the public site are SUMS of approved field entries.
+   The "baseline" entries hold SR&C's own program figures (Nov 2026 deck),
+   so the site starts with real numbers and grows as field staff add entries.
+   ===================================================================== */
+const P={education:'Education',needs:'Clean water & shelter',jobs:'Job creation'};
+const METRIC={children:'children in school',wash:'WASH stations built',washPeople:'people with safe water',homes:'homes repaired',food:'widows & single mothers fed',employees:'local employees',loans:'microloans given',served:'people served',hours:'hours worked',revenue:'monthly revenue (SBD)'};
 const day=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.toISOString().slice(0,10)};
-const S={
-  role:null,user:null,mfa:false,adminTab:'overview',online:true,prefill:'',crmF:{type:'',status:'',pillar:'',owner:''},
-  staff:['Mele (Partnerships)','John (Programs)','Grace (Finance)'],
-  places:[
-    {id:'p1',kind:'project',name:'Malaita Primary Literacy',pillar:'education',lat:-8.95,lng:160.85,goal:'Every child in 4 village schools reading at grade level'},
-    {id:'p2',kind:'project',name:'Guadalcanal Rain-Water Tanks',pillar:'needs',lat:-9.55,lng:160.3,goal:'Clean water within 200 m of every household in 6 villages'},
-    {id:'p3',kind:'project',name:'Western Shelter Repairs',pillar:'needs',lat:-8.25,lng:157.4,goal:'Cyclone-resilient roofs for 40 homes'},
-    {id:'p4',kind:'project',name:'Honiara Teacher Training',pillar:'education',lat:-9.43,lng:159.95,goal:'Train 30 local teachers in literacy methods'},
-    {id:'b1',kind:'business',name:'Gizo Bakery',pillar:'jobs',lat:-8.1,lng:156.84,start:'2025-06-01',what:'Bread and buns for Gizo town and schools',target:6000},
-    {id:'b2',kind:'business',name:'Auki Sewing Co-op',pillar:'jobs',lat:-8.77,lng:160.7,start:'2025-09-15',what:'School uniforms and repairs',target:4000},
-    {id:'b3',kind:'business',name:'Honiara Solar Repair',pillar:'jobs',lat:-9.44,lng:159.97,start:'2026-02-01',what:'Repairs and installs small solar kits',target:5000}
-  ],
-  entries:[],queue:[],inquiries:[],consents:[],apps:[],overrides:[],audit:[],
-  pages:{mission:{live:'We help Solomon Islands communities learn, stay healthy and earn — working village by village, alongside local leaders.',draft:null,history:[]}},
-  problems:[
-    {id:'u1',title:'Offline literacy tracker for village teachers',pillar:'education',budget:3000,milestones:['Prototype','Field pilot','Handoff']},
-    {id:'u2',title:'Low-cost water-tank level sensor',pillar:'needs',budget:2500,milestones:['Design','Build 5 units','Report']},
-    {id:'u3',title:'Bookkeeping training for small business staff',pillar:'jobs',budget:1500,milestones:['Curriculum','Teach','Evaluate']}
-  ]
-};
-let nid=100;const id=p=>p+(++nid);
-const E=(o)=>S.entries.push(Object.assign({id:id('E-'),status:'approved',by:'Field staff',photos:[],m:{}},o));
-E({ref:'p1',pillar:'education',type:'served',date:day(40),m:{served:120},note:'Reading groups started in 2 schools'});
-E({ref:'p1',pillar:'education',type:'served',date:day(12),m:{served:85},note:'Third school joined'});
-E({ref:'p2',pillar:'needs',type:'served',date:day(25),m:{served:310},note:'4 tanks installed'});
-E({ref:'p3',pillar:'needs',type:'visit',date:day(18),m:{served:64},note:'11 roofs complete'});
-E({ref:'p4',pillar:'education',type:'served',date:day(9),m:{served:22},note:'Teacher workshop week 2'});
-E({ref:'b1',pillar:'jobs',type:'business',date:day(6),m:{employees:5,hours:780,revenue:4200}});
-E({ref:'b2',pillar:'jobs',type:'business',date:day(8),m:{employees:4,hours:520,revenue:2100}});
-E({ref:'b3',pillar:'jobs',type:'business',date:day(5),m:{employees:3,hours:400,revenue:2600}});
-E({ref:'b1',pillar:'jobs',type:'story',date:day(14),note:'Rose started as a baker\'s helper; she now runs the morning shift and trains two new staff.',story:true,consentBy:'Rose (self)',child:false});
-E({ref:'p2',pillar:'needs',type:'story',date:day(20),note:'The new tank means the children no longer walk 40 minutes for water before school.',story:true,consentBy:'Village chief + parents',child:true,guardian:'Parent (signed form)'});
-E({ref:'p2',pillar:'needs',type:'served',date:day(2),m:{served:95},note:'2 more tanks',status:'pending'});
-E({ref:'b2',pillar:'jobs',type:'business',date:day(1),m:{employees:5,hours:600,revenue:2500},status:'pending'});
-S.entries.filter(e=>e.story).forEach(e=>S.consents.push({id:id('C-'),entry:e.id,who:e.consentBy,date:e.date,child:e.child,guardian:e.guardian||'',withdrawn:false}));
-const I=(o)=>S.inquiries.push(Object.assign({id:id('Q-'),status:'New',notes:[],contacts:[],owner:'',responded:null,phone:'',org:'',country:'USA – Utah',support:['funding'],newsletter:false,source:'#contact'},o));
-I({type:'donor',name:'Sam Peterson',email:'sam@example.com',pillars:['education'],message:'I would like to sponsor a classroom library. How do monthly gifts work?',date:day(9),giving:'$1k–5k'});
-I({type:'university',name:'Dr. Ana Lee',email:'alee@example.edu',org:'State University – Engineering',university:'Mechanical Engineering capstone',pillars:['needs'],support:['student projects'],message:'Our capstone teams could design water filters.',date:day(3),owner:'John (Programs)',status:'Contacted',responded:day(2)});
-I({type:'business',name:'Kai Tan',email:'kai@example.com',org:'Pacific Solar Ltd – Ops lead',pillars:['jobs'],support:['in-kind','expertise'],message:'We can donate solar kits and train technicians.',date:day(12),owner:'Mele (Partnerships)',status:'In conversation',responded:day(10)});
-I({type:'funder',name:'Ruth Adams',email:'grants@example.org',org:'Example Family Foundation – Program officer',pillars:['education','needs'],support:['funding'],giving:'$25k+',message:'Please send your governance documents and latest annual report.',date:day(8)});
-I({type:'other',name:'Win Big',email:'promo@spam.example',pillars:['jobs'],message:'CLICK HERE for cheap crypto loans!!! http://x',date:day(1)});
-S.apps.push({id:id('A-'),problem:'u1',team:'BYU IS Team 4',contact:'team4@example.edu',pitch:'React PWA with offline sync, tested on a $90 Android.',scores:null,status:'Submitted',milestones:[]});
-const log=(what)=>S.audit.unshift({when:new Date().toLocaleString(),who:S.user?S.user+' ('+S.role+')':'Public',what});
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random());
+const PLACES=[ /* locations are approximate placeholders until SR&C confirms them */
+  {id:'school',kind:'program',name:'School fees & essentials',pillar:'education',lat:-9.43,lng:159.95,metrics:['children'],blurb:'Fees from nursery through Form 7, plus uniforms, books and mentoring.'},
+  {id:'wash',kind:'program',name:'WASH stations',pillar:'needs',lat:-9.5,lng:160.15,metrics:['wash','washPeople'],blurb:'A water tank, toilet, shower and sink at members’ homes, built by local SR&C crews.'},
+  {id:'homes',kind:'program',name:'Home repairs',pillar:'needs',lat:-9.46,lng:159.82,metrics:['homes'],blurb:'Fixing and cyclone-proofing homes for widows, the elderly and single parents.'},
+  {id:'food',kind:'program',name:'Food support',pillar:'needs',lat:-9.41,lng:160.05,metrics:['food'],blurb:'Food for widows and single mothers with no way to earn and no family to help.'},
+  {id:'team',kind:'program',name:'SR&C local team',pillar:'jobs',lat:-9.44,lng:159.98,metrics:['employees'],blurb:'Local staff based in Honiara — the first job for many.'},
+  {id:'cafe',kind:'business',name:'Café / shave ice shop',pillar:'jobs',lat:-9.425,lng:159.965,metrics:['employees','hours','revenue'],status:'Pilot 1 · planning',start:'6-month pilot',blurb:'Led by the SR&C women’s team. Looking at Pematina Plaza or the port; rent quotes and forecast in progress.',photo:'img/cafe.jpg'},
+  {id:'farm',kind:'business',name:'Farming & gardens',pillar:'jobs',lat:-9.55,lng:160.3,metrics:['employees','hours','revenue'],status:'Pilot 2 · planning',start:'6-month pilot',blurb:'Chickens, pigs and crops for local markets. Poultry demand is high — one supplier imports all the day-old chicks.',photo:'img/crew.jpg'},
+  {id:'her',kind:'business',name:'HER Project (with World Vision)',pillar:'jobs',lat:-10.6,lng:161.85,metrics:['employees','revenue','served'],status:'Possible pilot',start:'Proposed',blurb:'Women make and sell reusable sanitary pads, paired with menstrual health education for girls in Makira Province.'}
+];
+const STORE='srca-proto-v2';
+function fresh(){
+  const S={entries:[],queue:[],inquiries:[],consents:[],apps:[],overrides:[],audit:[],sentLog:[],
+    page:{mission:{live:'Uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.',draft:null,history:[]}},
+    problems:[
+      {id:'u1',title:'Offline report tool tested on a $90 Android',pillar:'jobs',budget:3000,milestones:['Prototype','Field pilot in Honiara','Handoff']},
+      {id:'u2',title:'Low-cost water-tank level sensor for WASH stations',pillar:'needs',budget:2500,milestones:['Design','Build 5 units','Report']},
+      {id:'u3',title:'Bookkeeping course for café pilot staff',pillar:'jobs',budget:1500,milestones:['Curriculum','Teach','Evaluate']}
+    ],lastSync:null,nid:100};
+  const E=o=>S.entries.push(Object.assign({id:'E-'+(++S.nid),status:'approved',by:'Field staff',photos:[],m:{}},o));
+  const base={by:'SR&C program records',date:'2026-11-01',type:'baseline',note:'Opening figure from SR&C program data, Nov 2026'};
+  E({...base,ref:'school',pillar:'education',m:{children:977}});
+  E({...base,ref:'wash',pillar:'needs',m:{wash:105,washPeople:450}});
+  E({...base,ref:'food',pillar:'needs',m:{food:65}});
+  E({...base,ref:'team',pillar:'jobs',m:{employees:110,loans:600},note:'110 local staff; 600+ microloans given under the earlier loan model'});
+  /* sample field entries (clearly marked) so reviewers can try the approval flow */
+  E({ref:'homes',pillar:'needs',type:'built',date:day(6),m:{homes:3},note:'Sample entry: roofs strapped down before cyclone season',by:'Daka M. (sample)'});
+  E({ref:'wash',pillar:'needs',type:'built',date:day(2),m:{wash:2,washPeople:9},note:'Sample entry: two tanks installed',status:'pending',by:'Daka M. (sample)',lat:-9.51,lng:160.16});
+  E({ref:'school',pillar:'education',type:'story',date:day(4),story:true,note:'Sample story: a Form 3 student who had left school is back in class and top of her maths group.',status:'approved',by:'Daka M. (sample)',consentBy:'Student + mother (signed form)',child:true,guardian:'Mother'});
+  S.entries.filter(e=>e.story).forEach(e=>S.consents.push({id:'C-'+(++S.nid),entry:e.id,who:e.consentBy,date:e.date,child:!!e.child,guardian:e.guardian||'',withdrawn:false}));
+  const I=o=>S.inquiries.push(Object.assign({id:'Q-'+(++S.nid),status:'New',owner:'',responded:null,phone:'',org:'',country:'USA – Utah',support:['funding'],source:'#contact',thread:[]},o));
+  I({type:'donor',name:'Sam Peterson (sample)',email:'sam@example.com',pillars:['education'],date:day(8),giving:'$1k–5k',thread:[{from:'donor',text:'I would like to pay school fees for a few children. How do monthly gifts work?',date:day(8)}]});
+  I({type:'funder',name:'Ruth Adams (sample)',email:'grants@example.org',org:'Example Family Foundation – Program officer',pillars:['education','needs'],date:day(3),thread:[{from:'donor',text:'Before we consider a grant we need your governance documents and evidence of impact.',date:day(3)}]});
+  I({type:'university',name:'Dr. Ana Lee (sample)',email:'alee@example.edu',org:'State University – Engineering',pillars:['needs'],support:['student projects'],date:day(5),owner:'Mele (Partnerships)',status:'In conversation',responded:day(4),
+    thread:[{from:'donor',text:'Our capstone teams could design a water-tank sensor.',date:day(5)},{from:'staff',by:'Mele (Partnerships)',text:'Wonderful — we posted that exact problem on our University Project Board. Can your team apply there?',date:day(4)}]});
+  I({type:'other',name:'Win Big',email:'promo@spam.example',pillars:['jobs'],date:day(1),thread:[{from:'donor',text:'CLICK HERE for cheap crypto loans!!! http://x',date:day(1)}]});
+  S.apps.push({id:'A-'+(++S.nid),problem:'u1',team:'Sample University IS team',contact:'team@example.edu',pitch:'PWA with offline sync, tested on a low-cost Android in airplane mode.',status:'Submitted',milestones:[]});
+  return S;
+}
+let S;try{S=JSON.parse(localStorage.getItem(STORE))||fresh()}catch{S=fresh()}
+/* UI-only state (not saved) */
+const U={role:null,user:null,mfa:false,tab:'today',open:null,f:{type:'',status:'',pillar:'',owner:''},focus:null,prefill:'',airplane:false,w:null,lang:'en',me:null,rec:null};
+const STAFF=['Mele (Partnerships)','John (Programs)','Grace (Finance)'];
+const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(S))}catch{try{const s2={...S,queue:S.queue.map(q=>({...q,photos:[],voice:null}))};localStorage.setItem(STORE,JSON.stringify(s2))}catch{}}};
+const log=what=>S.audit.unshift({when:new Date().toLocaleString(),who:U.user?U.user+' ('+U.role+')':'Website',what});
 
-/* ============ HELPERS ============ */
+/* ============ helpers ============ */
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=q=>document.querySelector(q);
-const place=r=>S.places.find(p=>p.id===r)||{name:r};
-const toast=t=>{const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,3200)};
-const bdays=(from)=>{let d=new Date(from),n=0;const t=new Date();while(d<t){d.setDate(d.getDate()+1);const w=d.getDay();if(w&&w<6)n++}return n};
-const money=n=>'$'+Number(n||0).toLocaleString();
+const place=r=>PLACES.find(p=>p.id===r)||{name:r,metrics:[]};
+const toast=t=>{const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,3500)};
+const bdays=from=>{let d=new Date(from),n=0;const t=new Date();while(d<t){d.setDate(d.getDate()+1);const w=d.getDay();if(w&&w<6)n++}return n};
+const fmt=n=>Number(n||0).toLocaleString();
+const can=r=>({viewer:0,editor:1,admin:2}[U.role]??-1)>=({viewer:0,editor:1,admin:2}[r]);
 const approved=()=>S.entries.filter(e=>e.status==='approved');
+const total=k=>approved().reduce((s,e)=>s+(+e.m[k]||0),0);
+const asOf=()=>approved().map(e=>e.date).sort().pop();
 const publicStories=()=>approved().filter(e=>e.story&&S.consents.some(c=>c.entry===e.id&&!c.withdrawn&&(!c.child||c.guardian)));
-function results(){ /* Headline results are CALCULATED from approved field entries, never typed in */
-  const a=approved();const served=a.reduce((s,e)=>s+(e.m.served||0),0);
-  const latest={};a.filter(e=>e.type==='business').forEach(e=>{if(!latest[e.ref]||latest[e.ref].date<e.date)latest[e.ref]=e});
-  const biz=Object.values(latest);
-  return{served,jobs:biz.reduce((s,e)=>s+(e.m.employees||0),0),biz:biz.length,rev:biz.reduce((s,e)=>s+(e.m.revenue||0),0),asOf:a.map(e=>e.date).sort().pop(),latest};
-}
-const can=r=>({viewer:0,editor:1,admin:2}[S.role]??-1)>=({viewer:0,editor:1,admin:2}[r]);
+const online=()=>navigator.onLine!==false&&!U.airplane;
+const mline=m=>Object.entries(m||{}).filter(([,v])=>v!==''&&v!=null).map(([k,v])=>`${fmt(v)} ${esc(METRIC[k]||k)}`).join(' · ');
+const late=q=>!q.responded&&bdays(q.date)>5&&q.status!=='Closed';
+const lastFrom=q=>q.thread[q.thread.length-1]||{};
 
-/* ---- AI triage stub: rules stand in for an LLM call. Only inquiry text is sent, never beneficiary data. ---- */
+/* AI triage stub: keyword rules stand in for an AI API. Only inquiry text is sent — never beneficiary data. */
 function triage(q){
-  const t=(q.message+' '+q.org).toLowerCase();
-  const spam=/click here|crypto|loan|http:\/\/|viagra|!!!/.test(t);
-  const type=/universit|capstone|student|professor/.test(t)?'university':/foundation|grant|governance/.test(t)?'funder':/ltd|company|donate .*kits|business/.test(t)?'business':'donor';
-  const pillar=/water|tank|shelter|roof/.test(t)?'needs':/job|business|solar|baker|train tech/.test(t)?'jobs':'education';
-  const value=spam?'none':/\$25k|foundation|grant/.test(t+q.giving)?'high':/sponsor|monthly|kits/.test(t)?'medium':'low';
-  const owner={education:'John (Programs)',needs:'John (Programs)',jobs:'Mele (Partnerships)'}[pillar];
-  return{spam,type,pillar,value,owner,conf:spam?0.95:0.72};
+  const t=(q.thread.map(m=>m.text).join(' ')+' '+q.org).toLowerCase();
+  const spam=/click here|crypto|loan!|http:\/\/|!!!/.test(t);
+  const type=/universit|capstone|student|professor/.test(t)?'university':/foundation|grant|governance/.test(t)?'funder':/ltd|company|business/.test(t)?'business':'donor';
+  const pillar=/water|tank|shelter|roof|home|food/.test(t)?'needs':/job|business|caf|farm|pilot/.test(t)?'jobs':'education';
+  const value=spam?'none':/grant|foundation|\$25k/.test(t+(q.giving||''))?'high':/monthly|sponsor|fees/.test(t)?'medium':'low';
+  return{spam,type,pillar,value,owner:pillar==='jobs'?'Mele (Partnerships)':type==='funder'?'Grace (Finance)':'John (Programs)'};
 }
-const draftReply=q=>`Hi ${q.name.split(' ')[0]},\n\nThank you for reaching out to Solomon Rise & Care about ${q.pillars.map(p=>P[p]).join(' and ')}. ${q.type==='funder'?'I have attached our governance documents and latest annual report (see our Accountability page).':q.type==='university'?'Our University Project Board lists open problems your teams can apply for.':'I would love to set up a short call to talk about how you would like to help.'}\n\nWarmly,\n${q.owner||'SRCA team'}`;
+const draftReply=q=>{const f=q.name.split(' ')[0];return q.type==='funder'?`Hi ${f}, thank you for considering SR&C. Our governance documents and program figures are on our Accountability page, and every result on our site links to the field report behind it. Could we set up a 20-minute call this week?`:q.type==='university'?`Hi ${f}, thank you! Our University Project Board lists open problems with milestone funding. I'd be glad to walk your team through one.`:`Hi ${f}, thank you for wanting to help. I'd love to tell you how gifts reach families here — is email best, or would a short call work?`};
+
+/* ============ SVG icons (inline = no extra downloads) ============ */
+const ICON={
+ visit:'<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+ served:'<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 20c0-2.6 1.3-4.5 4-4.5"/></svg>',
+ built:'<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11 12 4l9 7M5 10v10h14V10M10 20v-6h4v6"/></svg>',
+ business:'<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>',
+ story:'<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>'
+};
 
 /* ============ PUBLIC SITE ============ */
-const pubNav=[['home','Home'],['about','About'],['work-education','Education'],['work-needs','Basic needs'],['work-jobs','Job creation'],['map','Impact map'],['businesses','Our businesses'],['accountability','Accountability'],['involved','Get involved'],['projects','University projects'],['contact','Contact']];
-function mapSVG(h){
+const NAV=[['home','Home'],['about','About'],['work','Our work'],['map','Impact map'],['accountability','Accountability'],['involved','Get involved'],['contact','Contact']];
+const pillarOf=r=>r.startsWith('work-')?'work':r;
+function mapSVG(){
   const K=80,x=l=>(l-155.5)*K,y=l=>(-6.5-l)*K;
   const isl=[[157,-7,55,10,35],[159.2,-8,80,12,35],[157.6,-8.3,40,10,30],[156.85,-8.1,8,5,0],[160.1,-9.6,64,20,18],[161,-9,68,13,55],[161.85,-10.55,48,12,22],[160.25,-11.65,14,5,10],[165.9,-10.7,14,9,0],[166.1,-11.6,8,6,0]];
-  const pins=S.places.map(p=>{const n=approved().filter(e=>e.ref===p.id).length;if(!n)return'';
-    return `<g><circle class="pin" data-act="pin" data-id="${p.id}" tabindex="0" role="button" aria-label="${esc(p.name)}" cx="${x(p.lng)}" cy="${y(p.lat)}" r="8" fill="${p.kind==='business'?'#f2c230':'#ffffff'}" stroke="#10212d" stroke-width="2" style="cursor:pointer"/></g>`}).join('');
-  return `<svg viewBox="0 0 1000 460" role="img" aria-label="Map of the Solomon Islands with SRCA projects (white) and businesses (gold)"><rect width="1000" height="460" fill="#0a3a66"/>
+  const pins=PLACES.filter(p=>approved().some(e=>e.ref===p.id)||p.kind==='business').map(p=>`<circle class="pin" data-act="pin" data-id="${p.id}" tabindex="0" role="button" aria-label="${esc(p.name)}" cx="${x(p.lng)}" cy="${y(p.lat)}" r="9" fill="${p.kind==='business'?'#f2c230':'#fff'}" stroke="#10212d" stroke-width="2"/>`).join('');
+  return `<svg viewBox="0 0 1000 460" role="img" aria-label="Map of the Solomon Islands. White pins are SR&C programs, gold pins are SR&C businesses."><rect width="1000" height="460" fill="#0a3a66"/>
   ${isl.map(([lg,lt,rx,ry,r])=>`<ellipse cx="${x(lg)}" cy="${y(lt)}" rx="${rx}" ry="${ry}" transform="rotate(${r} ${x(lg)} ${y(lt)})" fill="#1d7a4a" stroke="#5cc98d"/>`).join('')}
-  <text x="${x(159.95)}" y="${y(-9.43)+26}" fill="#fff" font-size="15" text-anchor="middle">Honiara</text>
-  <text x="${x(161.5)}" y="${y(-8.6)}" fill="#cfe0ee" font-size="13">Malaita</text><text x="${x(158.4)}" y="${y(-7.3)}" fill="#cfe0ee" font-size="13">Isabel</text>
-  <text x="${x(165.3)}" y="${y(-10.1)}" fill="#cfe0ee" font-size="13">Temotu</text>${pins}</svg>`;
+  <text x="${x(159.95)}" y="${y(-9.43)+34}" fill="#fff" font-size="16" text-anchor="middle">Honiara</text><text x="${x(161.6)}" y="${y(-8.55)}" fill="#cfe0ee" font-size="14">Malaita</text><text x="${x(161.9)}" y="${y(-11.05)}" fill="#cfe0ee" font-size="14">Makira</text><text x="${x(158.4)}" y="${y(-7.3)}" fill="#cfe0ee" font-size="14">Isabel</text>${pins}</svg>`;
 }
 function pinDetail(pid){
-  const p=place(pid),es=approved().filter(e=>e.ref===pid).sort((a,b)=>b.date.localeCompare(a.date));
-  return `<div class="card"><h3>${esc(p.name)}</h3><span class="tag">${P[p.pillar]}</span><span class="tag">${p.kind}</span>
-   <p>${esc(p.goal||p.what)}</p>${es.map(e=>`<div class="row" style="margin:6px 0">${(e.photos||[]).map(s=>`<img class="thumb" src="${s}" alt="Field photo for ${esc(p.name)}">`).join('')}
-   <span><b>${e.date}</b> · ${esc(e.type)} ${Object.entries(e.m).map(([k,v])=>esc(k)+': '+esc(v)).join(', ')} ${e.note&&!e.story?'— '+esc(e.note):''}</span></div>`).join('')}</div>`;
+  const p=place(pid),es=approved().filter(e=>e.ref===pid&&!e.story).sort((a,b)=>b.date.localeCompare(a.date));
+  return `<div class="card">${p.photo?`<img src="${p.photo}" alt="" loading="lazy" style="border-radius:10px;margin-bottom:12px;aspect-ratio:3/2;object-fit:cover;width:100%">`:''}<h3>${esc(p.name)}</h3><span class="tag">${P[p.pillar]}</span>${p.status?`<span class="tag warn">${esc(p.status)}</span>`:''}
+   <p>${esc(p.blurb)}</p>${es.length?es.map(e=>`<div style="margin:8px 0">${(e.photos||[]).map(s=>`<img class="thumb" src="${s}" alt="Field photo">`).join('')}<b>${e.date}</b> · ${mline(e.m)}<div class="muted">${esc(e.note||'')} · entry ${e.id}</div></div>`).join(''):'<p class="muted">No field reports yet — this pilot is still being planned.</p>'}</div>`;
 }
-const pillarPage=pl=>{const ps=S.places.filter(p=>p.pillar===pl),st=publicStories().filter(e=>e.pillar===pl);const sum=approved().filter(e=>e.pillar===pl).reduce((s,e)=>s+(e.m.served||e.m.employees||0),0);
-  return `<section class="band"><div class="wrap"><h1>${P[pl]}</h1>
-  <p>${{education:'Goal: every child in our partner villages reading and counting at grade level, taught by trained local teachers.',needs:'Goal: clean water and safe shelter for every household we partner with.',jobs:'Goal: start small businesses that employ community members, who learn to hold a job and later run a business of their own.'}[pl]}</p>
-  <div class="card" style="margin:16px 0"><div class="stat">${sum.toLocaleString()}</div>${pl==='jobs'?'people employed':'people served'} · calculated from approved field entries, as of ${results().asOf}</div>
-  <h2>Projects</h2><div class="grid">${ps.map(p=>`<div class="card"><h3>${esc(p.name)}</h3><p>${esc(p.goal||p.what)}</p><a href="#map" data-act="focus" data-id="${p.id}">See on map</a></div>`).join('')}</div>
-  <h2 style="margin-top:24px">Success stories</h2>${st.length?st.map(e=>`<blockquote class="card">${esc(e.note)}<div class="muted">${esc(place(e.ref).name)} · ${e.date} · consent on file</div></blockquote>`).join(''):'<p class="muted">No published stories yet.</p>'}
-  </div></section>`};
 const V={};
-V.home=()=>{const r=results();return `
-<section class="band hero"><div><h1>Rising together, one village at a time</h1><p>${esc(S.pages.mission.live)}</p>
- <div class="row"><a class="btn" style="background:var(--gold);border-color:var(--gold);color:#10212d" href="#involved">Get involved</a><a class="btn ghost" style="color:#fff;border-color:#fff" href="#map">See the impact map</a></div></div>
- <div class="fig">${mapSVG()}</div></section>
-<section class="band"><div class="wrap"><h2>Results so far</h2><p class="muted">Calculated from ${approved().length} approved field entries · as of ${r.asOf}</p>
- <div class="grid"><div class="card"><div class="stat">${r.served.toLocaleString()}</div>people served</div><div class="card"><div class="stat">${r.jobs}</div>jobs in ${r.biz} SRCA businesses</div><div class="card"><div class="stat">${money(r.rev)}</div>monthly business revenue</div></div>
- <h2 style="margin-top:32px">Three pillars</h2><div class="grid">${Object.entries(P).map(([k,v])=>`<a class="card" href="#work-${k}" style="text-decoration:none;color:inherit"><h3>${v}</h3><p class="muted">${{education:'Literacy, teacher training, school supplies',needs:'Clean water tanks, cyclone-safe shelter',jobs:'Community businesses that hire and train locals'}[k]}</p></a>`).join('')}</div>
- <div class="note">Photo slot: lead photos go here (compressed to under 150 KB each). Video intentionally left out for low-bandwidth visitors.</div></div></section>`};
-V.about=()=>`<section class="band"><div class="wrap"><h1>About SRCA</h1>
-<p>Founded in 2025 by a couple serving a mission in the Solomon Islands, SRCA now employs about 115 people across education, basic needs and job creation.</p>
-<div class="cols"><div class="card"><h3>Board and leadership</h3><p class="muted">Placeholder — names, photos and roles of board members and leaders, edited in Admin › Site content.</p></div>
-<div class="card"><h3>Legal status</h3><p class="muted">Placeholder — registration number, country of registration, US tax status (if any).</p></div>
-<div class="card"><h3>Current partners</h3>${S.inquiries.filter(q=>q.status==='Partner/Donor'&&q.type!=='donor').map(q=>`<div>${esc(q.org||q.name)}</div>`).join('')||'<p class="muted">Partners appear here automatically when a CRM record reaches “Partner/Donor”. Try it in Admin.</p>'}</div></div></div></section>`;
-V['work-education']=()=>pillarPage('education');V['work-needs']=()=>pillarPage('needs');V['work-jobs']=()=>pillarPage('jobs');
-V.map=()=>`<section class="band"><div class="wrap"><h1>Impact map</h1><p>Only approved field entries appear. White pins are projects, gold pins are businesses. Select a pin.</p>
-<div class="cols"><div class="fig">${mapSVG()}</div><div id="pinbox">${S.focus?pinDetail(S.focus):'<p class="muted">Select a pin for photos and details.</p>'}</div></div></div></section>`;
-V.businesses=()=>{const r=results();return `<section class="band"><div class="wrap"><h1>Our businesses</h1><div class="grid">${S.places.filter(p=>p.kind==='business').map(b=>{const e=r.latest[b.id]||{m:{}};const pct=Math.min(100,Math.round((e.m.revenue||0)/b.target*100));
-return `<div class="card"><h3>${esc(b.name)}</h3><p>${esc(b.what)}</p><div class="muted">Started ${b.start} · ${e.m.employees||0} people employed</div>
-<div class="bars"><div>Progress to self-sustaining: ${pct}% (${money(e.m.revenue)} of ${money(b.target)} monthly costs)<span style="width:${pct}%"></span></div></div></div>`}).join('')}</div></div></section>`};
-V.accountability=()=>`<section class="band"><div class="wrap"><h1>Accountability</h1><h2>Where the money goes</h2><p class="muted">Sample figures — replace with audited numbers.</p>
-<div class="bars" style="max-width:600px">${[['Programs',78],['Business start-up capital',12],['Administration',7],['Fundraising',3]].map(([k,v])=>`<div>${k} — ${v}%<span style="width:${v}%"></span></div>`).join('')}</div>
-<h2 style="margin-top:24px">Documents</h2><ul><li>Annual report 2025 (PDF) — upload slot</li><li>Constitution and bylaws — upload slot</li><li>Board minutes summary — upload slot</li><li>Conflict of interest policy — upload slot</li></ul></div></section>`;
-V.involved=()=>`<section class="band"><div class="wrap"><h1>Get involved</h1><div class="grid">
-${[['donor','Donors and funders','Give once or monthly, or bring a foundation grant. Every gift is tracked to a pillar.'],['university','Universities','Send student teams to solve real problems. See the University Project Board.'],['business','Businesses','Mentor our business staff, donate equipment, or buy from SRCA businesses.']].map(([t,h,p])=>`<div class="card"><h3>${h}</h3><p>${p}</p><button data-act="prefill" data-type="${t}">Start an inquiry</button></div>`).join('')}</div></div></section>`;
-V.projects=()=>`<section class="band"><div class="wrap"><h1>University project board</h1><p>Open problems for student teams. Approved teams receive funding released at each milestone, with a progress report at each one.</p>
-<div class="grid">${S.problems.map(u=>`<div class="card"><h3>${esc(u.title)}</h3><span class="tag">${P[u.pillar]}</span><span class="tag">${money(u.budget)}</span><p class="muted">Milestones: ${u.milestones.join(' → ')}</p>
-<form data-form="apply" data-id="${u.id}"><label for="t${u.id}">Team / university</label><input id="t${u.id}" name="team" required><label for="c${u.id}">Contact email</label><input id="c${u.id}" name="contact" type="email" required><label for="p${u.id}">Your approach</label><textarea id="p${u.id}" name="pitch" rows="2" required></textarea><button style="margin-top:8px">Apply</button></form></div>`).join('')}</div></div></section>`;
-V.contact=()=>{const t=S.prefill;return `<section class="band"><div class="wrap cols"><div><h1>Contact us</h1>
-<div class="card"><h3>Mele Tuhaika</h3><p>Partnerships lead (sample person)<br>partners@srca.example · replies within 2 business days</p></div>
-<div class="card" style="margin-top:12px"><h3>John Pitakaka</h3><p>Programs director (sample person)<br>programs@srca.example</p></div></div>
-<form class="form" data-form="inquiry" novalidate><h2>Inquiry form</h2>
-<label for="f-type">Inquiry type *</label><select id="f-type" name="type" required>${['donor','funder','university','business','volunteer/mentor','other'].map(o=>`<option ${o===t?'selected':''}>${o}</option>`).join('')}</select>
-<label for="f-name">Name *</label><input id="f-name" name="name" required autocomplete="name">
-<label for="f-email">Email *</label><input id="f-email" name="email" type="email" required autocomplete="email">
+V.home=()=>`
+<section class="band hero"><div><h1>A job, a classroom, clean water — one family at a time</h1>
+ <p>${esc(S.page.mission.live)}</p>
+ <div class="row"><a class="btn gold" href="#involved">Get involved</a><a class="btn ghost" href="#work">See our work</a></div></div>
+ <img src="img/team.jpg" alt="The SR&C local team in Honiara with a visiting volunteer" width="900" height="726"></section>
+<section class="band"><div class="wrap"><h2>What we’ve done so far</h2>
+ <div class="stats">
+  <a class="stat" href="#work-education" style="text-decoration:none;color:inherit"><b>${fmt(total('children'))}</b>children and youth kept in school</a>
+  <a class="stat" href="#work-needs" style="text-decoration:none;color:inherit"><b>${fmt(total('wash'))}</b>WASH stations serving ${fmt(total('washPeople'))}+ people</a>
+  <a class="stat" href="#work-jobs" style="text-decoration:none;color:inherit"><b>${fmt(total('employees'))}</b>local employees</a>
+  <a class="stat" href="#work-needs" style="text-decoration:none;color:inherit"><b>${fmt(total('food'))}</b>widows and single mothers receiving food</a>
+  <a class="stat" href="#work-jobs" style="text-decoration:none;color:inherit"><b>${fmt(total('loans'))}+</b>microloans given</a>
+ </div><p class="src">Added up from ${approved().length} approved reports · as of ${asOf()} · <a href="#accountability">how we count</a></p></div></section>
+<section class="band alt"><div class="wrap"><h2>Three ways we help</h2><div class="grid">
+ <a class="card photo" href="#work-education" style="text-decoration:none;color:inherit"><img src="img/team.jpg" alt="" loading="lazy"><div><h3>Education</h3><p>Families here pay school fees. We cover fees, uniforms and books so children can stay in class.</p></div></a>
+ <a class="card photo" href="#work-needs" style="text-decoration:none;color:inherit"><img src="img/water.jpg" alt="A new blue water tank beside a home under repair" loading="lazy"><div><h3>Clean water &amp; shelter</h3><p>Water tanks, toilets and showers at home, cyclone-safe repairs, and food for those with no one to help.</p></div></a>
+ <a class="card photo" href="#work-jobs" style="text-decoration:none;color:inherit"><img src="img/crew.jpg" alt="An SR&C crew laying a block foundation" loading="lazy"><div><h3>Job creation</h3><p>A job first, then a business. We hire locally and are starting SR&C-owned businesses.</p></div></a>
+</div></div></section>
+<section class="band"><div class="wrap split"><div><p class="big-quote">“Anyone, anywhere, has the possibility to become anything.”</p><p class="muted">Elder Gerrit W. Gong, 2026</p>
+ <p>About 9,000 young Solomon Islanders look for work each year, but only about 2,100 formal jobs are created. Our answer is to give people their first job, then help them build a business of their own.</p><a class="btn" href="#involved">Help us create the next job</a></div>
+ <img src="img/cafe.jpg" alt="SR&C women’s team meeting about the café pilot" loading="lazy"></div></section>`;
+V.about=()=>`<section class="band"><div class="wrap split"><div><h1>About Solomon Rise &amp; Care</h1>
+<h3>Our mission</h3><p>${esc(S.page.mission.live)}</p>
+<h3>Who we serve</h3><p>Members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands, and others in the community when Church leaders direct.</p>
+<h3>How we find needs</h3><p>Local Church leaders, Relief Society sisters and ministering visits identify the families most in need.</p>
+<h3>How we’re run</h3><p>A local team based in Honiara. Funded mainly by Orchard Charities so far, with plans to widen our donor base and earn our own revenue.</p></div>
+<img src="img/team.jpg" alt="The SR&C team" loading="lazy"></div></section>
+<section class="band alt"><div class="wrap"><h2>The Solomon Islands</h2><div class="stats">
+<div class="stat"><b>~840K</b>people, about 75% rural, across nearly 1,000 islands</div><div class="stat"><b>61%</b>live on less than $3.65 a day</div><div class="stat"><b>17%</b>connected to the power grid</div><div class="stat"><b>~29%</b>use the internet</div></div>
+<p>Independent since 1978, the country is one of 44 UN “Least Developed Countries.” Over three-quarters of workers live off subsistence farming and fishing, and remote islands make power, internet and roads hard to reach.</p>
+<p class="src">Sources: World Bank Country Diagnostic (2024), UNDP HDR 2022, IMF, ITU (2024), UN DESA</p></div></section>
+<section class="band"><div class="wrap cols grid"><div class="card"><h3>Board &amp; leadership</h3><p class="muted">To be added by SR&amp;C in Staff admin › Site content.</p></div><div class="card"><h3>Legal status</h3><p class="muted">Registration details to be supplied by SR&amp;C.</p></div><div class="card"><h3>Partners</h3><p>Orchard Charities${S.inquiries.filter(q=>q.status==='Partner/Donor'&&q.org).map(q=>', '+esc(q.org.split('–')[0])).join('')}</p><p class="muted">Partners are added automatically when a CRM record becomes “Partner/Donor”.</p></div></div></section>`;
+V.work=()=>`<section class="band"><div class="wrap"><h1>Our work</h1><p>Three focus areas, one goal: families who can stand on their own.</p><div class="grid" style="margin-top:20px">
+${Object.entries(P).map(([k,v])=>`<a class="card photo" href="#work-${k}" style="text-decoration:none;color:inherit"><img src="img/${{education:'team',needs:'water',jobs:'crew'}[k]}.jpg" alt="" loading="lazy"><div><h3>${v}</h3><p class="muted">${PLACES.filter(p=>p.pillar===k).map(p=>esc(p.name)).join(' · ')}</p></div></a>`).join('')}</div></div></section>`;
+const pillar=k=>{const ps=PLACES.filter(p=>p.pillar===k),st=publicStories().filter(e=>e.pillar===k);
+ const head={education:[`<b>${fmt(total('children'))}</b> children and youth in school this year`,'In the Solomon Islands, families pay school fees. Without help, many children simply can’t attend.','team'],
+  needs:[`<b>${fmt(total('wash'))}</b> WASH stations serving ${fmt(total('washPeople'))}+ people`,'Each WASH station is a water tank, toilet, shower and sink at a member’s home. Local SR&C crews do the building, so this work creates jobs too.','water'],
+  jobs:[`<b>${fmt(total('employees'))}</b> local employees`,'We learned from 600+ microloans that most borrowers had never held a job, and business money often went to family needs. Our new model: a job first, then a business.','crew']}[k];
+ return `<section class="band"><div class="wrap split"><div><p class="muted"><a href="#work">Our work</a> › ${P[k]}</p><h1>${P[k]}</h1><p class="big-quote" style="font-weight:400">${head[0]}</p><p>${head[1]}</p><p class="src">From approved reports, as of ${asOf()}</p></div><img src="img/${head[2]}.jpg" alt="" loading="lazy"></div></section>
+ <section class="band alt"><div class="wrap"><h2>${k==='jobs'?'Programs and SR&C-owned businesses':'Programs'}</h2><div class="grid">${ps.map(p=>`<div class="card"><h3>${esc(p.name)}</h3>${p.status?`<span class="tag warn">${esc(p.status)}</span>`:''}<p>${esc(p.blurb)}</p><p class="muted">${p.metrics.filter(m=>total(m)&&!['hours','revenue'].includes(m)).map(m=>fmt(total(m))+' '+METRIC[m]).join(' · ')}</p><a href="#map" data-act="focus" data-id="${p.id}">See on the map</a></div>`).join('')}</div>
+ <h2 style="margin-top:28px">Stories</h2>${st.length?st.map(e=>`<blockquote class="card" style="margin:0 0 12px">${esc(e.note)}<div class="muted">${esc(place(e.ref).name)} · ${e.date} · shared with consent</div></blockquote>`).join(''):'<p class="muted">Stories appear here once field staff record them with consent and they’re approved.</p>'}</div></section>`};
+V['work-education']=()=>pillar('education');V['work-needs']=()=>pillar('needs');V['work-jobs']=()=>pillar('jobs');
+V.map=()=>`<section class="band"><div class="wrap"><h1>Impact map</h1><p>White pins are programs, gold pins are SR&amp;C businesses. Only approved field reports appear. Tap a pin.</p>
+<div class="split" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)"><div class="fig">${mapSVG()}</div><div id="pinbox">${U.focus?pinDetail(U.focus):'<p class="muted">Tap a pin to see what’s happening there.</p>'}</div></div><p class="src">Pin locations are approximate until SR&amp;C confirms them.</p></div></section>`;
+V.accountability=()=>`<section class="band"><div class="wrap"><h1>Accountability</h1><p>Every number on this site is added up from approved field reports. Tap any number to see the reports behind it.</p>
+<h2>Where the numbers come from</h2><table><thead><tr><th>Result</th><th>Total</th><th>Reports</th></tr></thead><tbody>${['children','wash','washPeople','homes','food','employees','loans'].map(k=>{const es=approved().filter(e=>e.m[k]);return `<tr><td>${METRIC[k]}</td><td>${fmt(total(k))}</td><td class="muted">${es.map(e=>`${e.id} (${e.date}, ${esc(e.by)})`).join(', ')}</td></tr>`}).join('')}</tbody></table>
+<h2 style="margin-top:28px">Funding and documents</h2><p>SR&amp;C is funded mainly by Orchard Charities to date.</p>
+<div class="grid">${['Annual report','Where the money goes (spending breakdown)','Governance & bylaws','Board members & conflict-of-interest policy'].map(d=>`<div class="card"><h3>${d}</h3><p class="muted">Upload slot — SR&amp;C adds this file in Staff admin.</p></div>`).join('')}</div></div></section>`;
+V.involved=()=>`<section class="band"><div class="wrap"><h1>Get involved</h1><p>Pick the one that fits you. Each takes about two minutes.</p><div class="grid" style="margin-top:16px">
+${[['donor','Give','Pay school fees, help build a WASH station, or support a new SR&C business. Give once or monthly.'],['funder','Fund a program','Foundations and grant makers: review our governance and results, then send a proposal.'],['university','University teams','Take on a real problem from our project board, with funding at each milestone.'],['business','Businesses','Mentor our pilot business staff, donate equipment, or buy from SR&C businesses.']].map(([t,h,p])=>`<div class="card"><h3>${h}</h3><p>${p}</p>${t==='university'?'<a class="btn ghost" href="#projects" style="margin-right:8px">See projects</a>':''}<button data-act="prefill" data-type="${t}">Start here</button></div>`).join('')}</div></div></section>`;
+V.projects=()=>`<section class="band"><div class="wrap"><h1>University project board</h1><p>Open problems for student teams. Approved teams get funding at each milestone after a short progress report.</p>
+<div class="grid">${S.problems.map(u=>`<div class="card"><h3>${esc(u.title)}</h3><span class="tag">${P[u.pillar]}</span><span class="tag">$${fmt(u.budget)}</span><p class="muted">${u.milestones.join(' → ')}</p>
+<form data-form="apply" data-id="${u.id}"><label for="t${u.id}">Team and university</label><input id="t${u.id}" name="team" required><label for="c${u.id}">Contact email</label><input id="c${u.id}" name="contact" type="email" required><label for="p${u.id}">Your idea in two sentences</label><textarea id="p${u.id}" name="pitch" rows="2" required></textarea><button style="margin-top:10px">Apply</button></form></div>`).join('')}</div></div></section>`;
+V.contact=()=>{const t=U.prefill;return `<section class="band"><div class="wrap split"><div><h1>Talk to a real person</h1>
+<div class="card"><h3>Partnerships contact</h3><p>Name and photo to be supplied by SR&amp;C<br>partners@srca.example<br><span class="muted">Replies within 2 business days</span></p></div>
+<p class="muted" style="margin-top:14px">After you send this, we email you a private link to your conversation. No password needed.</p></div>
+<form class="form" data-form="inquiry" novalidate>
+<label for="f-type">I am a…</label><select id="f-type" name="type">${[['donor','Donor'],['funder','Foundation / funder'],['university','University'],['business','Business'],['volunteer/mentor','Volunteer or mentor'],['other','Other']].map(([v,l])=>`<option value="${v}" ${v===t?'selected':''}>${l}</option>`).join('')}</select>
+<label for="f-name">Your name</label><input id="f-name" name="name" required autocomplete="name">
+<label for="f-email">Email</label><input id="f-email" name="email" type="email" required autocomplete="email">
+<label for="f-msg">How would you like to help?</label><textarea id="f-msg" name="message" rows="4" required></textarea>
+<fieldset style="border:0;padding:0;margin-top:12px"><legend><b>Which areas interest you?</b></legend>${Object.entries(P).map(([k,v])=>`<label class="chk"><input type="checkbox" name="pillars" value="${k}" checked>${v}</label>`).join('')}</fieldset>
+<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;padding:8px 0">More details (optional)</summary>
 <label for="f-phone">Phone</label><input id="f-phone" name="phone" autocomplete="tel">
-<label for="f-org">Organization and role (if not an individual)</label><input id="f-org" name="org">
-<label for="f-country">Country / state *</label><select id="f-country" name="country"><option>USA – Utah</option><option>USA – other state</option><option>Solomon Islands</option><option>Australia</option><option>New Zealand</option><option>Other</option></select>
-<fieldset style="border:0;padding:0"><legend><b>Pillars of interest *</b></legend>${Object.entries(P).map(([k,v])=>`<label class="chk"><input type="checkbox" name="pillars" value="${k}">${v}</label>`).join('')}</fieldset>
-<fieldset style="border:0;padding:0"><legend><b>Type of support *</b></legend>${['funding','student projects','mentoring','expertise','in-kind'].map(v=>`<label class="chk"><input type="checkbox" name="support" value="${v}">${v}</label>`).join('')}</fieldset>
-<div id="giving"><label for="f-giving">Giving range</label><select id="f-giving" name="giving"><option value="">Choose…</option><option>Under $1k</option><option>$1k–5k</option><option>$5k–25k</option><option>$25k+</option></select></div>
-<div id="univ"><label for="f-univ">University and program</label><input id="f-univ" name="university"></div>
-<label for="f-msg">Message *</label><textarea id="f-msg" name="message" rows="4" required></textarea>
+<label for="f-org">Organization and role</label><input id="f-org" name="org">
+<label for="f-country">Country / state</label><select id="f-country" name="country"><option>USA – Utah</option><option>USA – other state</option><option>Solomon Islands</option><option>Australia</option><option>New Zealand</option><option>Other</option></select>
+<fieldset style="border:0;padding:0"><legend><b>Type of support</b></legend>${['funding','student projects','mentoring','expertise','in-kind'].map(v=>`<label class="chk"><input type="checkbox" name="support" value="${v}" ${v==='funding'?'checked':''}>${v}</label>`).join('')}</fieldset>
+<div id="giving"><label for="f-giving">Giving range</label><select id="f-giving" name="giving"><option value="">Prefer not to say</option><option>Under $1k</option><option>$1k–5k</option><option>$5k–25k</option><option>$25k+</option></select></div>
+<div id="univ"><label for="f-univ">University and program</label><input id="f-univ" name="university"></div></details>
 <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-<label class="chk"><input type="checkbox" name="newsletter">Send me the quarterly newsletter</label>
-<label class="chk"><input type="checkbox" name="consent" required>I agree SRCA may contact me about this inquiry (see <a href="#privacy">privacy policy</a>) *</label>
-<p id="ferr" role="alert" style="color:var(--red)"></p><button>Send inquiry</button></form></div></section>`};
-V.privacy=()=>`<section class="band"><div class="wrap"><h1>Privacy policy</h1><p>We collect only what we need to answer your inquiry: name, email, optional phone, organization, country and your message. We never sell data. Beneficiary information and photos without consent are never sent to AI services. Ask us to see or delete your data at privacy@srca.example.</p><p class="muted">Draft — have a lawyer review before launch.</p></div></section>`;
-V.thanks=()=>`<section class="band"><div class="wrap"><h1>Thank you!</h1><p>We emailed you a confirmation. ${esc(S.lastOwner||'A team member')} will reply within 2 business days.</p><h3>Auto-reply preview (sent from SRCA's domain with SPF/DKIM/DMARC)</h3><pre>${esc(S.lastReply||'')}</pre></div></section>`;
+<label class="chk" style="margin-top:14px"><input type="checkbox" name="consent">SR&amp;C may contact me about this (see <a href="#privacy">privacy</a>)</label>
+<p id="ferr" role="alert" style="color:var(--red);font-weight:600"></p><button style="width:100%;min-height:56px">Send</button></form></div></section>`};
+V.conversation=()=>{const q=S.inquiries.find(x=>x.id===U.me);if(!q)return `<section class="band"><div class="wrap form"><h1>Your conversation</h1><p>Open the private link we emailed you to see your conversation with SR&amp;C.</p><a class="btn" href="#contact">Send a message</a></div></section>`;
+ return `<section class="band"><div class="wrap form"><h1>Your conversation with SR&amp;C</h1><p class="muted">Private link for ${esc(q.email)} · ${q.owner?esc(q.owner)+' is looking after you':'A team member will reply within 2 business days'}</p>
+ <div class="thread">${q.thread.map(m=>`<div class="msg ${m.from==='staff'?'staff':''}" style="${m.from==='staff'?'align-self:flex-start;background:var(--soft);color:var(--ink)':'align-self:flex-end;background:var(--blue);color:#fff'}">${esc(m.text)}<small>${m.from==='staff'?esc(m.by):'You'} · ${m.date}</small></div>`).join('')}</div>
+ <form data-form="donorReply"><label for="dr">Reply</label><textarea id="dr" name="text" rows="3" required></textarea><button style="margin-top:10px">Send reply</button></form>
+ <p class="note">Prototype: in the real build this page opens from a one-time email link (“magic link”), so donors never make a password.</p></div></section>`};
+V.privacy=()=>`<section class="band"><div class="wrap"><h1>Privacy</h1><p>We collect only what we need to answer you: your name, email and message, plus anything optional you choose to add. We never sell data. We never send the names or photos of the families we serve to AI services, and photos only appear with recorded consent (a guardian’s consent for children). Email privacy@srca.example to see or delete your data.</p><p class="muted">Draft — to be reviewed before launch.</p></div></section>`;
+V.thanks=()=>`<section class="band"><div class="wrap form"><h1>Thank you!</h1><p>${esc(U.lastOwner||'A team member')} will reply within 2 business days. We’ve emailed you a private link to this conversation.</p><a class="btn" href="#conversation">Open my conversation</a><h3 style="margin-top:24px">Email preview (sent from SR&amp;C’s domain)</h3><pre>${esc(U.lastReply||'')}</pre></div></section>`;
 
-/* ============ ADMIN ============ */
-const tabs=[['overview','Overview'],['crm','Lite CRM'],['review','Field review'],['content','Site content'],['consent','Consent'],['university','University apps'],['ai','AI tools'],['audit','Audit log']];
+/* ============ STAFF ADMIN ============ */
+const TABS=[['today','Today'],['inbox','Inquiries'],['review','Field reports'],['content','Site content'],['consent','Consent'],['university','University'],['ai','AI tools'],['audit','Audit log']];
+const counts=()=>({today:todo().length,inbox:S.inquiries.filter(q=>q.status==='New'||lastFrom(q).from==='donor'&&q.status!=='Closed').length,review:S.entries.filter(e=>e.status==='pending'||e.conflict).length});
 V.admin=()=>{
-  if(!S.user)return `<section class="band"><div class="wrap form"><h1>Staff login</h1>
-  ${!S.mfa?`<form data-form="login"><label for="l-e">Email</label><input id="l-e" name="email" type="email" value="staff@srca.example" required><label for="l-p">Password</label><input id="l-p" name="pw" type="password" value="demo-password" required>
-  <label for="l-r">Role (prototype only — real roles come from the database)</label><select id="l-r" name="role"><option>admin</option><option>editor</option><option>viewer</option></select><button style="margin-top:12px">Continue</button></form>`
-  :`<form data-form="mfa"><p>Enter the 6-digit code from your authenticator app.</p><label for="l-c">Code</label><input id="l-c" name="code" inputmode="numeric" maxlength="6" required><p class="muted">Prototype code: 482913. Real build: TOTP (e.g. otplib) with recovery codes.</p><button>Verify</button></form>`}</div></section>`;
-  return `<section class="band"><div class="wrap side"><nav aria-label="Admin">${tabs.map(([k,v])=>`<button data-act="tab" data-tab="${k}" class="${S.adminTab===k?'on':''}">${v}</button>`).join('')}<button class="ghost" data-act="logout">Log out</button></nav><div>${A[S.adminTab]()}</div></div></section>`;
+  if(!U.user)return `<section class="band"><div class="wrap form" style="max-width:440px"><h1>Staff login</h1><p class="muted">For SR&amp;C staff and board. Donors don’t need an account.</p>
+  ${!U.mfa?`<form data-form="login"><label for="l-e">Work email</label><input id="l-e" name="email" type="email" value="staff@srca.example" required autocomplete="username"><label for="l-p">Password</label><input id="l-p" name="pw" type="password" value="demo-password" required autocomplete="current-password">
+  <label for="l-r">Role (prototype only)</label><select id="l-r" name="role"><option value="admin">Admin — everything, incl. exports</option><option value="editor">Editor — approve and publish</option><option value="viewer">Viewer — read only</option></select><button style="margin-top:16px;width:100%">Continue</button></form>`
+  :`<form data-form="mfa"><p>Enter the 6-digit code from your authenticator app.</p><label for="l-c">Code</label><input id="l-c" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required><p class="muted">Prototype code: 482913</p><button style="width:100%">Verify</button></form>`}</div></section>`;
+  const c=counts();
+  return `<section class="band"><div class="wrap side"><nav aria-label="Admin">${TABS.map(([k,v])=>`<button data-act="tab" data-tab="${k}" class="${U.tab===k?'on':''}">${v}${c[k]?`<span class="count">${c[k]}</span>`:''}</button>`).join('')}<button class="ghost" data-act="logout">Log out</button></nav><div>${A[U.tab]()}</div></div></section>`;
 };
 const A={};
-A.overview=()=>{const r=results(),late=S.inquiries.filter(q=>!q.responded&&bdays(q.date)>5&&q.status!=='Closed');
- return `<h1>Welcome, ${esc(S.user)}</h1><p class="muted">Role: <b>${S.role}</b></p><div class="grid">
- <div class="card"><div class="stat">${S.inquiries.filter(q=>q.status==='New').length}</div>new inquiries</div>
- <div class="card"><div class="stat" style="color:${late.length?'var(--red)':'inherit'}">${late.length}</div>with no reply after 5 business days</div>
- <div class="card"><div class="stat">${S.entries.filter(e=>e.status==='pending'||e.conflict).length}</div>field entries waiting for review</div>
- <div class="card"><div class="stat">${r.served.toLocaleString()}</div>people served (public figure)</div></div>
- <div class="note">External API idea for IS 403: exchange rate SBD↔USD on donor pages, or weather for field visits.</div>`};
-A.crm=()=>{const f=S.crmF;const list=S.inquiries.filter(q=>(!f.type||q.type===f.type)&&(!f.status||q.status===f.status)&&(!f.pillar||q.pillars.includes(f.pillar))&&(!f.owner||q.owner===f.owner));
- const sel=(k,opts)=>`<select data-act="filter" data-k="${k}" aria-label="Filter by ${k}"><option value="">All ${k}s</option>${opts.map(o=>`<option ${f[k]===o?'selected':''} value="${o}">${P[o]||o}</option>`).join('')}</select>`;
- return `<h1>Lite CRM</h1><div class="row">${sel('type',['donor','funder','university','business','volunteer/mentor','other'])}${sel('status',['New','Contacted','In conversation','Partner/Donor','Closed'])}${sel('pillar',Object.keys(P))}${sel('owner',S.staff)}
- <button class="ghost" data-act="csv" ${can('admin')?'':'disabled title="Admins only"'}>Export CSV</button></div>
- <div id="csvbox"></div><table class="stack" style="margin-top:12px"><thead><tr><th>Contact</th><th>Type</th><th>Status</th><th>Owner</th><th>Flags</th><th></th></tr></thead><tbody>
- ${list.map(q=>{const late=!q.responded&&bdays(q.date)>5&&q.status!=='Closed';return `<tr><td><b>${esc(q.name)}</b><br><span class="muted">${esc(q.email)} · ${esc(q.org)}</span></td><td>${esc(q.type)}</td>
- <td><select data-act="status" data-id="${q.id}" aria-label="Status" ${can('editor')?'':'disabled'}>${['New','Contacted','In conversation','Partner/Donor','Closed'].map(s=>`<option ${q.status===s?'selected':''}>${s}</option>`).join('')}</select></td>
- <td><select data-act="owner" data-id="${q.id}" aria-label="Owner" ${can('editor')?'':'disabled'}><option value="">Unassigned</option>${S.staff.map(s=>`<option ${q.owner===s?'selected':''}>${s}</option>`).join('')}</select></td>
- <td>${late?'<span class="tag bad">No reply 5+ days</span>':''}${q.spam?'<span class="tag warn">Spam?</span>':''}${q.repeat?`<span class="tag">${q.repeat} submissions</span>`:''}</td><td><button class="sm ghost" data-act="open" data-id="${q.id}">Open</button></td></tr>`}).join('')}</tbody></table>
- <div id="detail">${S.open?qDetail(S.inquiries.find(q=>q.id===S.open)):''}</div>`};
-function qDetail(q){if(!q)return'';const t=q.ai||(q.ai=triage(q));
- return `<div class="card" style="margin-top:16px"><h2>${esc(q.name)} <span class="muted">${q.id}</span></h2><p>${esc(q.message)}</p>
- <p class="muted">Received ${q.date} from ${esc(q.source)} · ${esc(q.country)} · pillars: ${q.pillars.map(p=>P[p]).join(', ')} · support: ${esc(q.support.join(', '))} ${q.giving?'· giving '+esc(q.giving):''}</p>
- <h3>AI triage (suggestion)</h3><p>Type <b>${t.type}</b> · pillar <b>${P[t.pillar]}</b> · value <b>${t.value}</b> · ${t.spam?'<span class="tag bad">likely spam</span>':'not spam'} · suggested owner <b>${t.owner}</b></p>
- <div class="row"><button class="sm" data-act="accept" data-id="${q.id}" ${can('editor')?'':'disabled'}>Accept suggestion</button><span class="muted">Changing type/owner by hand logs an override for accuracy tracking.</span></div>
- <h3>Draft reply (never sent automatically)</h3><textarea id="reply" rows="7">${esc(draftReply(q))}</textarea><button class="sm" data-act="sent" data-id="${q.id}" ${can('editor')?'':'disabled'}>I reviewed and sent this</button>
- <h3>Notes</h3>${q.notes.map(n=>`<div class="muted">• ${esc(n)}</div>`).join('')||'<p class="muted">No notes.</p>'}
- <div class="row"><input id="note" placeholder="Add a note or extra contact (name, email)" aria-label="Note"><button class="sm" data-act="note" data-id="${q.id}" ${can('editor')?'':'disabled'}>Add</button></div></div>`}
-A.review=()=>{const pend=S.entries.filter(e=>e.status==='pending'||e.conflict);
- return `<h1>Field entry review</h1><p>Only approved entries feed the public results, pillar pages and map.</p>${pend.length?'':'<p class="muted">Queue is empty. Record entries in the Field app, then sync.</p>'}
- ${pend.map(e=>e.conflict?`<div class="card" style="margin:10px 0"><h3>Conflict on ${e.id} — ${esc(place(e.ref).name)}</h3><p>Two people edited this entry before syncing. Choose a version; nothing is discarded silently (the other is kept in history).</p>
- <div class="cols">${e.conflict.map((v,i)=>`<div class="card" style="background:var(--bg)"><b>${esc(v.by)}</b><br>${Object.entries(v.m).map(([k,x])=>esc(k)+': '+esc(x)).join(', ')}<br>${esc(v.note)}<br><button class="sm" data-act="keep" data-id="${e.id}" data-i="${i}" ${can('editor')?'':'disabled'}>Keep this version</button></div>`).join('')}</div></div>`
- :`<div class="card row" style="margin:10px 0;justify-content:space-between"><div>${(e.photos||[]).map(s=>`<img class="thumb" src="${s}" alt="Field photo">`).join('')} <b>${e.id}</b> · ${esc(place(e.ref).name)} · ${e.type} · ${e.date}<br>${Object.entries(e.m).map(([k,v])=>esc(k)+': '+esc(v)).join(', ')} ${esc(e.note||'')}
- <div class="muted">By ${esc(e.by)} · GPS ${e.lat?.toFixed?.(3)||'-'}, ${e.lng?.toFixed?.(3)||'-'} ${e.consentBy?'· consent: '+esc(e.consentBy):''}</div></div>
- <div class="row"><button class="sm" data-act="approve" data-id="${e.id}" ${can('editor')?'':'disabled'}>Approve</button><button class="sm ghost" data-act="reject" data-id="${e.id}" ${can('editor')?'':'disabled'}>Reject</button></div></div>`).join('')}`};
-A.content=()=>{const m=S.pages.mission;return `<h1>Site content</h1><p>Staff edit pages without a developer. Edits save as drafts; an editor or admin publishes. Every publish is versioned.</p>
- <label for="mission">Home page mission statement</label><textarea id="mission" rows="3">${esc(m.draft??m.live)}</textarea>
- <div class="row" style="margin-top:8px"><button class="ghost" data-act="draft">Save draft</button><button data-act="publish" ${can('editor')?'':'disabled'}>Publish</button>${m.draft!=null?'<span class="tag warn">Unpublished draft</span>':'<span class="tag ok">Live</span>'}</div>
- <h3 style="margin-top:20px">Version history</h3>${m.history.length?`<table><tr><th>When</th><th>By</th><th>Text</th><th></th></tr>${m.history.map((h,i)=>`<tr><td>${h.when}</td><td>${esc(h.by)}</td><td>${esc(h.text)}</td><td><button class="sm ghost" data-act="restore" data-i="${i}" ${can('editor')?'':'disabled'}>Restore</button></td></tr>`).join('')}</table>`:'<p class="muted">No earlier versions yet.</p>'}
- <div class="note">Same pattern extends to business profiles, board list, results text and stories. Build-vs-buy idea: a headless CMS (Strapi/Directus) gives drafts + versions free.</div>`};
-A.consent=()=>`<h1>Story and photo consent</h1><p>Each story or photo records who consented and when. Withdrawing removes it from the public site immediately. Children need a guardian's consent.</p>
- <table class="stack"><thead><tr><th>Item</th><th>Consent by</th><th>Date</th><th>Child?</th><th>Guardian</th><th>Status</th><th></th></tr></thead><tbody>${S.consents.map(c=>{const e=S.entries.find(x=>x.id===c.entry)||{};return `<tr><td>${c.entry} · ${esc(place(e.ref).name)}</td><td>${esc(c.who)}</td><td>${c.date}</td><td>${c.child?'Yes':'No'}</td><td>${esc(c.guardian)||'—'}</td>
- <td>${c.withdrawn?'<span class="tag bad">Withdrawn</span>':c.child&&!c.guardian?'<span class="tag warn">Blocked: needs guardian</span>':'<span class="tag ok">Public</span>'}</td><td>${c.withdrawn?'':`<button class="sm ghost" data-act="withdraw" data-id="${c.id}" ${can('editor')?'':'disabled'}>Withdraw</button>`}</td></tr>`}).join('')}</tbody></table>`;
-A.university=()=>`<h1>University applications</h1><p>Reviewers score against the rubric (1–5 each). Approved teams get milestone funding released after each progress report.</p>
- ${S.apps.map(a=>{const u=S.problems.find(p=>p.id===a.problem);return `<div class="card" style="margin:10px 0"><h3>${esc(a.team)} → ${esc(u.title)}</h3><p>${esc(a.pitch)}</p><span class="tag">${a.status}</span>
- ${a.status==='Submitted'?`<form data-form="score" data-id="${a.id}" class="row">${['Impact','Feasibility','Team fit','Local fit'].map(k=>`<label style="margin:0">${k} <select name="${k}">${[1,2,3,4,5].map(n=>`<option>${n}</option>`).join('')}</select></label>`).join('')}<button class="sm" ${can('editor')?'':'disabled'}>Score + decide</button></form>`
- :`<p>Score ${a.score}/20</p>${a.milestones.map((m,i)=>`<div class="row"><span>${esc(m.name)} — ${money(m.amt)}</span>${m.paid?'<span class="tag ok">Report received · funds released</span>':`<button class="sm ghost" data-act="release" data-id="${a.id}" data-i="${i}" ${can('admin')?'':'disabled'}>Log report + release</button>`}</div>`).join('')}`}</div>`}).join('')}`;
-A.ai=()=>{const acc=S.overrides.length?Math.round(S.overrides.filter(o=>o.same).length/S.overrides.length*100)+'% of '+S.overrides.length:'no decisions yet';
- return `<h1>AI tools</h1><div class="card"><h3>Triage accuracy</h3><p>Suggestions accepted unchanged: ${acc}. Assignment requires ≥30 test inquiries — load a CSV of realistic ones here.</p></div>
- <div class="card" style="margin-top:12px"><h3>Donor update from field data</h3><label for="per">Period</label><select id="per"><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select><button style="margin-top:8px" data-act="donor">Draft update</button><div id="donorbox"></div></div>
- <div class="note"><b>Document for handoff:</b> service (e.g. Claude API), data sent (inquiry text only; no beneficiary names or unconsented photos), monthly cost estimate, fallback (if the API is down, inquiries land untriaged and staff triage by hand).</div>`};
-A.audit=()=>`<h1>Audit log</h1><p>Who changed or exported what.</p><table class="stack"><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>${S.audit.map(a=>`<tr><td>${a.when}</td><td>${esc(a.who)}</td><td>${esc(a.what)}</td></tr>`).join('')||'<tr><td colspan="3">Nothing yet.</td></tr>'}</tbody></table>`;
+/* "Today" = one list of things that need a human, each with its action button. Replaces a dashboard. */
+function todo(){const T=[];
+  S.entries.filter(e=>e.conflict).forEach(e=>T.push({c:'var(--red)',t:`Two versions of ${e.id} (${esc(place(e.ref).name)}) — pick one`,b:`<button class="sm" data-act="tab" data-tab="review">Choose</button>`}));
+  S.entries.filter(e=>e.status==='pending'&&!e.conflict).forEach(e=>T.push({c:'var(--gold)',t:`Field report: ${esc(place(e.ref).name)} · ${mline(e.m)||e.type} <span class="muted">by ${esc(e.by)}</span>`,b:`<button class="sm ok" data-act="approve" data-id="${e.id}" ${can('editor')?'':'disabled'}>Approve</button><button class="sm ghost" data-act="tab" data-tab="review">Look first</button>`}));
+  S.inquiries.filter(late).forEach(q=>T.push({c:'var(--red)',t:`${esc(q.name)} has waited ${bdays(q.date)} business days`,b:`<button class="sm" data-act="open" data-id="${q.id}">Reply</button>`}));
+  S.inquiries.filter(q=>!late(q)&&q.status!=='Closed'&&lastFrom(q).from==='donor').forEach(q=>{const t=triage(q);T.push({c:'var(--blue)',t:`${t.spam?'Likely spam: ':'New message from '}${esc(q.name)}${q.owner||t.spam?'':` — suggest <b>${t.owner}</b>`}`,b:t.spam?`<button class="sm ghost" data-act="spam" data-id="${q.id}" ${can('editor')?'':'disabled'}>Close as spam</button>`:`<button class="sm" data-act="open" data-id="${q.id}">Open</button>`})});
+  S.consents.filter(c=>c.child&&!c.guardian&&!c.withdrawn).forEach(c=>T.push({c:'var(--gold)',t:`Child photo ${c.entry} needs a guardian’s consent`,b:`<button class="sm" data-act="tab" data-tab="consent">Fix</button>`}));
+  if(S.page.mission.draft!=null)T.push({c:'var(--gold)',t:'Unpublished edit to the home page',b:`<button class="sm" data-act="tab" data-tab="content">Review</button>`});
+  return T}
+A.today=()=>{const T=todo();return `<h1>Good ${new Date().getHours()<12?'morning':'afternoon'}</h1><p class="muted">${T.length?T.length+' things need you today.':'Nothing needs you right now.'}</p>
+ ${T.map(x=>`<div class="todo"><div class="row" style="flex:1;min-width:220px"><span class="ic" style="background:${x.c}"></span><span>${x.t}</span></div><div class="row">${x.b}</div></div>`).join('')||'<div class="card" style="text-align:center;padding:40px"><h2>All caught up</h2><p class="muted">New field reports and messages will show up here.</p></div>'}
+ <h3 style="margin-top:28px">This month at a glance</h3><div class="stats"><div class="stat"><b>${S.entries.filter(e=>e.type!=='baseline'&&e.date>=day(30)).length}</b>field reports</div><div class="stat"><b>${S.inquiries.filter(q=>q.date>=day(30)).length}</b>new inquiries</div><div class="stat"><b>${fmt(total('children'))}</b>children in school (public)</div></div>`};
+A.inbox=()=>{const f=U.f;const list=S.inquiries.filter(q=>(!f.type||q.type===f.type)&&(!f.status||q.status===f.status)&&(!f.pillar||q.pillars.includes(f.pillar))&&(!f.owner||q.owner===f.owner));
+ const sel=(k,opts,lab)=>`<select data-act="filter" data-k="${k}" aria-label="Filter by ${lab}" style="width:auto"><option value="">All ${lab}</option>${opts.map(o=>`<option ${f[k]===o?'selected':''} value="${o}">${P[o]||o}</option>`).join('')}</select>`;
+ if(U.open){const q=S.inquiries.find(x=>x.id===U.open);if(q)return qDetail(q)}
+ return `<h1>Inquiries</h1><div class="row">${sel('type',['donor','funder','university','business','volunteer/mentor','other'],'types')}${sel('status',['New','Contacted','In conversation','Partner/Donor','Closed'],'statuses')}${sel('pillar',Object.keys(P),'areas')}${sel('owner',STAFF,'owners')}
+ <button class="ghost sm" data-act="csv" ${can('admin')?'':'disabled title="Admins only"'}>Export CSV</button></div><div id="csvbox"></div>
+ ${list.map(q=>{const l=lastFrom(q);return `<div class="todo" data-act="open" data-id="${q.id}" style="cursor:pointer"><div style="flex:1;min-width:220px"><b>${esc(q.name)}</b> <span class="tag">${esc(q.type)}</span><span class="tag ${q.status==='Partner/Donor'?'ok':''}">${q.status}</span>${late(q)?'<span class="tag bad">waiting 5+ days</span>':''}${l.from==='donor'&&q.status!=='Closed'?'<span class="tag warn">needs reply</span>':''}${q.repeat?`<span class="tag">${q.repeat} messages</span>`:''}
+ <div class="muted">${esc(l.text||'').slice(0,90)}</div></div><span class="muted">${esc(q.owner||'Unassigned')}</span></div>`}).join('')||'<p class="muted">No inquiries match.</p>'}`};
+function qDetail(q){const t=triage(q),dis=can('editor')?'':'disabled';
+ return `<button class="ghost sm" data-act="back">← All inquiries</button><h1 style="margin-top:12px">${esc(q.name)}</h1>
+ <p class="muted">${esc(q.email)} ${q.org?'· '+esc(q.org):''} · ${esc(q.country)} · ${q.pillars.map(p=>P[p]).join(', ')} ${q.giving?'· '+esc(q.giving):''} · came from ${esc(q.source)}</p>
+ <div class="row"><label style="margin:0">Status <select data-act="status" data-id="${q.id}" ${dis} style="width:auto">${['New','Contacted','In conversation','Partner/Donor','Closed'].map(s=>`<option ${q.status===s?'selected':''}>${s}</option>`).join('')}</select></label>
+ <label style="margin:0">Owner <select data-act="owner" data-id="${q.id}" ${dis} style="width:auto"><option value="">Unassigned</option>${STAFF.map(s=>`<option ${q.owner===s?'selected':''}>${s}</option>`).join('')}</select></label></div>
+ <div class="note"><b>AI suggests:</b> ${t.spam?'<b>spam</b>':`${t.type} · ${P[t.pillar]} · ${t.value} value · owner ${t.owner}`} <button class="sm ghost" data-act="accept" data-id="${q.id}" ${dis}>Use suggestion</button><br><span class="muted">Changes you make by hand are logged to measure AI accuracy.</span></div>
+ <h3>Conversation</h3><div class="thread">${q.thread.map(m=>`<div class="msg ${m.from==='staff'?'staff':''}">${esc(m.text)}<small>${m.from==='staff'?esc(m.by):esc(q.name.split(' ')[0])} · ${m.date}</small></div>`).join('')}</div>
+ <label for="reply">Your reply <span class="muted" style="font-weight:400">(AI draft — edit before sending; nothing sends automatically)</span></label><textarea id="reply" rows="5">${esc(draftReply(q))}</textarea>
+ <div class="row" style="margin-top:10px"><button data-act="send" data-id="${q.id}" ${dis}>Send reply by email</button><span class="muted">Sends from partners@srca.example; their reply comes back into this thread.</span></div>
+ <h3 style="margin-top:22px">Private notes</h3>${(q.notes||[]).map(n=>`<div class="muted">• ${esc(n)}</div>`).join('')||'<p class="muted">None yet.</p>'}
+ <div class="row"><input id="note" placeholder="Add a note or another contact person" aria-label="Note" style="flex:1"><button class="sm" data-act="note" data-id="${q.id}" ${dis}>Add</button></div>`}
+A.review=()=>{const pend=S.entries.filter(e=>e.status==='pending'||e.conflict),dis=can('editor')?'':'disabled';
+ return `<h1>Field reports</h1><p>Only approved reports change the public site.</p>${pend.length?'':'<div class="card"><p>Nothing waiting. Reports from the field app land here after they sync.</p></div>'}
+ ${pend.map(e=>e.conflict?`<div class="card" style="margin:12px 0"><h3>Two versions of ${e.id} — ${esc(place(e.ref).name)}</h3><p>Two people edited this report before syncing. Keep one; the other is saved in its history, never thrown away.</p>
+ <div class="grid">${e.conflict.map((v,i)=>`<div class="card" style="background:var(--bg)"><b>${esc(v.by)}</b><p>${mline(v.m)}<br>${esc(v.note)}</p><button class="sm" data-act="keep" data-id="${e.id}" data-i="${i}" ${dis}>Keep this one</button></div>`).join('')}</div></div>`
+ :`<div class="card" style="margin:12px 0"><div class="row" style="justify-content:space-between"><div style="flex:1;min-width:220px"><b>${esc(place(e.ref).name)}</b> · ${e.type} · ${e.date}<br>${mline(e.m)}${e.note?'<br>'+esc(e.note):''}
+ <div class="muted">${e.id} · by ${esc(e.by)} · GPS ${e.lat?(+e.lat).toFixed(3)+', '+(+e.lng).toFixed(3):'not captured'}${e.consentBy?' · consent: '+esc(e.consentBy):''}</div></div>
+ <div class="row"><button class="sm ok" data-act="approve" data-id="${e.id}" ${dis}>Approve</button><button class="sm ghost" data-act="reject" data-id="${e.id}" ${dis}>Reject</button></div></div>
+ <div class="row" style="margin-top:8px">${(e.photos||[]).map(s=>`<img class="thumb" src="${s}" alt="Field photo">`).join('')}${e.voice?`<audio controls src="${e.voice}" style="max-width:260px"></audio>`:''}</div></div>`).join('')}`};
+A.content=()=>{const m=S.page.mission;return `<h1>Site content</h1><p>Change words on the public site. Edits wait as a draft until an editor or admin publishes.</p>
+ <label for="mission">Mission (home and about pages)</label><textarea id="mission" rows="3">${esc(m.draft??m.live)}</textarea>
+ <div class="row" style="margin-top:10px"><button class="ghost" data-act="draft">Save draft</button><button data-act="publish" ${can('editor')?'':'disabled'}>Publish</button>${m.draft!=null?'<span class="tag warn">Draft not published</span>':'<span class="tag ok">Live</span>'}</div>
+ <h3 style="margin-top:22px">Earlier versions</h3>${m.history.length?`<table><tr><th>When</th><th>By</th><th>Text</th><th></th></tr>${m.history.map((h,i)=>`<tr><td>${h.when}</td><td>${esc(h.by)}</td><td>${esc(h.text)}</td><td><button class="sm ghost" data-act="restore" data-i="${i}" ${can('editor')?'':'disabled'}>Restore</button></td></tr>`).join('')}</table>`:'<p class="muted">None yet.</p>'}
+ <p class="note">Next for the team: same draft → publish pattern for board list, documents, business profiles and photos.</p>`};
+A.consent=()=>`<h1>Consent</h1><p>Every story and photo records who agreed and when. Withdrawing takes it off the public site right away. Children need a guardian’s consent.</p>
+ <table><thead><tr><th>Item</th><th>Agreed by</th><th>Date</th><th>Status</th><th></th></tr></thead><tbody>${S.consents.map(c=>{const e=S.entries.find(x=>x.id===c.entry)||{};return `<tr><td>${c.entry} · ${esc(place(e.ref).name)}${c.child?' · child':''}</td><td>${esc(c.who)}${c.guardian?'<br><span class="muted">Guardian: '+esc(c.guardian)+'</span>':''}</td><td>${c.date}</td>
+ <td>${c.withdrawn?'<span class="tag bad">Withdrawn</span>':c.child&&!c.guardian?'<span class="tag warn">Hidden: needs guardian</span>':'<span class="tag ok">On site</span>'}</td><td>${c.withdrawn?'':`<button class="sm ghost" data-act="withdraw" data-id="${c.id}" ${can('editor')?'':'disabled'}>Withdraw</button>`}</td></tr>`}).join('')}</tbody></table>`;
+A.university=()=>`<h1>University applications</h1><p>Score each application 1–5 on four questions. 14+ out of 20 is approved and gets milestone funding.</p>
+ ${S.apps.map(a=>{const u=S.problems.find(p=>p.id===a.problem);return `<div class="card" style="margin:12px 0"><h3>${esc(a.team)} → ${esc(u.title)}</h3><p>${esc(a.pitch)}</p><span class="tag">${a.status}</span>
+ ${a.status==='Submitted'?`<form data-form="score" data-id="${a.id}" class="row" style="margin-top:8px">${['Impact','Feasibility','Team fit','Local fit'].map(k=>`<label style="margin:0">${k} <select name="${k}" style="width:auto">${[1,2,3,4,5].map(n=>`<option>${n}</option>`).join('')}</select></label>`).join('')}<button class="sm" ${can('editor')?'':'disabled'}>Score</button></form>`
+ :`<p>Score ${a.score}/20</p>${a.milestones.map((m,i)=>`<div class="row" style="margin:6px 0"><span>${esc(m.name)} — $${fmt(m.amt)}</span>${m.paid?'<span class="tag ok">Report in · funds released</span>':`<button class="sm ghost" data-act="release" data-id="${a.id}" data-i="${i}" ${can('admin')?'':'disabled'}>Log report + release funds</button>`}</div>`).join('')}`}</div>`}).join('')}`;
+A.ai=()=>{const acc=S.overrides.length?Math.round(S.overrides.filter(o=>o.same).length/S.overrides.length*100)+'% of '+S.overrides.length+' decisions':'no decisions yet';
+ return `<h1>AI tools</h1><div class="card"><h3>Inquiry sorting accuracy</h3><p>Suggestions kept unchanged: ${acc}. (Assignment: test on 30+ realistic inquiries.)</p></div>
+ <div class="card" style="margin-top:12px"><h3>Draft a donor update</h3><p>Builds a newsletter draft from approved reports. Every number links to its report.</p><label for="per">Period</label><select id="per" style="width:auto"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select> <button data-act="donor">Draft update</button><div id="donorbox"></div></div>
+ <p class="note">For handoff: name the AI service, what it receives (inquiry text and approved, consented results only), monthly cost, and what happens when it’s down (staff sort by hand; nothing breaks).</p>`};
+A.audit=()=>`<h1>Audit log</h1><p>Who changed, approved or exported what.</p><table><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>${S.audit.slice(0,200).map(a=>`<tr><td>${a.when}</td><td>${esc(a.who)}</td><td>${esc(a.what)}</td></tr>`).join('')||'<tr><td colspan="3">Nothing yet.</td></tr>'}</tbody></table>`;
 
-/* ============ FIELD APP (PWA) ============ */
-V.field=()=>`<section class="band"><div class="phone"><div class="bar"><b>SRCA Field</b><button class="sm" data-act="net" style="background:${S.online?'var(--green)':'var(--red)'};border-color:transparent">${S.online?'Online':'Airplane mode'}</button></div><div class="body">
-<p class="muted">${S.queue.length} entr${S.queue.length===1?'y':'ies'} saved on this phone, waiting to sync. ${S.online?'':'They will sync automatically when signal returns.'}</p>
-<form data-form="field"><label for="x-ref">Project or business</label><select id="x-ref" name="ref">${S.places.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>
-<label for="x-type">Entry type</label><select id="x-type" name="type"><option value="visit">Visit</option><option value="served">People served</option><option value="business">Business metrics</option><option value="story">Story</option></select>
-<label for="x-date">Date</label><input id="x-date" type="date" name="date" value="${day(0)}">
-<div class="row"><div style="flex:1"><label for="x-s">People served</label><input id="x-s" name="served" type="number" min="0" inputmode="numeric"></div><div style="flex:1"><label for="x-e">Employees</label><input id="x-e" name="employees" type="number" min="0" inputmode="numeric"></div></div>
-<div class="row"><div style="flex:1"><label for="x-h">Hours</label><input id="x-h" name="hours" type="number" min="0" inputmode="numeric"></div><div style="flex:1"><label for="x-v">Monthly revenue</label><input id="x-v" name="revenue" type="number" min="0" inputmode="numeric"></div></div>
-<label for="x-photo">Photos (auto-compressed on the phone)</label><input id="x-photo" type="file" accept="image/*" multiple><div id="psize" class="muted"></div>
-<label class="chk"><input type="checkbox" name="consent">Consent recorded for each person shown</label><input name="consentBy" placeholder="Name(s) of who gave consent" aria-label="Consent given by">
-<label class="chk"><input type="checkbox" name="child">A child is shown — guardian consented</label><input name="guardian" placeholder="Guardian name" aria-label="Guardian name">
-<label for="x-note">Note</label><textarea id="x-note" name="note" rows="2"></textarea><p class="muted">GPS and “recorded by” are captured automatically.</p>
-<button style="width:100%">Save entry</button></form>
-<div class="row" style="margin-top:12px"><button class="ghost sm" data-act="ten">Acceptance test: add 10 offline</button><button class="ghost sm" data-act="conflict">Simulate edit conflict</button></div>
-${S.queue.map(q=>`<div class="muted">⏳ ${esc(place(q.ref).name)} · ${q.type} · ${q.photos.length} photo(s)</div>`).join('')}
-</div></div></section>`;
-async function compress(file){ /* resize to 1024px longest side, JPEG q0.6 — keeps uploads small on costly data */
-  const img=await createImageBitmap(file);const k=Math.min(1,1024/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.6)}
-let pending=[];
-function sync(){if(!S.online||!S.queue.length)return;const n=S.queue.length;S.queue.forEach(q=>{if(!S.entries.some(e=>e.cid===q.cid))S.entries.push(Object.assign({id:id('E-'),status:'pending'},q))});S.queue=[];toast(`Synced ${n} entr${n===1?'y':'ies'} — no duplicates (matched by client ID).`);render()}
+/* ============ FIELD APP ============
+   One task per screen: Where → What → Numbers → Photo & consent → Check & save.
+   Entries save to the phone first (localStorage here; IndexedDB in the real build),
+   then sync whenever there is signal. Each entry has a client ID, so a retry never duplicates. */
+const L={en:{where:'Where are you?',what:'What happened?',nums:'How many?',photo:'Photo or voice note',check:'Check and save',next:'Next',back:'Back',save:'Save report',skip:'Skip',home:'Reports',new:'New report',sent:'Sent',waiting:'Waiting for signal',visit:'Visit',served:'People helped',built:'Built or repaired',business:'Business numbers',story:'Story'},
+ pij:{where:'Iu stap long wea?',what:'Wanem nao happen?',nums:'Hamas?',photo:'Foto o voice',check:'Lukim an seivim',next:'Go hed',back:'Go bak',save:'Seivim ripot',skip:'Lusim',home:'Olketa ripot',new:'Niu ripot',sent:'Hem go finis',waiting:'Weitim signal',visit:'Visit',served:'Pipol iumi helpem',built:'Bildim o fiksim',business:'Namba blong bisnis',story:'Stori'}};
+const tr=k=>L[U.lang][k]||L.en[k];
+const TYPES=['visit','served','built','business','story'];
+const fieldsFor=(w)=>{const p=place(w.ref);if(w.type==='business')return['employees','hours','revenue'];if(w.type==='built')return p.metrics.filter(m=>['wash','homes'].includes(m)).concat(p.id==='wash'?['washPeople']:[]).slice(0,2);if(w.type==='served')return[p.metrics.find(m=>['children','food','washPeople','served'].includes(m))||'served'];if(w.type==='visit')return['served'];return[]};
+const lastNums=(ref,k)=>{const e=[...S.entries,...S.queue].filter(x=>x.ref===ref&&x.m&&x.m[k]!=null&&x.type!=='baseline').sort((a,b)=>b.date.localeCompare(a.date))[0];return e?e.m[k]:''};
+V.field=()=>{const w=U.w;
+ const bar=`<div class="bar"><b>SR&amp;C Field</b><div class="row" style="gap:6px"><button class="netpill" data-act="lang" style="background:#ffffff22">${U.lang==='en'?'Pijin':'English'}</button><button class="netpill" data-act="net" style="background:${online()?'var(--green)':'var(--red)'}">${online()?'Online':'No signal'}</button></div></div>`;
+ return `<section class="band field-band"><div class="phone">${bar}<div class="body">${w?wizard(w):fieldHome()}</div></div>
+ <p class="muted" style="text-align:center;margin-top:14px">Tap “Online” to fake losing signal. On a real phone: open this page in Chrome › menu › Add to Home screen.</p></section>`};
+function fieldHome(){const mine=S.entries.filter(e=>e.type!=='baseline'&&e.by==='You (field app)').slice(-6).reverse();
+ return `<button style="min-height:76px;font-size:20px;width:100%" data-act="wnew">+ ${tr('new')}</button>
+ <div class="card" style="margin-top:16px"><h3 style="margin:0 0 6px">${S.queue.length?`⏳ ${S.queue.length} ${tr('waiting')}`:'✓ Everything is sent'}</h3>
+ <p class="muted" style="margin:0">${S.lastSync?'Last sent '+new Date(S.lastSync).toLocaleString():'Nothing sent yet'}${S.queue.length&&!online()?'. It will send by itself when you have signal.':''}</p>
+ ${S.queue.length&&online()?'<button class="sm" style="margin-top:10px" data-act="sync">Send now</button>':''}
+ ${S.queue.reduce((s,q)=>s+(q.photos||[]).reduce((a,p)=>a+p.length*0.75,0),0)>0?`<p class="muted">Photos to send: about ${(S.queue.reduce((s,q)=>s+(q.photos||[]).reduce((a,p)=>a+p.length*0.75,0),0)/1048576).toFixed(1)} MB</p>`:''}</div>
+ <div class="sendlist" style="margin-top:12px">${S.queue.map(q=>`<div><span>${esc(place(q.ref).name)} · ${tr(q.type)}</span><span class="tag warn">${tr('waiting')}</span></div>`).join('')}
+ ${mine.map(e=>`<div><span>${esc(place(e.ref).name)} · ${tr(e.type)}</span><span class="tag ${e.status==='approved'?'ok':''}">${e.status==='approved'?'On website':e.status==='rejected'?'Not approved':tr('sent')}</span></div>`).join('')}</div>
+ <details style="margin-top:auto;padding-top:16px"><summary class="muted" style="cursor:pointer">Demo tools</summary><div class="row" style="margin-top:8px"><button class="sm ghost" data-act="ten">Acceptance test: 10 reports offline</button><button class="sm ghost" data-act="conflict">Make an edit conflict</button><button class="sm ghost" data-act="reset">Reset demo data</button></div></details>`}
+function wizard(w){const steps=[tr('where'),tr('what'),tr('nums'),tr('photo'),tr('check')];const s=w.step;
+ const dots=`<div class="dots" aria-label="Step ${s+1} of 5">${steps.map((_,i)=>`<i class="${i<=s?'on':''}"></i>`).join('')}</div><h2>${steps[s]}</h2>`;
+ const foot=(nextOk=true,label=tr('next'))=>`<div class="foot"><button class="ghost" data-act="wback">${s?tr('back'):'✕'}</button><button data-act="${s===4?'wsave':'wnext'}" ${nextOk?'':'disabled'}>${label}</button></div>`;
+ if(s===0)return dots+`<div class="choices">${PLACES.map(p=>`<button class="choice ${w.ref===p.id?'on':''}" data-act="wpick" data-k="ref" data-v="${p.id}">${esc(p.name)}</button>`).join('')}</div>`+foot(!!w.ref);
+ if(s===1)return dots+`<div class="choices">${TYPES.filter(t=>t!=='business'||place(w.ref).kind==='business').map(t=>`<button class="choice ${w.type===t?'on':''}" data-act="wpick" data-k="type" data-v="${t}">${ICON[t]} ${tr(t)}</button>`).join('')}</div>`+foot(!!w.type);
+ if(s===2){const f=fieldsFor(w);return dots+(f.length?f.map(k=>{const last=lastNums(w.ref,k),v=w.m[k]??last??'';const warn=last&&v&&+v>(+last)*5;return `<label for="n-${k}">${esc(METRIC[k]||k)}${last!==''?` <span class="muted" style="font-weight:400">(last time: ${fmt(last)})</span>`:''}</label>
+   <div class="stepper"><button class="ghost" data-act="step" data-k="${k}" data-d="-1" aria-label="Less">−</button><input id="n-${k}" data-num="${k}" type="number" inputmode="numeric" min="0" value="${esc(v)}"><button class="ghost" data-act="step" data-k="${k}" data-d="1" aria-label="More">+</button></div>${warn?'<p style="color:var(--red)">That’s much higher than last time. Is it right?</p>':''}`}).join(''):'<p>No numbers needed for this one.</p>')+`<label for="w-note">Short note (optional)</label><textarea id="w-note" data-wnote rows="2">${esc(w.note||'')}</textarea>`+foot(true)}
+ if(s===3){const needC=(w.photos.length||w.voice||w.type==='story');return dots+`<label class="btn ghost" style="width:100%;min-height:64px;margin:0" for="w-photo">📷 Take or add photo</label><input id="w-photo" type="file" accept="image/*" capture="environment" multiple hidden>
+   <div class="row" style="margin:10px 0">${w.photos.map(p=>`<img class="thumb" src="${p}" alt="New photo">`).join('')}</div><p class="muted" id="psize">${w.psize||'Photos are shrunk on the phone to save data.'}</p>
+   <button class="ghost" style="width:100%;min-height:64px" data-act="rec">${U.rec?'⏹ Stop recording':w.voice?'🎙 Record again':'🎙 Record a voice note'}</button>${w.voice?`<audio controls src="${w.voice}" style="width:100%;margin-top:8px"></audio>`:''}
+   ${needC?`<div class="card" style="margin-top:14px"><b>Consent</b><label for="w-cb" style="font-weight:400">Who agreed to share this?</label><input id="w-cb" data-wf="consentBy" value="${esc(w.consentBy||'')}" placeholder="Name(s)">
+   <label class="chk"><input type="checkbox" data-wc="child" ${w.child?'checked':''}>A child is in the photo or story</label>${w.child?`<label for="w-g" style="font-weight:400">Parent or guardian who agreed</label><input id="w-g" data-wf="guardian" value="${esc(w.guardian||'')}">`:''}</div>`:''}`+foot(!needC||(w.consentBy&&(!w.child||w.guardian)),(w.photos.length||w.voice)?tr('next'):tr('skip'))}
+ return dots+`<div class="card"><p><b>${esc(place(w.ref).name)}</b><br>${tr(w.type)} · ${new Date().toISOString().slice(0,10)}</p><p>${mline(w.m)||'—'}</p>${w.note?`<p>${esc(w.note)}</p>`:''}<p class="muted">${w.photos.length} photo(s)${w.voice?' · voice note':''}${w.consentBy?' · consent: '+esc(w.consentBy):''}<br>GPS: ${w.gps||'finding…'}</p></div>`+foot(true,tr('save'));}
+async function compress(file){const img=await createImageBitmap(file);const k=Math.min(1,1024/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.6)}
+function gps(){const w=U.w;if(!w)return;const p=place(w.ref);const fall=()=>{w.lat=p.lat;w.lng=p.lng;w.gps='not available — using site location';};
+ try{navigator.geolocation.getCurrentPosition(pos=>{w.lat=pos.coords.latitude;w.lng=pos.coords.longitude;w.gps=w.lat.toFixed(4)+', '+w.lng.toFixed(4);if(location.hash==='#field')render()},()=>{fall();if(location.hash==='#field')render()},{timeout:8000,maximumAge:600000})}catch{fall()}}
+function sync(){if(!online()||!S.queue.length)return;const n=S.queue.length;
+ S.queue.forEach(q=>{if(!S.entries.some(e=>e.cid===q.cid)){S.entries.push(Object.assign({},q,{id:'E-'+(++S.nid),status:'pending'}));if(q.consentBy)S.consents.push({id:'C-'+(++S.nid),entry:'E-'+S.nid,who:q.consentBy,date:q.date,child:!!q.child,guardian:q.guardian||'',withdrawn:false})}});
+ S.queue=[];S.lastSync=Date.now();toast(`${n} report${n>1?'s':''} sent ✓`);render()}
+addEventListener('online',()=>setTimeout(sync,800));addEventListener('offline',()=>render());
+setInterval(()=>{if(S.queue.length&&online())sync()},15000);
 
-/* ============ CHECKLIST ============ */
+/* ============ REQUIREMENTS MAP ============ */
 V.checklist=()=>{const R=[
-['Public','Home: mission, pillars, headline results, photos','#home','Results computed from approved entries'],['Public','About: history, board, legal status, partners','#about','Partners pulled from CRM'],['Public','Our work: page per pillar','#work-education','Stories need active consent'],['Public','Impact map fed by approved entries','#map','Swap SVG for Leaflet + offline tiles later'],['Public','Business profiles + progress to self-sustaining','#businesses',''],['Public','Accountability','#accountability','Upload slots'],['Public','Get involved → prefilled inquiry','#involved',''],['Public','University board + apply','#projects','Scoring in Admin'],['Public','Contact: named people + inquiry form (all draft fields, honeypot, rate limit, repeat match)','#contact',''],
-['Admin','Login + MFA + admin/editor/viewer roles','#admin','Prototype code 482913'],['Admin','Lite CRM: notes, owner, statuses, filters, CSV (admins only)','#admin',''],['Admin','Auto-reply + owner notification','#contact','Previewed, not sent'],['Admin','5-business-day no-response flag','#admin',''],['Admin','Drafts, publish, version history','#admin','Site content tab'],['Admin','Consent register + withdraw + guardian rule','#admin',''],['Admin','Audit log','#admin',''],
-['Field','Offline entry, background sync, no duplicates','#field','Real build: IndexedDB + service worker'],['Field','Photo compression on device','#field',''],['Field','Conflict: see both, choose','#field','Then Admin › Field review'],['Field','Review before publish','#admin',''],
-['AI','Triage + override logging','#admin','Rules stub; swap in API'],['AI','Draft replies, human sends','#admin',''],['AI','Donor update with linked figures','#admin','AI tools tab'],
-['Not in prototype','Logo/brand files, build-vs-buy, costs, threat model, backups, AWS/Beanstalk, ERD/3NF, SQL, handoff docs','','Team deliverables']];
-return `<section class="band"><div class="wrap"><h1>Requirements map</h1><p>Every item on the client wishlist and where to try it in this bare-bones prototype. All data is sample data held in memory — reloading resets it.</p>
-<table class="stack"><thead><tr><th>Area</th><th>Requirement</th><th>Try it</th><th>Notes for the team</th></tr></thead><tbody>${R.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]?`<a href="${r[2]}">Open</a>`:''}</td><td class="muted">${r[3]}</td></tr>`).join('')}</tbody></table></div></section>`};
+['Public','Home: mission, pillars, headline results, photos','#home','Content + photos from the SR&C deck. Child photo left out until consent is confirmed.'],
+['Public','About: history, board, legal status, partners','#about','Board/legal are slots for SR&C to fill'],['Public','Our work: a page per pillar','#work',''],
+['Public','Impact map from approved reports','#map','SVG; swap for Leaflet + offline tiles later'],['Public','Business profiles','#work-jobs','Café, farming, HER pilots'],
+['Public','Accountability: every number traced to its reports','#accountability','Our differentiator for funders (persona: John)'],
+['Public','Get involved → prefilled inquiry','#involved',''],['Public','University project board','#projects',''],
+['Public','Contact: short form, optional details folded away','#contact','All draft fields kept; only 4 are visible up front'],
+['Public','Donor conversation by private link (no password)','#conversation','Recommended instead of donor accounts'],
+['Admin','Separate staff login with MFA and 3 roles','#admin','Code 482913'],['Admin','Today screen (instead of a dashboard)','#admin','Could Have → built'],
+['Admin','Inquiries: thread, reply, notes, owner, status, filters, CSV','#admin',''],['Admin','5-business-day flag','#admin',''],
+['Admin','Drafts → publish → version history','#admin',''],['Admin','Consent + guardian rule + withdraw','#admin',''],['Admin','Audit log','#admin',''],
+['Field','One task per screen (5 steps)','#field','Was missing from the backlog'],['Field','Clear “did my stuff send?”','#field',''],
+['Field','Works offline; queue saved on phone; real online/offline detection','#field','OKR 2 test under Demo tools'],['Field','Photo shrink on phone + data estimate','#field',''],
+['Field','Voice note','#field','Uses the phone mic on the live site'],['Field','Real GPS (falls back to site location)','#field',''],['Field','Pijin / English toggle','#field','Pijin wording needs a native speaker to check'],
+['Field','Installable app (PWA)','#field','manifest.json + sw.js'],['Field','Conflict: see both, choose','#field',''],
+['AI','Sorting suggestions + override log','#admin',''],['AI','Draft replies, human sends','#admin',''],['AI','Donor update with linked figures','#admin',''],
+['Later','Logo/brand kit, PostgreSQL + Node backend, AWS, real email, docs','','Team deliverables']];
+return `<section class="band"><div class="wrap"><h1>Requirements map</h1><p>Where each requirement lives in this prototype. Data is saved in this browser only; use “Reset demo data” in the field app to start over.</p>
+<table><thead><tr><th>Area</th><th>Requirement</th><th>Try it</th><th>Notes</th></tr></thead><tbody>${R.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]?`<a href="${r[2]}">Open</a>`:''}</td><td class="muted">${r[3]}</td></tr>`).join('')}</tbody></table></div></section>`};
 
-/* ============ ROUTER + RENDER ============ */
+/* ============ ROUTER ============ */
 function render(){
-  let r=location.hash.slice(1)||'checklist';if(!V[r])r='home';
+  let r=location.hash.slice(1)||'home';if(!V[r])r='home';
   const mode=r==='checklist'?'checklist':r==='admin'?'admin':r==='field'?'field':'public';
-  document.querySelectorAll('.modes a').forEach(a=>a.classList.toggle('on',a.dataset.m===mode));
-  $('#pnav').innerHTML=mode==='public'?pubNav.map(([k,v])=>`<a href="#${k}" class="${k===r?'on':''}">${v}</a>`).join(''):'';
+  document.querySelectorAll('.proto a').forEach(a=>a.classList.toggle('on',a.dataset.m===mode));
+  $('#pnav').innerHTML=mode==='public'?NAV.map(([k,v])=>`<a href="#${k}" class="${pillarOf(r)===k?'on':''} ${k==='involved'?'cta':''}">${v}</a>`).join(''):'';
+  $('#topbar').hidden=mode==='field';$('#foot').hidden=mode!=='public';
   $('#main').innerHTML=V[r]();
   if(r==='contact')formToggle();
+  save();
 }
 function formToggle(){const t=$('#f-type')?.value;if(!t)return;$('#giving').hidden=!['donor','funder'].includes(t);$('#univ').hidden=t!=='university'}
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 
+/* ============ EVENTS ============ */
 let submits=[];
-document.addEventListener('change',async ev=>{const t=ev.target;
+document.addEventListener('input',ev=>{const t=ev.target,w=U.w;if(!w)return;
+  if(t.dataset.num){w.m[t.dataset.num]=t.value===''?undefined:+t.value}
+  if(t.dataset.wnote!=null)w.note=t.value;
+  if(t.dataset.wf){w[t.dataset.wf]=t.value;const nb=document.querySelector('.foot button:last-child');if(nb)nb.disabled=!(w.consentBy&&(!w.child||w.guardian))}
+});
+document.addEventListener('change',async ev=>{const t=ev.target,w=U.w;
   if(t.id==='f-type')formToggle();
-  if(t.id==='x-photo'){pending=[];let before=0,after=0;for(const f of t.files){before+=f.size;try{const d=await compress(f);pending.push(d);after+=d.length*0.75}catch{}}$('#psize').textContent=`${(before/1024).toFixed(0)} KB → ${(after/1024).toFixed(0)} KB after compression`}
+  if(t.dataset.wc){w[t.dataset.wc]=t.checked;render()}
+  if(t.id==='w-photo'&&w){let before=0,after=0;for(const f of t.files){before+=f.size;try{const d=await compress(f);w.photos.push(d);after+=d.length*0.75}catch{}}w.psize=`${(before/1024).toFixed(0)} KB → ${(after/1024).toFixed(0)} KB after shrinking`;render()}
   const a=t.dataset.act;if(!a)return;
-  if(a==='filter'){S.crmF[t.dataset.k]=t.value;render()}
+  if(a==='filter'){U.f[t.dataset.k]=t.value;render()}
   if(a==='status'||a==='owner'){const q=S.inquiries.find(x=>x.id===t.dataset.id);const old=q[a];q[a]=t.value;
-    if(a==='owner'){S.overrides.push({id:q.id,same:t.value===triage(q).owner});toast('Email notification queued to '+t.value)}
+    if(a==='owner'){S.overrides.push({id:q.id,same:t.value===triage(q).owner});toast('Email sent to '+t.value+' (preview)')}
     if(a==='status'&&t.value!=='New'&&!q.responded)q.responded=day(0);log(`${q.id} ${a}: ${old||'—'} → ${t.value}`);render()}
 });
-document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;const a=b.dataset.act,i=b.dataset.id;
+document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;const a=b.dataset.act,i=b.dataset.id,w=U.w;
   const q=()=>S.inquiries.find(x=>x.id===i),e=()=>S.entries.find(x=>x.id===i);
-  ({
-   prefill(){S.prefill=b.dataset.type;location.hash='contact'},
-   pin(){S.focus=i;const box=$('#pinbox');if(box)box.innerHTML=pinDetail(i);else location.hash='map'},
-   focus(){ev.preventDefault();S.focus=i;location.hash='map'},
-   tab(){S.adminTab=b.dataset.tab;S.open=null;render()},
-   logout(){log('Logged out');S.user=null;S.mfa=false;render()},
-   open(){S.open=i;render();$('#detail').scrollIntoView({behavior:'smooth'})},
-   accept(){const x=q(),t=triage(x);x.type=t.type;x.owner=t.owner;x.spam=t.spam;if(t.spam)x.status='Closed';S.overrides.push({id:x.id,same:true});log(`${x.id} accepted AI triage`);render()},
-   sent(){const x=q();x.responded=day(0);if(x.status==='New')x.status='Contacted';x.notes.push(day(0)+': reply reviewed and sent by '+S.user);log(`${x.id} reply sent (human-approved)`);render()},
-   note(){const v=$('#note').value.trim();if(!v)return;q().notes.push(day(0)+': '+v);log(`${i} note added`);render()},
-   csv(){if(!can('admin'))return;const cols=['id','type','name','email','org','status','owner','date'];const txt=[cols.join(',')].concat(S.inquiries.map(x=>cols.map(c=>'"'+String(x[c]??'').replace(/"/g,'""')+'"').join(','))).join('\n');
-     log('Exported CRM to CSV');$('#csvbox').innerHTML=`<p class="muted">Downloads are blocked in this preview, so here is the CSV:</p><pre>${esc(txt)}</pre>`},
-   approve(){const x=e();x.status='approved';log(`${x.id} approved`);if(x.consentBy)S.consents.push({id:id('C-'),entry:x.id,who:x.consentBy,date:x.date,child:!!x.child,guardian:x.guardian||'',withdrawn:false});render()},
+  const act={
+   prefill(){U.prefill=b.dataset.type;location.hash='contact'},
+   pin(){U.focus=i;const box=$('#pinbox');if(box)box.innerHTML=pinDetail(i)},
+   focus(){ev.preventDefault();U.focus=i;location.hash='map'},
+   tab(){U.tab=b.dataset.tab;U.open=null;render()},
+   back(){U.open=null;render()},
+   logout(){log('Logged out');U.user=null;U.mfa=false;render()},
+   open(){U.tab='inbox';U.open=i;render();scrollTo(0,0)},
+   accept(){const x=q(),t=triage(x);x.type=t.type;x.owner=t.owner;if(t.spam)x.status='Closed';S.overrides.push({id:x.id,same:true});log(`${x.id} used AI suggestion`);render()},
+   spam(){const x=q();x.status='Closed';x.spam=true;S.overrides.push({id:x.id,same:true});log(`${x.id} closed as spam`);render()},
+   send(){const x=q(),txt=$('#reply').value.trim();if(!txt)return;x.thread.push({from:'staff',by:U.user,text:txt,date:day(0)});x.responded=day(0);if(x.status==='New')x.status='Contacted';if(!x.owner)x.owner=STAFF[0];log(`${x.id} reply sent (written/approved by staff)`);toast('Reply emailed to '+x.email+' (preview)');render()},
+   note(){const v=$('#note').value.trim();if(!v)return;const x=q();(x.notes=x.notes||[]).push(day(0)+': '+v);log(`${i} note added`);render()},
+   csv(){if(!can('admin'))return;const cols=['id','type','name','email','org','status','owner','date'];const txt=[cols.join(',')].concat(S.inquiries.map(x=>cols.map(c=>'"'+String(x[c]??'').replace(/"/g,'""')+'"').join(','))).join('\n');log('Exported inquiries to CSV');
+     try{const u=URL.createObjectURL(new Blob([txt],{type:'text/csv'}));const l=document.createElement('a');l.href=u;l.download='srca-inquiries.csv';l.click()}catch{}$('#csvbox').innerHTML=`<pre>${esc(txt)}</pre>`},
+   approve(){const x=e();x.status='approved';log(`${x.id} approved`);toast('Approved — now on the public site');render()},
    reject(){e().status='rejected';log(`${i} rejected`);render()},
-   keep(){const x=e(),v=x.conflict[+b.dataset.i];x.history=x.conflict;Object.assign(x,{m:v.m,note:v.note,by:v.by,status:'approved'});delete x.conflict;log(`${x.id} conflict resolved (kept ${v.by})`);render()},
-   draft(){S.pages.mission.draft=$('#mission').value;log('Saved mission draft');toast('Draft saved');render()},
-   publish(){const m=S.pages.mission;m.history.unshift({when:new Date().toLocaleString(),by:S.user,text:m.live});m.live=$('#mission').value;m.draft=null;log('Published mission statement');toast('Published to Home');render()},
-   restore(){const m=S.pages.mission;m.draft=m.history[+b.dataset.i].text;render()},
-   withdraw(){const c=S.consents.find(x=>x.id===i);c.withdrawn=true;log(`Consent ${c.id} withdrawn — removed from public site`);render()},
+   keep(){const x=e(),v=x.conflict[+b.dataset.i];x.history=x.conflict;Object.assign(x,{m:v.m,note:v.note,by:v.by,status:'approved'});delete x.conflict;log(`${x.id} conflict resolved (kept ${v.by}'s version)`);render()},
+   draft(){S.page.mission.draft=$('#mission').value;log('Saved mission draft');toast('Draft saved');render()},
+   publish(){const m=S.page.mission;m.history.unshift({when:new Date().toLocaleString(),by:U.user,text:m.live});m.live=$('#mission').value;m.draft=null;log('Published mission');toast('Published');render()},
+   restore(){S.page.mission.draft=S.page.mission.history[+b.dataset.i].text;render()},
+   withdraw(){const c=S.consents.find(x=>x.id===i);c.withdrawn=true;log(`Consent ${c.id} withdrawn — removed from site`);render()},
    release(){const ap=S.apps.find(x=>x.id===i);ap.milestones[+b.dataset.i].paid=true;log(`${ap.id} milestone funds released`);render()},
-   donor(){const d=+$('#per').value,cut=day(d),es=approved().filter(x=>x.date>=cut);const served=es.reduce((s,x)=>s+(x.m.served||0),0);
-     const lines=es.filter(x=>!x.story).map(x=>`<li>${esc(place(x.ref).name)}: ${Object.entries(x.m).map(([k,v])=>esc(k)+' '+esc(v)).join(', ')} <a href="#admin" data-act="tab" data-tab="review">[${x.id}]</a></li>`).join('');
-     $('#donorbox').innerHTML=`<h3>Draft — needs staff approval</h3><p>In the last ${d} days SRCA served <b>${served}</b> people <span class="muted">(sum of ${es.length} approved entries)</span>.</p><ul>${lines}</ul>${publicStories().filter(x=>x.date>=cut).map(x=>`<blockquote>${esc(x.note)} [${x.id}]</blockquote>`).join('')}`},
-   net(){S.online=!S.online;render();if(S.online)setTimeout(sync,600)},
-   ten(){S.online=false;for(let k=0;k<10;k++)S.queue.push({cid:crypto.randomUUID?crypto.randomUUID():String(Math.random()),ref:'p1',pillar:'education',type:'served',date:day(0),m:{served:5},note:'Acceptance test '+(k+1),photos:[],by:'Field staff',lat:-8.95,lng:160.85});toast('10 entries saved offline. Tap “Airplane mode” to reconnect.');render()},
-   conflict(){const x=S.entries.find(z=>z.ref==='b1'&&z.type==='business');x.conflict=[{by:'Peter (Gizo)',m:{...x.m,employees:6},note:'Hired one more baker'},{by:'Anna (Gizo)',m:{...x.m,revenue:4500},note:'Revenue corrected from receipts'}];toast('Conflict created — see Admin › Field review');}
-  })[a]?.();
+   donor(){const d=+$('#per').value,cut=day(d),es=approved().filter(x=>x.date>=cut&&x.type!=='baseline'&&!x.story);
+     $('#donorbox').innerHTML=`<h3 style="margin-top:14px">Draft — staff must approve before sending</h3><p>Here’s what your support made possible in the last ${d} days:</p><ul>${es.map(x=>`<li>${esc(place(x.ref).name)}: ${mline(x.m)} <span class="muted">[${x.id}]</span></li>`).join('')||'<li class="muted">No new approved reports in this period.</li>'}</ul>${publicStories().filter(x=>x.date>=cut).map(x=>`<blockquote>${esc(x.note)} <span class="muted">[${x.id}]</span></blockquote>`).join('')}`},
+   net(){U.airplane=!U.airplane;render();if(online())setTimeout(sync,700)},
+   lang(){U.lang=U.lang==='en'?'pij':'en';render()},
+   sync(){sync()},
+   wnew(){U.w={step:0,ref:'',type:'',m:{},photos:[],cid:uid()};render()},
+   wpick(){w[b.dataset.k]=b.dataset.v;if(b.dataset.k==='ref'){w.type='';w.m={};gps()}w.step++;render()},
+   wnext(){w.step++;render()},
+   wback(){if(w.step===0){U.w=null}else w.step--;render()},
+   step(){const k=b.dataset.k,cur=+(w.m[k]??lastNums(w.ref,k)??0)||0;w.m[k]=Math.max(0,cur+(+b.dataset.d));render()},
+   async rec(){if(U.rec){U.rec.stop();return}
+     try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const r=new MediaRecorder(st,{audioBitsPerSecond:16000});const ch=[];r.ondataavailable=x=>ch.push(x.data);
+       r.onstop=()=>{st.getTracks().forEach(t=>t.stop());const fr=new FileReader();fr.onload=()=>{w.voice=fr.result;U.rec=null;render()};fr.readAsDataURL(new Blob(ch,{type:r.mimeType}))};
+       r.start();U.rec=r;setTimeout(()=>{if(U.rec===r)r.stop()},60000);render()}catch{toast('Microphone not available here — try the live site on a phone')}},
+   wsave(){const m={};Object.entries(w.m).forEach(([k,v])=>{if(v!=null&&v!=='')m[k]=+v});const p=place(w.ref);
+     S.queue.push({cid:w.cid,ref:w.ref,pillar:p.pillar,type:w.type,date:new Date().toISOString().slice(0,10),m,note:w.note||'',photos:w.photos,voice:w.voice||null,story:w.type==='story',consentBy:w.consentBy||'',child:!!w.child,guardian:w.guardian||'',by:'You (field app)',lat:w.lat??p.lat,lng:w.lng??p.lng});
+     U.w=null;toast(online()?'Saved — sending…':'Saved on this phone. It will send when you have signal.');render();if(online())setTimeout(sync,600)},
+   ten(){U.airplane=true;for(let k=0;k<10;k++)S.queue.push({cid:uid(),ref:'wash',pillar:'needs',type:'visit',date:day(0),m:{served:k+1},note:'Acceptance test '+(k+1),photos:[],by:'You (field app)',lat:-9.5,lng:160.15});toast('10 reports saved with no signal. Tap “No signal” to reconnect.');render()},
+   conflict(){const x=S.entries.find(z=>z.ref==='homes'&&z.type==='built');if(!x)return;x.conflict=[{by:'Daka M.',m:{homes:4},note:'One more roof finished'},{by:'Peter K.',m:{homes:3},note:'Third roof only half done'}];toast('Conflict made — see Staff admin › Today');render()},
+   reset(){S=fresh();U.w=null;U.airplane=false;save();toast('Demo data reset');render()}
+  };
+  if(act[a]){if(b.tagName==='A'&&a!=='focus')ev.preventDefault();await act[a]()}
 });
-document.addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.target,fd=new FormData(f),kind=f.dataset.form;
-  if(kind==='login'){S.pendingRole=fd.get('role');S.pendingUser=fd.get('email');S.mfa=true;render()}
-  if(kind==='mfa'){if(fd.get('code')!=='482913'){toast('Wrong code');return}S.user=S.pendingUser;S.role=S.pendingRole;log('Logged in with MFA');render()}
-  if(kind==='inquiry'){const err=$('#ferr');const need=['name','email','message'].filter(k=>!String(fd.get(k)||'').trim());
-    if(fd.get('website')){toast('Thanks!');return} /* honeypot: bots fill hidden field */
-    const now=Date.now();submits=submits.filter(t=>now-t<60000);if(submits.length>=3){err.textContent='Too many submissions — please wait a minute.';return}
-    if(need.length||!fd.getAll('pillars').length||!fd.getAll('support').length||!fd.get('consent')||!/^\S+@\S+\.\S+$/.test(fd.get('email'))){err.textContent='Please complete all required fields (*), choose at least one pillar and support type, and agree to be contacted.';return}
-    submits.push(now);const email=String(fd.get('email')).toLowerCase();const o={type:fd.get('type'),name:fd.get('name'),email,phone:fd.get('phone'),org:fd.get('org'),country:fd.get('country'),pillars:fd.getAll('pillars'),support:fd.getAll('support'),giving:fd.get('giving'),university:fd.get('university'),message:fd.get('message'),newsletter:!!fd.get('newsletter'),source:'#'+(S.prefill?'involved':'contact'),date:day(0)};
-    const ex=S.inquiries.find(x=>x.email===email);const t=triage(o);
-    if(ex){ex.notes.push(day(0)+' new submission: '+o.message);ex.repeat=(ex.repeat||1)+1;S.lastOwner=ex.owner}else{I(Object.assign(o,{owner:t.owner,spam:t.spam}));S.lastOwner=t.owner}
-    log('Inquiry received from '+email);S.lastReply=`To: ${email}\nFrom: hello@srca.example\nSubject: We received your message\n\nThank you, ${o.name}. ${S.lastOwner||'Our team'} will reply within 2 business days.`;S.prefill='';location.hash='thanks'}
-  if(kind==='apply'){S.apps.push({id:id('A-'),problem:f.dataset.id,team:fd.get('team'),contact:fd.get('contact'),pitch:fd.get('pitch'),status:'Submitted',milestones:[]});toast('Application received — reviewers will score it.');f.reset()}
+document.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target,fd=new FormData(f),kind=f.dataset.form;
+  if(kind==='login'){U.pr=fd.get('role');U.pu=fd.get('email');U.mfa=true;render()}
+  if(kind==='mfa'){if(fd.get('code')!=='482913'){toast('That code didn’t match');return}U.user=U.pu;U.role=U.pr;U.tab='today';log('Logged in with MFA');render()}
+  if(kind==='inquiry'){const err=$('#ferr');
+    if(fd.get('website')){location.hash='thanks';return} /* honeypot: bots fill the hidden field */
+    const now=Date.now();submits=submits.filter(t=>now-t<60000);if(submits.length>=3){err.textContent='Please wait a minute before sending again.';return}
+    const email=String(fd.get('email')||'').trim().toLowerCase();
+    if(!String(fd.get('name')||'').trim()||!/^\S+@\S+\.\S+$/.test(email)||!String(fd.get('message')||'').trim()){err.textContent='Please add your name, a valid email and a message.';return}
+    if(!fd.getAll('pillars').length){err.textContent='Please pick at least one area.';return}
+    if(!fd.get('consent')){err.textContent='Please tick the box so we can reply to you.';return}
+    submits.push(now);const msg={from:'donor',text:String(fd.get('message')),date:day(0)};
+    const ex=S.inquiries.find(x=>x.email===email);let q;
+    if(ex){ex.thread.push(msg);ex.repeat=(ex.repeat||1)+1;if(ex.status==='Closed')ex.status='New';q=ex}
+    else{q={id:'Q-'+(++S.nid),type:fd.get('type'),name:String(fd.get('name')),email,phone:fd.get('phone')||'',org:fd.get('org')||'',country:fd.get('country')||'',pillars:fd.getAll('pillars'),support:fd.getAll('support'),giving:fd.get('giving')||'',university:fd.get('university')||'',newsletter:false,source:U.prefill?'#involved':'#contact',date:day(0),status:'New',owner:'',responded:null,thread:[msg]};
+      const t=triage(q);q.owner=t.spam?'':t.owner;S.inquiries.push(q)}
+    U.me=q.id;U.lastOwner=q.owner;log('Inquiry received from '+email);
+    U.lastReply=`To: ${email}\nFrom: SR&C <partners@srca.example>\nSubject: We got your message\n\nThank you, ${String(fd.get('name')).split(' ')[0]}. ${q.owner||'Our team'} will reply within 2 business days.\nYour private conversation link: https://…/#conversation (one-time sign-in link)`;
+    U.prefill='';location.hash='thanks'}
+  if(kind==='donorReply'){const q=S.inquiries.find(x=>x.id===U.me);q.thread.push({from:'donor',text:fd.get('text'),date:day(0)});if(q.status==='Closed')q.status='In conversation';toast('Sent — '+(q.owner||'the team')+' has been notified');render()}
+  if(kind==='apply'){S.apps.push({id:'A-'+(++S.nid),problem:f.dataset.id,team:fd.get('team'),contact:fd.get('contact'),pitch:fd.get('pitch'),status:'Submitted',milestones:[]});toast('Application received');f.reset();save()}
   if(kind==='score'){const ap=S.apps.find(x=>x.id===f.dataset.id),u=S.problems.find(p=>p.id===ap.problem);ap.score=[...fd.values()].reduce((s,v)=>s+ +v,0);ap.status=ap.score>=14?'Approved':'Declined';
     if(ap.status==='Approved')ap.milestones=u.milestones.map(n=>({name:n,amt:Math.round(u.budget/u.milestones.length),paid:false}));log(`${ap.id} scored ${ap.score}/20 → ${ap.status}`);render()}
-  if(kind==='field'){const g=k=>fd.get(k)?+fd.get(k):undefined;const ref=fd.get('ref'),p=place(ref),type=fd.get('type');
-    if((pending.length||type==='story')&&(!fd.get('consent')||!fd.get('consentBy'))){toast('Photos and stories need consent and a name.');return}
-    if(fd.get('child')&&!fd.get('guardian')){toast('A child is shown — guardian name required.');return}
-    const m={};['served','employees','hours','revenue'].forEach(k=>{if(g(k)!=null)m[k]=g(k)});
-    let lat=p.lat+(Math.random()-.5)*.02,lng=p.lng+(Math.random()-.5)*.02; /* GPS simulated: geolocation is blocked in this preview */
-    S.queue.push({cid:crypto.randomUUID?crypto.randomUUID():String(Math.random()),ref,pillar:p.pillar,type,date:fd.get('date'),m,note:fd.get('note'),photos:pending,story:type==='story',consentBy:fd.get('consentBy'),child:!!fd.get('child'),guardian:fd.get('guardian'),by:'Field staff',lat,lng});
-    pending=[];toast(S.online?'Saved — syncing…':'Saved on phone. Will sync when online.');render();if(S.online)setTimeout(sync,500)}
 });
 document.addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.classList?.contains('pin')){ev.preventDefault();ev.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+/* installable app + offline: only on the real (https) site */
+if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch{}}
 render();
 }
 </script>
