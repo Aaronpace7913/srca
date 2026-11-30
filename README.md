@@ -6,11 +6,11 @@ Website, admin site and offline field app for the **Solomon Rise & Care Associat
 
 | Path | What it is |
 | --- | --- |
-| `prototype/index.html` | Bare-bones clickable prototype of all three parts (public site, admin, field app) in one self-contained HTML file. Used for ideation — not the production app. |
+| `index.html` | Bare-bones clickable prototype of all three parts (public site, admin, field app) in one self-contained HTML file. Used for ideation — not the production app. |
 
 ## Run the prototype
 
-Open `prototype/index.html` in any browser. No build step, no server.
+Live at **https://aaronpace7913.github.io/srca/** (updates a minute after every push to `main`). Or open `index.html` locally in any browser.
 
 - Start at **Requirements map** — every client requirement with a link to where it lives in the prototype.
 - **Admin login:** use the prefilled email/password, pick a role (admin / editor / viewer), MFA code `482913`.
@@ -37,4 +37,4 @@ Logo & brand kit · ERD / 3NF normalization / SQL script (IS 402) · Node app wi
 
 ## AI disclosure
 
-The initial prototype in `prototype/` was generated with Claude (Anthropic) from the INTEX requirements. The team is responsible for reviewing, testing and extending it.
+The initial prototype in `index.html` was generated with Claude (Anthropic) from the INTEX requirements. The team is responsible for reviewing, testing and extending it.
