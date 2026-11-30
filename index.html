@@ -10,107 +10,249 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Solomon Rise &amp; Care</title>
 <style>
-/* Design rules for the team:
-   - System fonts only (no web-font download) so pages stay small on slow 3G.
-   - One accent colour per job: blue = links/buttons, green = good/done, gold = attention, red = problem.
-   - Big tap targets (min 48px) everywhere; field app buttons are 64px+.
-   - One idea per screen. If a screen needs scrolling to find the main button, split it. */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1720);--soft:light-dark(#f1f6f9,#13232f);--ink:light-dark(#10212d,#e8f0f5);--mute:light-dark(#4a5f6e,#a9bccb);--blue:light-dark(#0b5394,#6cb6f2);--deep:#0a3a66;--green:light-dark(#1d7a4a,#5cc98d);--gold:#f2c230;--red:light-dark(#b3261e,#ff8a80);--line:light-dark(#d3dee6,#2a3e4d)}
+/* DESIGN SYSTEM (prototype)
+   Feel: calm, warm, trustworthy, like a well-run family foundation.
+   Colours: white + warm sand backgrounds, deep navy text, ONE action colour (teal) for links and buttons,
+            gold only for small highlights, green only for "good / done".
+   Type: Georgia serif for headings (friendly + credible, zero download), system sans for everything else.
+   Layout: generous white space, one idea per section, max ~1120px wide, stacks to one column on phones.
+   Photos: every photo slot goes through ph() in the script. Drop a file in /img and set it in PHOTOS. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0f1720);--sand:light-dark(#f7f3ec,#16202a);--ink:light-dark(#1d2b3a,#e8eef3);--mute:light-dark(#5b6b7a,#a7b6c3);
+ --navy:light-dark(#14304f,#cfe2f3);--teal:light-dark(#0e6f7f,#5cc4d3);--teal-ink:light-dark(#ffffff,#0f1720);--gold:#e8a317;--green:light-dark(#2f7d4f,#6fcf97);--red:light-dark(#b3261e,#ff8a80);
+ --line:light-dark(#e7e1d6,#2a3846);--shadow:0 1px 2px rgb(20 48 79/.06),0 8px 24px rgb(20 48 79/.07);
+ /* aliases used by the admin + field app */
+ --soft:var(--sand);--blue:var(--teal);--deep:#14304f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
-h1,h2,h3{line-height:1.12;text-wrap:balance;margin:0 0 .5em;font-weight:750}
-h1{font-size:clamp(30px,5vw,46px)}h2{font-size:clamp(23px,3vw,30px)}h3{font-size:19px}
-a{color:var(--blue)}p{max-width:68ch}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;color:var(--navy);line-height:1.15;text-wrap:balance;margin:0 0 .45em;font-weight:700}
+h1{font-size:clamp(32px,4.6vw,50px)}h2{font-size:clamp(26px,3.2vw,36px)}h3{font-size:21px}
+a{color:var(--teal)}p{max-width:66ch;margin:0 0 1em}
 img{max-width:100%;display:block}
-.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
-.wrap{max-width:1180px;margin:0 auto}
-.alt{background:var(--soft)}
-/* ---- header ---- */
-header{background:var(--deep);color:#fff;position:sticky;top:0;z-index:5}
-.proto{background:#06243f;font-size:13px;display:flex;gap:4px;padding:4px max(5vw,16px);overflow-x:auto;align-items:center}
-.proto span{opacity:.7;flex:none}.proto a{color:#fff;text-decoration:none;padding:4px 10px;border-radius:6px;flex:none}.proto a.on{background:var(--gold);color:#10212d;font-weight:700}
-.top{display:flex;align-items:center;gap:12px;padding:10px max(5vw,16px);flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:750;font-size:18px}
-.pnav{display:flex;gap:2px;overflow-x:auto;margin-left:auto}
-.pnav a{color:#fff;text-decoration:none;padding:10px 12px;border-radius:8px;flex:none;font-size:16px}
-.pnav a.on{box-shadow:inset 0 -3px var(--gold)}
-.pnav a.cta{background:var(--gold);color:#10212d;font-weight:700}
-/* ---- public ---- */
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center;background:var(--deep);color:#fff}
-.hero p{color:#d7e6f2;font-size:19px}
-.hero img{border-radius:16px;aspect-ratio:4/3;object-fit:cover;width:100%}
-@media(max-width:760px){.hero{grid-template-columns:1fr}}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px}
-.stat{background:var(--soft);border-radius:14px;padding:16px}
-.stat b{display:block;font-size:clamp(30px,4vw,40px);color:var(--blue);line-height:1.1}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
-.card{background:var(--soft);border-radius:14px;padding:18px}
-.alt .card{background:var(--bg)}
-.card.photo{padding:0;overflow:hidden}.card.photo img{aspect-ratio:3/2;object-fit:cover;width:100%}.card.photo div{padding:16px}
-.split{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:32px;align-items:start}
-@media(max-width:760px){.split{grid-template-columns:1fr}}
-.split img{border-radius:14px}
+.band{padding:clamp(40px,6vw,88px) max(5vw,18px)}
+.wrap{max-width:1120px;margin:0 auto}
+.alt{background:var(--sand)}
+.center{text-align:center}.center p{margin-inline:auto}
+.eyebrow{font-size:14px;font-weight:700;letter-spacing:.02em;color:var(--green);margin:0 0 10px}
+.lead{font-size:clamp(18px,2vw,21px);color:var(--mute)}
 .muted{color:var(--mute);font-size:15px}
-.big-quote{font-size:clamp(22px,3vw,28px);font-weight:700;border-left:5px solid var(--gold);padding-left:16px;margin:16px 0}
+.src{font-size:13px;color:var(--mute);margin-top:14px}
+/* ---- header ---- */
+header{position:sticky;top:0;z-index:5;background:light-dark(rgb(255 255 255/.96),rgb(15 23 32/.96));backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.proto{background:light-dark(#eef1f4,#0b1118);font-size:12.5px;display:flex;gap:2px;padding:3px max(5vw,18px);overflow-x:auto;align-items:center;color:var(--mute)}
+.proto span{flex:none;margin-right:4px}.proto a{color:var(--mute);text-decoration:none;padding:3px 10px;border-radius:99px;flex:none}.proto a.on{background:var(--navy);color:var(--bg);font-weight:600}
+.top{display:flex;align-items:center;gap:16px;padding:12px max(5vw,18px);max-width:1220px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;color:var(--navy);text-decoration:none;font:700 19px Georgia,serif;flex:none}
+.pnav{display:flex;gap:2px;overflow-x:auto;margin-left:auto;align-items:center}
+.pnav a{color:var(--ink);text-decoration:none;padding:10px 12px;border-radius:99px;flex:none;font-size:15.5px;font-weight:500}
+.pnav a:hover{background:var(--sand)}.pnav a.on{color:var(--teal);font-weight:700}
+.pnav a.cta{background:var(--teal);color:var(--teal-ink);font-weight:700;padding:10px 18px;margin-left:6px}
+@media(max-width:860px){.top{flex-wrap:wrap}.pnav{margin-left:0;width:100%}.pnav a.cta{order:-1;margin:0 6px 0 0}}
+/* ---- hero ---- */
+.hero{background:var(--sand)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:center}
+@media(max-width:820px){.hero .wrap{grid-template-columns:1fr}}
+/* ---- photo placeholders ---- */
+.ph{position:relative;border-radius:20px;overflow:hidden;background:linear-gradient(160deg,light-dark(#e9efe9,#1d2b33),light-dark(#dce8ee,#1a2632));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:light-dark(#6b8090,#8ea3b3);text-align:center;padding:16px;font-size:14px;width:100%}
+.ph svg{opacity:.7}
+.photo-img{border-radius:20px;object-fit:cover;width:100%}
+/* ---- stats ---- */
+.statrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));background:var(--bg);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+.statrow a{padding:clamp(16px,2.5vw,26px) clamp(14px,2vw,22px);font-size:clamp(14px,1.6vw,17px);text-decoration:none;color:var(--ink);border-right:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 -1px -1px 0}
+.statrow a:hover{background:var(--sand)}
+.statrow b{display:block;font:700 clamp(28px,4vw,44px)/1.05 Georgia,serif;color:var(--navy);margin-bottom:6px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:14px}
+.stat{background:var(--sand);border-radius:16px;padding:18px}
+.stat b{display:block;font:700 clamp(28px,3.4vw,38px)/1.1 Georgia,serif;color:var(--navy)}
+/* ---- cards ---- */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:22px}
+.card{background:var(--sand);border-radius:16px;padding:22px}
+.alt .card{background:var(--bg)}
+.pcard{background:var(--bg);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:var(--shadow);text-decoration:none;color:var(--ink);display:flex;flex-direction:column;transition:transform .15s}
+.pcard:hover{transform:translateY(-3px)}
+.pcard .ph,.pcard .photo-img{border-radius:0;aspect-ratio:3/2}
+.pcard .in{padding:22px 22px 24px;display:flex;flex-direction:column;flex:1}
+.pcard .more{margin-top:auto;color:var(--teal);font-weight:700}
+.split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:center}
+@media(max-width:820px){.split{grid-template-columns:1fr}}
+.quote{font:italic 400 clamp(24px,3vw,34px)/1.35 Georgia,serif;color:var(--navy);max-width:28ch;margin:0 auto 12px}
+.big-quote{font:400 clamp(22px,2.6vw,28px)/1.35 Georgia,serif;color:var(--navy);border-left:4px solid var(--gold);padding-left:18px;margin:18px 0}
+.big-quote b{font-weight:700}
+.steps{counter-reset:s;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:22px}
+.steps div{padding-top:14px;border-top:3px solid var(--teal)}
+.cta{background:var(--navy);color:#fff;border-radius:24px;padding:clamp(28px,5vw,56px);display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.cta h2{color:#fff;margin:0}.cta p{color:#d6e2ee;margin:6px 0 0}
 .tag{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:var(--line);margin:2px 4px 2px 0;white-space:nowrap}
-.tag.ok{background:var(--green);color:#fff}.tag.warn{background:var(--gold);color:#10212d}.tag.bad{background:var(--red);color:#fff}
-.src{font-size:13px;color:var(--mute);margin-top:10px}
+.tag.ok{background:var(--green);color:#fff}.tag.warn{background:light-dark(#fbefd2,#4a3a12);color:light-dark(#7a5200,#f6d48a)}.tag.bad{background:var(--red);color:#fff}
 /* ---- controls ---- */
-button,.btn{font:inherit;font-weight:700;min-height:48px;padding:8px 18px;border-radius:12px;border:2px solid var(--blue);background:var(--blue);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-button.ghost,.btn.ghost{background:transparent;color:var(--blue)}
-.hero .btn.ghost{color:#fff;border-color:#fff}
-.btn.gold{background:var(--gold);border-color:var(--gold);color:#10212d}
-button.sm{min-height:38px;padding:4px 12px;font-size:15px}
-button.ok{background:var(--green);border-color:var(--green)}
-button:disabled{opacity:.45;cursor:not-allowed}
+button,.btn{font:inherit;font-weight:700;min-height:48px;padding:10px 22px;border-radius:999px;border:2px solid var(--teal);background:var(--teal);color:var(--teal-ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:hover,.btn:hover{filter:brightness(1.08)}
+button.ghost,.btn.ghost{background:transparent;color:var(--teal)}
+.btn.light{background:#fff;border-color:#fff;color:var(--navy)}.btn.outline-light{background:transparent;border-color:#fff;color:#fff}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#1d2b3a}
+button.sm{min-height:38px;padding:4px 14px;font-size:15px}
+button.ok{background:var(--green);border-color:var(--green);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed;filter:none}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-label{display:block;font-weight:700;margin:14px 0 4px}
-input,select,textarea{font:inherit;font-size:17px;width:100%;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
-input[type=checkbox]{width:22px;height:22px;margin-right:10px;flex:none}
+label{display:block;font-weight:600;margin:14px 0 6px}
+input,select,textarea{font:inherit;font-size:17px;width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+input:focus,select:focus,textarea:focus{border-color:var(--teal);outline:none;box-shadow:0 0 0 3px light-dark(#cfe9ec,#163e45)}
+input[type=checkbox]{width:22px;height:22px;margin-right:10px;flex:none;accent-color:var(--teal)}
 .chk{font-weight:400;display:flex;align-items:center;margin:6px 0}
 .form{max-width:620px}
+.formcard{background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,3vw,32px);box-shadow:var(--shadow)}
 .hp{position:absolute;left:-9999px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-.note{border-left:4px solid var(--gold);background:var(--soft);padding:10px 14px;border-radius:0 10px 10px 0;margin:14px 0;font-size:15px}
-.fig{background:#0a3a66;border-radius:14px;overflow:hidden}.fig svg{display:block;width:100%;height:auto}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600}
+.note{border-left:4px solid var(--gold);background:var(--sand);padding:12px 16px;border-radius:0 12px 12px 0;margin:14px 0;font-size:15px}
+.fig{background:#12385c;border-radius:20px;overflow:hidden}.fig svg{display:block;width:100%;height:auto}
 .pin{cursor:pointer}
 .bars div{margin:8px 0}.bars span{display:block;height:12px;background:var(--green);border-radius:4px;margin-top:4px}
-footer{background:var(--deep);color:#cfe0ee}footer a{color:#fff}
-.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:9;max-width:92vw;font-weight:600}
-pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:10px;font-size:14px;overflow-x:auto}
+footer{background:var(--navy);color:#c9d7e4}footer a{color:#fff;text-decoration:none}footer a:hover{text-decoration:underline}
+footer h3{color:#fff;font-size:17px;margin-bottom:10px}
+.fcols{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr));gap:32px}
+.fcols ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+@media(max-width:700px){.fcols{grid-template-columns:1fr}}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navy);color:var(--bg);padding:12px 20px;border-radius:999px;z-index:9;max-width:92vw;font-weight:600;box-shadow:var(--shadow)}
+pre{white-space:pre-wrap;background:var(--sand);padding:14px;border-radius:12px;font-size:14px;overflow-x:auto}
 /* ---- admin ---- */
-.side{display:grid;grid-template-columns:190px minmax(0,1fr);gap:24px}
+.side{display:grid;grid-template-columns:200px minmax(0,1fr);gap:28px}
 .side nav{display:flex;flex-direction:column;gap:4px}
-.side nav button{justify-content:flex-start;background:transparent;color:var(--ink);border-color:transparent;font-weight:600}
-.side nav button.on{background:var(--soft);border-color:var(--blue)}
-.side nav .count{margin-left:auto;background:var(--gold);color:#10212d;border-radius:99px;padding:0 8px;font-size:13px}
+.side nav button{justify-content:flex-start;background:transparent;color:var(--ink);border-color:transparent;font-weight:600;border-radius:12px}
+.side nav button.on{background:var(--sand);color:var(--teal)}
+.side nav .count{margin-left:auto;background:var(--gold);color:#1d2b3a;border-radius:99px;padding:0 8px;font-size:13px}
 @media(max-width:800px){.side{grid-template-columns:1fr}.side nav{flex-direction:row;overflow-x:auto}.side nav button{flex:none}}
-.todo{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:12px;background:var(--soft);margin:10px 0;flex-wrap:wrap}
-.todo .ic{width:12px;height:12px;border-radius:50%;flex:none}
+.todo{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:14px 18px;border-radius:14px;background:var(--bg);border:1px solid var(--line);margin:10px 0;flex-wrap:wrap}
+.todo .ic{width:10px;height:10px;border-radius:50%;flex:none}
 .thread{display:flex;flex-direction:column;gap:8px;margin:10px 0}
-.msg{max-width:85%;padding:10px 14px;border-radius:14px;background:var(--soft)}
-.msg.staff{align-self:flex-end;background:var(--blue);color:#fff}
+.msg{max-width:85%;padding:10px 14px;border-radius:16px;background:var(--sand)}
+.msg.staff{align-self:flex-end;background:var(--teal);color:var(--teal-ink)}
 .msg small{display:block;opacity:.75;font-size:12px;margin-top:4px}
-.thumb{width:72px;height:54px;object-fit:cover;border-radius:6px}
+.thumb{width:72px;height:54px;object-fit:cover;border-radius:8px}
 /* ---- field app ---- */
-.phone{max-width:420px;margin:0 auto;border:10px solid #1a1a1a;border-radius:30px;overflow:hidden;background:var(--bg);min-height:640px;display:flex;flex-direction:column}
+.phone{max-width:420px;margin:0 auto;border:10px solid #1a1a1a;border-radius:32px;overflow:hidden;background:var(--bg);min-height:640px;display:flex;flex-direction:column}
 @media(max-width:480px){.phone{border:0;border-radius:0;max-width:none}.field-band{padding:0}}
 .phone .bar{background:var(--deep);color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .phone .body{padding:16px;flex:1;display:flex;flex-direction:column}
-.dots{display:flex;gap:6px;margin-bottom:12px}.dots i{flex:1;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--blue)}
+.phone h2{font-family:system-ui,sans-serif;font-size:24px}
+.dots{display:flex;gap:6px;margin-bottom:12px}.dots i{flex:1;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--teal)}
 .choices{display:grid;gap:10px}
-.choice{min-height:68px;justify-content:flex-start;text-align:left;font-size:18px;background:var(--soft);color:var(--ink);border-color:var(--line)}
-.choice.on{border-color:var(--blue);background:light-dark(#e3f0fb,#16324a)}
+.choice{min-height:68px;justify-content:flex-start;text-align:left;font-size:18px;background:var(--sand);color:var(--ink);border-color:var(--line);border-radius:16px}
+.choice.on{border-color:var(--teal);background:light-dark(#e2f2f4,#123a40)}
 .choice svg{flex:none}
 .stepper{display:flex;align-items:center;gap:8px}.stepper input{text-align:center;font-size:24px;font-weight:700}
-.stepper button{min-width:56px;font-size:24px}
-.foot{margin-top:auto;display:flex;gap:10px;padding-top:16px}.foot button{flex:1;min-height:58px;font-size:18px}
-.netpill{border:0;min-height:34px;padding:4px 12px;font-size:14px;border-radius:99px}
+.stepper button{min-width:56px;font-size:24px;border-radius:14px}
+.foot{margin-top:auto;display:flex;gap:10px;padding-top:16px}.foot button{flex:1;min-height:58px;font-size:18px;border-radius:16px}
+.netpill{border:0;min-height:34px;padding:4px 12px;font-size:14px;border-radius:99px;color:#fff}
 .sendlist div{padding:10px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
-@media(prefers-reduced-motion:no-preference){.pin{transition:r .15s}.pin:hover{r:12}}
+@media(prefers-reduced-motion:reduce){.pcard{transition:none}.pcard:hover{transform:none}}
+/* ---------- motion (all of it switches off for people who ask for reduced motion) ---------- */
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes pulse{from{transform:scale(1);opacity:.55}to{transform:scale(2.8);opacity:0}}
+@keyframes drop{from{transform:translateY(-40px) scale(.4);opacity:0}to{transform:none;opacity:1}}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ main.enter>section{animation:fadeUp .55s cubic-bezier(.2,.7,.2,1) both}
+ main.enter>section:nth-child(2){animation-delay:.08s}main.enter>section:nth-child(3){animation-delay:.16s}
+ .rv{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1);transition-delay:var(--d,0s)}
+ .rv.in{opacity:1;transform:none}
+ .hero .ph,.hero .photo-img{animation:floaty 7s ease-in-out infinite}
+ .pcard .ph,.pcard .photo-img{transition:transform .5s ease}.pcard:hover .ph,.pcard:hover .photo-img{transform:scale(1.04)}
+ .waves-deco svg{animation:drift 18s linear infinite}
+ .mpin .pulse{animation:pulse 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
+ .mpin .drop{animation:drop .6s cubic-bezier(.3,1.5,.5,1) both;animation-delay:var(--d,0s);transform-box:fill-box;transform-origin:center bottom}
+ .clu .drop{animation:pop .45s cubic-bezier(.3,1.5,.5,1) both;transform-box:fill-box;transform-origin:center}
+ .mappanel>*{animation:fadeUp .35s ease both}
+ .acc-pane{animation:fadeUp .35s ease both}
+}
+.waves-deco{overflow:hidden;height:34px;margin-top:-34px;position:relative;pointer-events:none}
+.waves-deco svg{display:block;width:200%;height:34px}
+/* ---------- impact map ---------- */
+.mapwrap{display:grid;grid-template-columns:350px minmax(0,1fr);gap:20px;max-width:1360px;margin:0 auto;padding:22px max(3vw,14px) 40px;align-items:start}
+@media(max-width:920px){.mapwrap{grid-template-columns:1fr}.mapstage{order:-1}}
+.mappanel{background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:var(--shadow);max-height:calc(100vh - 150px);overflow:auto}
+@media(max-width:920px){.mappanel{max-height:none}}
+.mappanel h1{font-size:30px}
+.mapstage{position:relative;border-radius:24px;overflow:hidden;aspect-ratio:1000/740;touch-action:none;cursor:grab;box-shadow:var(--shadow);background:radial-gradient(ellipse at 45% 45%,#1f6090 0%,#123d63 55%,#0b2742 100%);user-select:none;-webkit-user-select:none}
+.mapstage.drag{cursor:grabbing}
+.mapstage>svg{display:block;width:100%;height:100%}
+.mapstage .land{fill:url(#land);stroke:#a9e0bd;stroke-width:.7;vector-effect:non-scaling-stroke}
+.prov{fill:#ffffffc8;font-weight:700;letter-spacing:.06em;paint-order:stroke;stroke:#0c2b47;stroke-width:3px;stroke-linejoin:round;text-transform:uppercase;pointer-events:none}
+.mpin,.clu{cursor:pointer}
+.mpin.sel .ring{stroke:#fff;stroke-opacity:1}
+.mpin.hl .core,.mpin:hover .core,.mpin:focus .core{filter:brightness(1.15)}
+.mapctl{position:absolute;right:14px;bottom:14px;display:flex;flex-direction:column;gap:8px}
+.mapctl button{width:44px;height:44px;min-height:0;padding:0;border-radius:12px;background:#fff;color:#14304f;border:0;font-size:22px;box-shadow:0 2px 8px #0004}
+.inset{position:absolute;top:14px;right:14px;width:150px;background:#0b2742d9;border:1px solid #ffffff33;border-radius:14px;padding:6px 6px 4px;color:#cfe0ee;font-size:11px;text-align:center;backdrop-filter:blur(4px)}
+.inset svg{display:block;width:100%;height:auto}
+.legend{position:absolute;left:14px;bottom:14px;background:#ffffffeb;color:#1d2b3a;border-radius:14px;padding:8px 12px;font-size:13px;display:flex;gap:14px;flex-wrap:wrap;box-shadow:0 2px 8px #0003}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:2px solid #fff;box-shadow:0 0 0 1px #0002}
+.maptip{position:absolute;pointer-events:none;background:#fff;color:#14304f;padding:6px 12px;border-radius:10px;font-size:14px;font-weight:700;box-shadow:0 4px 14px #0004;transform:translate(-50%,calc(-100% - 16px));white-space:nowrap;z-index:2}
+.maphint{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#0b2742cc;color:#fff;font-size:13px;padding:6px 12px;border-radius:99px;pointer-events:none;transition:opacity .6s}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+button.chip,.chip{min-height:38px;padding:6px 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;font-size:14.5px}
+button.chip.on{background:var(--navy);border-color:var(--navy);color:var(--bg)}
+.chip i,.dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+.plist{display:grid;gap:8px;margin-top:6px}
+.plist button{justify-content:flex-start;text-align:left;background:var(--sand);color:var(--ink);border:1.5px solid transparent;border-radius:14px;padding:10px 14px;font-weight:600;gap:12px;min-height:56px}
+.plist button:hover{border-color:var(--teal)}
+.plist small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.mini div{background:var(--sand);border-radius:14px;padding:12px}.mini b{display:block;font:700 26px/1.1 Georgia,serif;color:var(--navy)}
+.mini span{font-size:13px;color:var(--mute)}
+.ptop{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+@media(max-width:600px){.mapstage .inset,.mapstage .legend{display:none}.mapctl{left:10px;right:auto;bottom:10px;flex-direction:row}.mapctl button{width:38px;height:38px;font-size:19px}.maphint{font-size:12px;top:10px}.mapstage{aspect-ratio:1000/820}}
+/* ---------- contact ---------- */
+.cgrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);align-items:start}
+@media(max-width:880px){.cgrid{grid-template-columns:1fr}}
+.contact{background:linear-gradient(180deg,var(--sand) 0,var(--sand) 55%,var(--bg) 55%)}
+fieldset{border:0;padding:0;margin:0}
+legend{font-weight:600;margin:16px 0 8px;padding:0}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media(max-width:480px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{margin:0;cursor:pointer}
+.tile{position:relative}.tile input,.cchips input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;left:0;top:0}
+.tile span{display:block;background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;height:100%;transition:border-color .15s,box-shadow .15s}
+.tile b{display:block;font-size:15px}.tile small{display:block;color:var(--mute);font-weight:400;font-size:12.5px;line-height:1.3}
+.tile input:checked+span{border-color:var(--teal);box-shadow:0 0 0 3px light-dark(#cfe9ec,#163e45)}
+.tile input:focus-visible+span{outline:3px solid var(--gold)}
+.person{display:flex;gap:14px;align-items:center;margin-top:22px;background:var(--bg);border-radius:16px;padding:14px 16px;border:1px solid var(--line)}
+.avatar{width:52px;height:52px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+@media(max-width:520px){.two{grid-template-columns:1fr}}
+.cchips{display:flex;gap:8px;flex-wrap:wrap}
+.cchips label{margin:0;font-weight:600;font-size:14.5px;position:relative}
+.cchips span{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:99px;padding:7px 14px;cursor:pointer}
+.cchips input:checked+span{background:var(--navy);color:var(--bg);border-color:var(--navy)}
+.cchips input:checked+span::before{content:"\2713"}
+.cchips input:focus-visible+span{outline:3px solid var(--gold)}
+details.more summary{cursor:pointer;font-weight:600;color:var(--teal);padding:10px 0;list-style:none}
+details.more summary::before{content:"+ "}details.more[open] summary::before{content:"\2212 "}
+/* ---------- accountability ---------- */
+.promises{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+@media(max-width:760px){.promises{grid-template-columns:1fr}}
+.promises div{display:flex;gap:10px;align-items:flex-start;background:var(--bg);border-radius:14px;padding:10px 14px;font-size:14px;line-height:1.45}
+.promises svg{flex:none;color:var(--teal)}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--mute);min-height:48px;padding:8px 16px;flex:none}
+.tabs button.on{color:var(--navy);border-bottom-color:var(--teal)}
+.acc-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:860px){.acc-grid{grid-template-columns:1fr}}
+.mtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.mtiles button{display:block;text-align:left;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;min-height:0;font-weight:400;font-size:14px;line-height:1.35}
+.mtiles button.on{border-color:var(--teal);box-shadow:0 0 0 3px light-dark(#cfe9ec,#163e45)}
+.mtiles b{display:block;font:700 24px/1.15 Georgia,serif;color:var(--navy)}
+.mtiles small{color:var(--teal);font-weight:700;font-size:13px}
+.srcs{background:var(--sand);border-radius:20px;padding:20px;position:sticky;top:110px}
+.srcrow{background:var(--bg);border-radius:14px;padding:12px 14px;margin-top:10px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px}
+.srcrow b.v{font:700 22px Georgia,serif;color:var(--navy);grid-row:span 2;align-self:center}
+.doc{display:flex;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.doc svg{flex:none;color:var(--teal)}
 </style>
 </head>
 <body>
@@ -120,16 +262,20 @@ pre{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:10px;
   </div>
   <div class="top" id="topbar">
     <a class="brand" href="#home" aria-label="Solomon Rise and Care home">
-      <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#1d7a4a"/><path d="M8 24a12 12 0 0 1 24 0z" fill="#f2c230"/><path d="M5 27q5-3 10 0t10 0 10 0" stroke="#fff" stroke-width="2.5" fill="none"/><path d="M7 32q5-3 10 0t10 0 7 0" stroke="#fff" stroke-width="2.5" fill="none"/></svg>
+      <svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#2f7d4f"/><path d="M8 24a12 12 0 0 1 24 0z" fill="#e8a317"/><path d="M5 27q5-3 10 0t10 0 10 0" stroke="#fff" stroke-width="2.5" fill="none"/><path d="M7 32q5-3 10 0t10 0 7 0" stroke="#fff" stroke-width="2.5" fill="none"/></svg>
       Solomon Rise &amp; Care
     </a>
     <nav class="pnav" id="pnav" aria-label="Main"></nav>
   </div>
 </header>
 <main id="main" tabindex="-1"></main>
-<footer class="band" id="foot"><div class="wrap row" style="justify-content:space-between">
-  <span>Solomon Rise &amp; Care (SR&amp;C) · Honiara, Solomon Islands</span>
-  <span><a href="#privacy">Privacy</a> · <a href="#accountability">Accountability</a> · <a href="#contact">Contact</a> · <a href="#admin">Staff login</a></span>
+<footer class="band" id="foot"><div class="wrap">
+  <div class="fcols">
+    <div><h3>Solomon Rise &amp; Care</h3><p>Uplifting families in the Solomon Islands through education, clean water and shelter, and jobs. Based in Honiara.</p></div>
+    <div><h3>Explore</h3><ul><li><a href="#about">About us</a></li><li><a href="#work">Our work</a></li><li><a href="#map">Impact map</a></li><li><a href="#accountability">Accountability</a></li></ul></div>
+    <div><h3>Connect</h3><ul><li><a href="#involved">Get involved</a></li><li><a href="#projects">University projects</a></li><li><a href="#contact">Contact us</a></li><li><a href="#privacy">Privacy</a></li><li><a href="#admin">Staff login</a></li></ul></div>
+  </div>
+  <p class="muted" style="color:#9fb3c6;margin-top:32px;font-size:14px">© Solomon Rise &amp; Care (SR&amp;C)</p>
 </div></footer>
 <div id="toast" class="toast" role="status" hidden></div>
 
@@ -230,101 +376,244 @@ const ICON={
 };
 
 /* ============ PUBLIC SITE ============ */
-const NAV=[['home','Home'],['about','About'],['work','Our work'],['map','Impact map'],['accountability','Accountability'],['involved','Get involved'],['contact','Contact']];
+const NAV=[['home','Home'],['about','About'],['work','Our work'],['map','Impact map'],['accountability','Accountability'],['contact','Contact'],['involved','Get involved']];
 const pillarOf=r=>r.startsWith('work-')?'work':r;
-function mapSVG(){
-  const K=80,x=l=>(l-155.5)*K,y=l=>(-6.5-l)*K;
-  const isl=[[157,-7,55,10,35],[159.2,-8,80,12,35],[157.6,-8.3,40,10,30],[156.85,-8.1,8,5,0],[160.1,-9.6,64,20,18],[161,-9,68,13,55],[161.85,-10.55,48,12,22],[160.25,-11.65,14,5,10],[165.9,-10.7,14,9,0],[166.1,-11.6,8,6,0]];
-  const pins=PLACES.filter(p=>approved().some(e=>e.ref===p.id)||p.kind==='business').map(p=>`<circle class="pin" data-act="pin" data-id="${p.id}" tabindex="0" role="button" aria-label="${esc(p.name)}" cx="${x(p.lng)}" cy="${y(p.lat)}" r="9" fill="${p.kind==='business'?'#f2c230':'#fff'}" stroke="#10212d" stroke-width="2"/>`).join('');
-  return `<svg viewBox="0 0 1000 460" role="img" aria-label="Map of the Solomon Islands. White pins are SR&C programs, gold pins are SR&C businesses."><rect width="1000" height="460" fill="#0a3a66"/>
-  ${isl.map(([lg,lt,rx,ry,r])=>`<ellipse cx="${x(lg)}" cy="${y(lt)}" rx="${rx}" ry="${ry}" transform="rotate(${r} ${x(lg)} ${y(lt)})" fill="#1d7a4a" stroke="#5cc98d"/>`).join('')}
-  <text x="${x(159.95)}" y="${y(-9.43)+34}" fill="#fff" font-size="16" text-anchor="middle">Honiara</text><text x="${x(161.6)}" y="${y(-8.55)}" fill="#cfe0ee" font-size="14">Malaita</text><text x="${x(161.9)}" y="${y(-11.05)}" fill="#cfe0ee" font-size="14">Makira</text><text x="${x(158.4)}" y="${y(-7.3)}" fill="#cfe0ee" font-size="14">Isabel</text>${pins}</svg>`;
-}
-function pinDetail(pid){
-  const p=place(pid),es=approved().filter(e=>e.ref===pid&&!e.story).sort((a,b)=>b.date.localeCompare(a.date));
-  return `<div class="card">${p.photo?`<img src="${p.photo}" alt="" loading="lazy" style="border-radius:10px;margin-bottom:12px;aspect-ratio:3/2;object-fit:cover;width:100%">`:''}<h3>${esc(p.name)}</h3><span class="tag">${P[p.pillar]}</span>${p.status?`<span class="tag warn">${esc(p.status)}</span>`:''}
-   <p>${esc(p.blurb)}</p>${es.length?es.map(e=>`<div style="margin:8px 0">${(e.photos||[]).map(s=>`<img class="thumb" src="${s}" alt="Field photo">`).join('')}<b>${e.date}</b> · ${mline(e.m)}<div class="muted">${esc(e.note||'')} · entry ${e.id}</div></div>`).join(''):'<p class="muted">No field reports yet — this pilot is still being planned.</p>'}</div>`;
-}
+/* PHOTOS: every photo slot on the public site. Set a value to an image path (e.g. 'img/team.jpg')
+   when SR&C sends the photo; leave null to show a placeholder. Keep files under ~150 KB. */
+const PHOTOS={hero:null,education:null,needs:null,jobs:null,about:null,story:null,cafe:null,farm:null,her:null};
+const PH_ICON='<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg>';
+const ph=(key,label,ratio='4/3')=>PHOTOS[key]?`<img class="photo-img" src="${PHOTOS[key]}" alt="${esc(label)}" loading="lazy" style="aspect-ratio:${ratio}">`
+  :`<div class="ph" style="aspect-ratio:${ratio}" role="img" aria-label="Photo coming soon: ${esc(label)}">${PH_ICON}<span>Photo coming soon<br><b>${esc(label)}</b></span></div>`;
+const GEO={"main":"M689.3,700.3L697.2,704.9L699.6,707.7L696.8,709.9L694.9,709.9L694.0,709.5L693.0,709.3L691.2,709.9L690.7,710.8L689.8,713.4L688.8,714.5L686.9,714.3L685.1,712.6L683.7,710.4L682.3,709.1L680.4,709.9L679.0,709.7L674.3,706.4L673.4,705.5L672.0,700.1L671.0,697.6L668.2,695.7L666.8,695.2L664.0,695.0L662.6,694.8L661.2,693.9L660.7,693.0L661.2,692.2L661.2,691.3L660.7,690.0L661.2,688.9L660.7,688.0L659.3,686.9L657.9,686.2L656.5,686.0L655.1,685.8L654.2,686.0L653.3,686.4L652.3,688.6L651.4,689.5L650.0,689.7L648.6,689.7L645.8,689.5L643.9,688.6L638.7,685.8L635.9,685.1L636.9,683.6L634.5,681.4L632.7,681.6L630.8,682.5L629.4,683.2L627.0,682.5L625.2,681.2L621.4,676.6L621.0,674.8L620.5,673.9L619.6,672.8L619.1,672.2L620.0,670.0L621.0,668.4L623.3,666.0L624.2,664.5L624.7,664.9L625.6,665.2L628.0,667.3L629.4,668.2L630.8,668.9L632.2,668.9L635.5,668.9L636.4,669.3L639.2,671.7L642.0,673.3L649.0,676.8L652.8,679.6L657.5,681.8L661.2,684.7L664.0,686.0L669.6,687.8L675.2,690.0L689.3,700.3ZM598.5,642.3L600.8,642.5L603.2,643.2L604.6,644.5L605.0,646.7L601.8,645.4L599.4,645.0L597.1,643.9L595.2,641.4L596.2,641.2L597.1,641.4L598.5,642.3ZM850.3,510.0L850.7,508.6L849.3,508.0L847.5,504.7L847.0,502.9L848.9,501.4L851.7,503.6L854.0,507.3L854.0,510.6L851.2,512.2L850.3,511.9L849.8,511.5L849.8,510.8L850.3,510.0ZM932.6,581.5L934.1,580.9L935.0,582.0L935.0,583.5L933.1,584.4L931.2,583.9L929.8,583.5L928.4,583.5L926.6,584.4L925.6,583.7L924.2,583.5L921.9,583.5L920.0,583.1L911.1,579.5L907.8,580.0L905.0,582.6L903.6,581.7L901.8,581.5L898.5,581.5L897.1,581.3L896.1,580.6L895.2,579.8L894.3,579.1L888.7,576.7L886.8,574.9L885.4,574.5L884.0,574.7L880.2,576.0L878.8,575.8L877.4,575.2L872.3,573.6L871.8,574.3L869.9,574.5L869.0,574.3L867.6,573.0L866.2,572.3L865.3,571.4L864.3,569.2L863.4,571.0L863.4,571.9L860.6,569.9L858.7,569.4L856.8,570.1L856.8,569.2L855.9,568.1L855.4,567.5L854.0,567.9L853.1,567.0L852.2,565.7L852.6,564.8L851.2,563.3L849.8,563.1L847.9,563.3L846.5,562.9L845.6,561.8L845.1,560.2L844.2,558.9L842.3,558.5L841.9,557.6L840.0,556.1L838.1,555.0L837.2,555.4L836.7,556.5L835.3,555.6L833.0,553.2L833.0,552.1L832.5,551.4L831.6,550.8L830.2,550.6L830.6,549.5L830.2,548.6L829.7,547.7L828.3,546.8L827.3,548.2L825.9,548.6L824.1,548.4L822.2,547.9L825.0,539.8L823.6,538.9L823.1,537.6L823.1,536.3L822.7,535.0L821.7,534.8L819.4,535.2L817.5,535.4L818.9,533.9L819.9,531.7L819.9,529.9L817.5,529.1L818.9,525.8L819.9,524.4L820.8,523.8L821.7,523.3L820.3,522.0L817.5,522.0L816.1,521.2L815.2,520.3L814.7,519.6L812.8,519.2L809.1,519.2L807.7,519.0L807.2,517.9L806.3,517.4L804.4,517.2L801.6,517.4L801.1,517.9L800.2,518.5L799.7,519.0L798.8,519.2L797.9,519.2L796.9,518.5L793.7,518.1L792.2,517.6L790.8,516.5L790.4,514.6L791.8,511.7L790.8,510.4L791.8,509.7L792.2,509.1L792.7,508.6L791.8,506.7L791.8,503.8L793.2,501.4L795.5,500.5L796.0,501.0L796.9,501.2L797.9,501.6L798.3,502.3L805.4,501.0L819.4,507.1L833.4,515.7L840.9,522.0L843.3,520.9L845.1,522.0L847.5,526.0L849.3,527.3L851.7,527.5L853.6,527.3L855.4,527.3L856.8,528.0L860.6,530.4L861.5,531.3L862.4,532.6L865.3,532.8L868.5,532.1L870.4,530.8L875.1,532.6L877.4,532.6L879.3,531.7L880.2,532.8L882.1,535.2L883.5,536.3L885.4,536.7L889.6,536.3L891.5,536.7L892.4,536.3L892.9,533.7L893.8,533.0L894.7,532.8L896.1,532.8L899.0,533.9L902.2,538.7L903.6,539.8L905.0,540.7L906.4,542.7L908.8,549.7L909.7,550.6L910.7,551.2L912.1,552.1L912.5,556.3L913.9,558.3L915.3,559.8L920.0,562.9L921.4,564.4L921.9,566.6L921.9,573.8L921.4,574.5L920.9,574.9L920.0,575.6L919.1,576.3L918.6,577.1L919.5,580.4L923.3,581.1L928.4,580.9L932.6,581.5ZM881.2,455.1L879.3,453.5L877.4,450.7L876.0,447.2L874.6,438.2L875.1,436.4L876.0,434.4L877.9,434.2L879.3,434.4L881.2,433.8L881.2,434.9L881.2,435.5L880.2,436.4L879.8,437.3L879.3,438.2L880.2,440.2L881.6,450.7L881.6,452.9L881.2,455.1ZM805.4,398.2L803.5,398.9L802.5,399.1L802.5,396.2L802.1,393.8L799.3,389.2L800.2,388.6L801.6,390.1L803.5,392.1L808.2,394.7L809.1,396.0L809.6,398.0L813.3,403.5L816.6,410.1L818.0,412.1L818.9,413.2L819.9,416.0L820.8,417.3L822.2,418.6L823.1,420.2L825.0,423.0L825.9,425.4L825.9,427.6L825.9,432.5L826.4,434.7L828.3,438.8L828.3,441.9L827.8,444.8L826.4,447.2L825.5,447.6L825.0,445.0L819.4,439.1L818.5,436.0L817.5,434.4L816.1,433.8L814.7,434.2L813.8,437.7L812.4,440.2L810.0,437.7L808.2,434.9L806.3,431.6L805.4,429.0L805.4,420.8L805.4,413.4L804.9,410.5L804.9,408.8L807.2,405.0L806.8,403.1L805.8,400.9L805.4,398.2ZM731.4,453.3L731.4,457.3L727.7,459.5L717.8,461.4L713.2,463.0L710.3,464.5L708.0,466.3L698.6,464.1L690.2,460.1L687.4,459.5L681.8,460.6L680.4,460.1L679.0,458.8L678.1,457.5L677.1,456.2L674.8,456.2L673.8,455.7L673.4,454.0L672.4,453.3L668.7,451.8L667.8,451.1L665.4,450.5L650.9,449.8L640.1,451.6L634.1,451.6L630.8,451.1L629.4,451.1L628.0,451.6L627.0,451.1L624.2,450.7L621.4,450.0L618.6,449.8L615.8,449.2L611.6,447.0L609.3,446.3L606.9,446.7L604.6,447.6L602.7,447.6L599.9,445.9L593.8,439.7L591.5,438.2L588.2,436.4L587.7,435.8L588.2,434.4L587.7,433.1L586.3,432.9L585.4,431.4L584.9,430.1L584.9,429.0L584.0,428.5L581.6,428.1L581.2,427.2L581.6,426.1L581.6,424.8L580.7,421.9L578.8,419.3L577.0,416.9L575.1,414.7L573.2,413.2L572.3,412.3L571.8,411.2L573.7,410.3L574.6,409.2L575.6,407.9L575.1,406.6L573.2,403.9L572.8,402.6L572.8,401.1L573.7,397.8L573.7,396.2L573.2,394.7L572.8,393.2L571.3,391.9L570.9,391.4L571.3,390.5L572.8,389.2L573.2,384.8L574.2,382.9L576.0,382.2L577.9,381.5L586.3,376.7L590.5,378.2L595.2,381.1L602.2,387.5L607.4,391.2L608.3,392.3L608.8,394.3L610.2,396.5L612.1,398.4L613.9,400.0L616.3,400.9L619.1,401.1L623.8,400.9L625.2,400.6L626.6,400.2L627.5,399.3L628.4,398.7L629.9,398.4L631.3,398.7L634.1,400.0L636.9,400.6L638.3,400.9L639.7,400.9L641.1,400.2L643.4,398.4L644.4,398.2L647.2,398.4L651.4,399.8L654.2,400.0L656.1,398.4L657.5,398.2L658.4,398.9L659.3,399.1L669.2,399.1L671.0,398.2L672.0,398.4L672.4,399.1L673.4,399.8L675.7,400.9L678.5,404.4L683.7,406.3L686.0,408.5L689.3,414.2L694.4,413.6L700.1,416.2L705.7,420.2L708.9,423.9L709.9,426.1L710.3,428.7L710.8,434.2L711.3,435.3L712.7,435.3L715.0,434.7L716.4,434.9L717.8,435.5L720.6,437.3L724.9,438.4L726.3,439.1L726.3,440.4L726.3,442.1L726.7,443.9L728.1,444.5L728.6,445.2L729.1,446.5L728.6,449.4L729.1,450.7L730.0,451.3L730.5,452.2L731.4,453.3ZM601.8,366.8L599.9,366.2L599.0,364.0L598.5,361.3L599.4,358.9L600.4,358.7L601.8,358.7L602.2,358.1L603.2,360.5L603.6,363.3L603.6,366.0L601.8,366.8ZM657.0,365.1L658.4,364.6L659.8,363.8L661.2,362.7L662.1,361.6L663.5,355.2L665.0,352.6L667.3,352.8L670.6,358.9L672.0,359.8L674.3,359.8L675.7,360.0L676.7,360.7L678.1,361.6L676.2,363.3L674.3,366.6L672.4,367.7L671.5,368.8L668.7,367.7L666.4,366.2L663.5,365.3L661.2,366.0L661.7,367.7L659.8,368.8L656.5,369.5L654.2,369.7L654.7,368.6L654.7,367.7L653.7,367.3L652.3,366.8L652.8,365.7L654.2,365.1L657.0,365.1ZM519.4,351.9L520.8,351.7L523.1,348.6L524.5,347.5L524.5,348.2L524.1,348.8L523.6,349.3L523.6,350.6L523.6,351.9L522.7,353.0L522.2,354.3L523.1,354.8L524.5,354.3L524.5,357.6L522.2,359.8L516.6,362.4L516.6,358.9L517.1,356.5L519.4,351.9ZM636.4,351.9L635.5,351.7L635.0,351.2L634.5,350.6L634.1,349.7L635.5,349.3L637.8,349.1L640.1,348.4L641.6,346.4L642.5,347.5L643.0,346.4L643.4,345.5L643.0,344.9L642.5,343.8L643.0,343.1L643.9,343.8L646.2,344.9L649.0,344.7L650.9,344.9L652.8,347.5L654.2,347.5L655.1,345.3L657.5,345.8L660.3,347.5L662.1,349.7L663.1,352.6L662.1,356.3L660.3,359.6L658.4,361.6L657.9,360.7L657.5,360.2L655.6,360.7L655.6,359.2L654.7,358.1L653.7,357.2L652.3,357.2L652.3,357.8L652.8,359.8L650.0,356.5L648.6,355.2L646.2,355.9L644.4,356.7L642.0,356.7L639.7,356.3L637.8,355.4L637.3,354.5L637.3,353.4L637.3,352.3L636.4,351.9ZM515.7,346.9L516.6,346.6L519.4,347.5L515.2,356.3L513.3,358.1L506.8,359.8L505.8,359.2L504.9,357.8L504.0,357.0L502.6,358.1L499.3,353.4L499.3,351.9L503.5,351.9L502.6,350.2L503.0,348.8L504.4,348.4L505.8,349.3L505.8,347.5L506.8,347.7L508.6,348.4L508.6,346.9L508.2,345.8L507.2,344.7L505.8,343.8L507.7,343.8L509.1,344.4L510.0,344.4L511.0,344.0L511.4,342.9L512.4,344.7L512.4,346.2L512.8,347.3L514.3,348.4L515.7,346.9ZM634.1,347.5L632.7,346.2L632.7,344.9L633.6,343.3L634.1,341.6L633.6,338.1L634.1,337.2L635.9,336.8L638.3,339.4L638.7,341.2L638.7,343.8L636.9,342.9L635.9,344.0L634.1,347.5ZM313.9,310.0L316.8,311.3L318.6,313.9L318.2,316.8L314.9,317.9L313.9,317.7L309.3,315.2L302.7,313.5L296.2,310.6L292.9,308.4L293.4,306.2L298.0,307.1L300.4,307.1L302.2,306.2L302.7,307.3L304.1,305.6L304.6,304.9L305.5,304.5L306.5,304.7L307.4,305.4L307.9,306.0L308.8,306.2L310.7,306.9L312.1,308.2L313.0,309.3L313.9,310.0ZM393.5,315.2L397.3,316.6L397.3,317.9L396.8,318.8L395.8,319.6L393.0,320.3L390.2,322.5L388.4,323.4L386.0,319.4L385.1,318.8L384.1,318.1L384.1,316.3L385.1,313.1L385.6,312.0L389.3,309.1L389.8,307.8L390.7,306.5L391.2,304.7L391.2,302.7L392.1,302.7L392.1,305.6L393.0,307.3L394.0,310.4L394.4,313.5L393.5,315.2ZM371.5,283.2L374.3,282.5L377.6,282.5L379.9,283.4L381.3,285.4L381.3,288.2L381.3,289.1L380.4,290.2L379.0,290.7L377.6,290.4L376.2,290.7L375.7,291.8L372.9,293.1L372.4,294.0L373.4,294.6L375.7,295.1L376.7,295.7L377.6,295.3L379.5,294.8L377.6,297.0L377.1,297.7L375.7,298.3L379.0,301.2L377.6,304.3L372.4,309.1L371.0,311.5L370.1,312.2L369.2,312.8L366.8,313.5L365.9,313.9L364.0,314.1L361.2,313.7L358.4,312.8L357.5,312.2L357.0,311.3L356.1,310.6L354.7,310.0L354.2,309.3L353.3,308.0L352.8,307.3L349.0,304.1L348.1,303.2L348.1,296.6L349.0,292.0L349.5,291.3L350.5,290.4L350.9,289.3L350.9,287.6L354.7,289.8L356.1,289.8L356.5,287.6L357.5,287.8L357.9,289.6L359.3,287.8L358.9,286.5L357.9,285.2L357.9,283.2L358.9,282.3L363.6,280.6L364.5,280.3L365.4,279.7L366.4,280.6L366.4,281.4L365.0,282.3L364.5,283.2L365.0,284.3L365.9,285.4L367.3,286.1L368.7,285.4L370.1,284.1L371.5,283.2ZM280.7,289.6L279.3,289.1L277.9,289.6L277.9,293.1L277.0,296.8L277.0,298.8L277.4,300.5L282.1,305.6L284.9,307.3L287.7,308.2L287.7,309.1L285.9,309.5L283.5,309.3L281.2,308.9L279.3,307.8L277.9,306.2L277.0,305.8L275.6,305.6L274.6,304.9L274.2,303.8L274.6,302.3L274.6,301.2L273.7,299.7L270.0,294.8L268.6,294.0L266.7,293.3L263.9,291.5L261.1,289.8L260.1,288.0L260.6,286.3L261.5,284.5L262.5,283.2L263.9,282.3L267.1,280.6L269.0,279.0L271.4,274.2L275.1,270.7L279.3,268.1L281.7,268.3L284.0,269.8L285.9,272.2L287.3,275.5L287.7,279.2L287.3,280.1L285.4,282.3L284.0,286.7L283.5,287.6L283.1,288.5L282.1,289.6L281.2,289.6ZM583.5,280.6L584.9,281.9L584.9,282.8L583.5,284.1L582.1,284.7L581.2,285.0L579.8,284.7L578.4,284.1L576.5,283.2L575.6,282.5L573.7,280.6L572.3,278.1L570.9,277.5L569.5,278.8L567.6,276.8L565.3,275.7L563.9,274.2L563.9,270.7L564.8,267.4L566.7,265.2L569.0,263.9L572.8,263.7L576.5,264.5L577.9,266.5L577.4,272.7L577.9,275.3L579.8,277.3L583.5,280.6ZM979.9,265.0L979.0,263.7L979.4,263.0L980.9,263.2L982.3,263.7L982.3,264.3L981.3,264.5L979.9,265.0ZM800.7,424.8L794.1,420.2L792.7,420.0L792.7,417.8L791.8,415.8L786.6,409.2L785.7,407.9L785.7,406.6L785.2,404.2L784.8,402.6L783.4,400.4L777.3,394.1L768.4,389.7L765.1,386.2L759.0,385.3L760.0,383.1L756.2,378.9L754.3,377.6L753.4,377.4L751.5,377.6L750.6,377.2L750.1,376.3L750.1,374.1L750.1,373.2L746.9,370.6L739.8,367.3L737.0,364.2L727.2,347.1L725.3,340.7L723.5,337.6L723.9,336.5L724.4,335.9L723.9,335.0L723.5,334.1L723.5,332.1L721.1,325.6L719.2,322.9L714.1,312.2L713.6,310.4L713.6,303.4L713.2,302.3L708.9,293.1L711.3,291.5L715.0,288.2L717.4,287.6L717.4,286.5L714.6,279.7L709.4,272.9L708.5,271.6L707.1,270.9L702.4,266.5L701.0,264.5L699.6,258.8L702.4,256.9L707.1,257.3L711.8,259.1L714.6,261.5L715.5,261.9L716.9,261.7L718.3,260.8L718.8,259.9L718.3,258.8L714.6,256.2L715.0,255.1L716.0,254.2L716.9,253.8L717.8,253.8L717.8,254.7L721.1,254.7L722.5,255.8L725.3,259.1L726.7,260.4L728.1,261.2L729.1,262.3L730.5,264.5L730.9,266.1L731.4,267.2L731.4,268.5L731.9,269.1L733.7,270.2L734.2,270.7L738.4,277.5L745.4,284.5L750.6,288.9L753.4,293.1L754.8,295.5L755.3,297.9L754.3,300.5L752.0,302.1L748.7,303.2L746.4,304.5L747.3,306.2L747.8,308.0L747.8,309.5L745.9,313.1L745.9,314.8L746.4,316.6L746.4,318.3L746.9,320.3L749.7,322.5L750.1,323.8L751.1,325.1L752.9,324.7L755.7,323.4L757.1,323.8L760.4,326.4L761.8,327.8L761.8,328.6L761.4,329.3L760.9,330.2L761.8,331.3L762.8,331.9L763.7,331.9L764.2,331.5L767.4,332.8L770.7,335.0L773.5,337.9L775.9,341.2L774.5,340.5L773.1,341.6L772.6,343.1L773.5,343.8L775.4,344.4L776.8,346.0L777.7,348.2L776.8,350.2L778.2,350.8L778.7,351.5L778.7,352.6L778.7,353.9L778.7,355.4L779.6,355.6L780.5,355.6L781.5,356.3L782.0,356.7L782.9,357.2L783.8,358.1L783.8,359.4L783.4,360.0L780.5,362.4L782.9,363.5L783.4,364.2L783.8,365.1L785.7,364.4L787.1,364.9L788.0,366.2L787.6,367.7L788.5,367.9L790.8,368.8L790.8,369.7L787.6,370.3L786.2,370.6L785.7,371.2L785.7,372.8L786.6,374.3L787.1,375.0L788.0,376.1L788.5,380.7L790.4,382.2L788.5,383.1L787.6,382.2L787.1,380.9L785.7,380.4L784.8,381.1L784.8,382.4L786.2,384.0L791.3,389.2L792.7,391.4L796.5,401.5L797.9,402.6L799.3,403.7L801.1,406.1L803.5,410.7L804.9,420.8L804.9,423.7L804.4,425.2L803.0,425.7L800.7,424.8ZM250.3,250.3L250.8,254.7L252.2,256.4L254.0,257.3L254.0,258.4L249.8,256.2L248.0,251.4L245.6,247.0L240.5,245.9L240.9,245.4L241.9,244.6L242.3,244.1L240.0,243.0L237.7,241.3L236.7,239.5L238.6,238.6L240.5,240.2L243.7,240.4L247.0,241.1L248.4,243.7L248.9,245.2L250.3,250.3ZM261.1,252.0L260.1,252.0L259.7,250.3L258.7,249.8L257.8,249.8L256.4,249.4L255.9,248.5L255.0,244.8L253.6,242.6L252.2,240.6L250.3,239.1L247.5,237.8L248.4,236.9L247.0,236.9L246.6,236.4L246.6,235.1L249.8,236.2L253.1,236.0L255.9,236.2L258.3,238.6L259.7,241.3L260.6,244.8L261.1,248.5L261.1,252.0ZM209.6,221.7L210.0,223.9L211.0,223.5L213.3,229.2L210.0,229.0L206.3,225.7L206.8,221.7L209.6,221.7ZM337.8,287.6L339.2,288.7L340.6,290.2L341.1,292.4L340.2,294.8L339.2,294.8L339.2,292.6L338.3,291.3L337.3,290.4L336.9,289.8L336.4,288.0L335.0,286.3L332.2,283.2L328.9,281.2L321.9,280.8L318.6,279.2L312.5,275.3L309.7,271.6L309.3,271.1L308.8,269.4L307.9,266.3L307.4,264.5L307.4,256.6L308.3,258.0L308.8,259.5L309.3,263.2L309.7,264.8L313.0,265.6L313.5,266.7L313.9,268.1L314.9,267.8L315.8,266.7L316.3,265.0L315.4,263.7L312.5,260.8L311.1,256.6L309.7,253.3L307.9,250.5L305.5,248.5L303.7,248.1L302.7,248.5L301.3,249.0L299.4,249.4L298.5,249.0L297.6,247.9L296.6,247.9L295.7,249.4L294.3,248.5L293.4,248.5L291.5,249.4L290.1,250.1L284.9,250.3L280.3,249.8L278.8,250.3L277.9,252.0L277.0,254.4L275.6,256.9L272.8,258.4L270.4,258.0L265.7,255.3L264.3,255.8L262.9,243.7L263.4,242.8L265.3,240.2L265.7,239.5L267.6,239.5L269.5,239.5L270.4,238.9L271.8,237.8L272.3,239.5L273.2,240.0L274.2,239.5L275.1,238.6L275.6,237.5L275.6,234.7L276.0,233.4L275.6,231.8L276.5,230.1L279.3,226.6L280.7,224.6L282.6,220.2L284.0,218.7L289.1,213.2L291.5,211.9L293.4,211.0L297.6,210.1L299.4,209.2L299.4,209.9L300.4,210.1L309.3,215.1L312.5,215.6L311.6,217.8L312.1,219.5L313.0,221.1L313.5,223.1L313.5,228.1L313.5,230.5L314.4,232.5L313.5,234.9L313.5,236.4L316.8,239.1L317.7,241.3L317.2,242.8L316.8,244.3L317.2,245.9L318.2,244.8L319.6,245.7L320.5,245.9L321.4,245.4L323.3,244.6L324.2,244.1L326.6,243.5L328.9,243.5L330.8,244.1L334.5,247.0L335.0,247.4L335.9,248.5L335.9,249.4L336.9,252.0L338.3,254.2L341.6,256.4L343.0,258.4L343.0,261.7L343.0,262.8L343.9,263.9L345.8,265.4L346.7,266.3L347.6,268.5L348.6,273.1L349.0,275.3L350.0,275.7L351.4,276.0L351.9,277.1L351.9,278.4L351.4,279.5L349.0,283.6L348.6,284.5L348.1,285.8L348.1,287.1L348.6,288.2L348.6,289.3L349.0,290.2L341.1,287.1L337.8,286.9L337.8,287.6ZM183.4,223.9L184.3,227.2L184.3,229.2L183.4,230.7L184.3,233.6L184.3,236.7L182.4,239.3L180.6,240.4L179.2,238.9L175.9,229.4L174.0,226.3L173.5,223.5L174.5,217.3L173.1,210.8L173.1,207.9L175.4,206.6L177.3,208.3L179.2,210.1L179.6,211.6L180.6,214.5L182.0,217.6L182.9,219.8L183.4,222.2L183.4,223.9ZM247.5,230.7L240.9,231.2L234.4,225.7L229.2,218.0L226.9,211.9L227.4,210.3L227.8,208.6L228.8,205.7L232.0,201.1L232.5,200.0L234.4,198.2L238.1,196.7L242.8,195.6L245.6,195.2L251.7,198.2L256.4,202.9L258.7,208.3L260.1,214.5L260.1,220.9L260.1,223.1L257.8,228.3L255.9,232.1L253.1,233.8L250.3,230.7L249.4,231.2L248.4,231.2L247.5,230.7ZM209.1,178.1L210.0,180.0L207.7,184.2L203.0,190.6L200.7,192.8L197.4,195.8L195.5,199.6L196.5,202.6L197.9,204.2L197.9,205.7L196.9,206.8L195.1,207.5L194.6,207.0L193.7,206.1L192.3,205.7L190.4,206.6L189.5,204.0L189.9,201.3L189.5,199.3L183.4,197.8L182.9,195.6L184.3,190.1L183.8,189.2L182.9,188.4L181.5,187.5L181.0,187.1L179.2,183.5L178.2,182.7L175.9,181.8L174.9,181.6L174.9,180.7L173.5,177.6L172.6,177.2L171.2,178.1L168.4,172.3L169.3,166.4L173.1,161.6L178.2,158.5L180.1,159.0L181.0,159.4L182.4,159.6L183.4,158.5L183.8,159.6L184.3,160.5L186.2,162.0L186.6,162.7L186.2,163.3L188.5,164.0L189.0,164.4L189.0,165.1L189.0,166.0L189.5,166.6L190.9,167.1L191.8,168.0L193.2,171.0L194.1,171.9L196.9,172.8L196.0,173.7L197.9,175.6L200.7,174.5L203.5,175.4L206.3,177.2L209.1,178.1ZM48.1,126.5L50.0,127.6L51.9,128.9L52.8,130.4L54.2,131.7L51.9,134.4L49.1,135.0L42.5,134.4L40.2,133.3L41.1,131.1L44.4,126.5L45.3,126.7L46.2,126.7L48.1,126.5ZM79.9,87.2L84.2,88.0L85.1,88.5L87.0,90.9L87.0,92.7L86.0,94.4L85.6,96.6L84.6,97.5L82.3,98.1L79.9,98.4L78.5,97.9L76.2,99.9L74.3,99.7L72.0,99.5L69.6,100.6L68.2,100.1L66.8,98.6L65.9,97.9L62.2,96.8L61.7,96.2L61.7,94.4L65.0,87.2L66.4,87.8L66.4,85.9L67.3,83.4L69.6,82.8L69.2,81.7L69.2,81.0L69.6,80.1L71.1,80.8L75.7,84.5L79.9,87.2ZM119.3,73.8L120.2,74.4L123.0,75.1L123.9,75.5L122.5,76.4L121.1,76.6L119.7,76.2L118.3,75.5L118.3,77.5L117.4,79.5L116.4,81.2L115.0,82.8L114.6,81.7L114.1,80.8L114.1,80.1L113.2,81.0L112.2,81.7L110.8,82.1L109.4,81.9L111.8,80.6L113.6,78.8L114.1,77.7L113.2,76.9L112.7,76.0L112.2,74.7L112.7,72.9L113.2,72.2L114.6,72.0L115.5,71.8L114.6,70.9L113.6,70.3L111.3,67.9L109.9,65.2L110.4,62.6L114.1,60.4L116.9,60.4L116.9,61.3L115.0,61.7L113.6,62.8L112.7,64.3L112.2,66.3L113.6,67.4L115.5,67.9L117.4,68.7L116.9,70.3L118.8,73.1L119.3,73.8ZM427.2,163.8L429.1,164.7L430.9,166.4L432.4,168.6L431.9,170.1L430.0,170.4L428.1,169.1L426.7,167.3L425.8,165.5L424.4,167.3L422.1,166.9L416.9,163.8L417.4,165.1L418.8,168.2L417.4,168.2L414.1,167.3L411.3,167.3L411.3,166.6L410.8,164.7L409.4,162.9L406.6,162.0L406.1,161.6L405.7,160.7L405.2,159.8L405.7,159.4L407.1,159.6L409.0,160.1L409.9,160.3L411.3,160.7L411.8,160.3L411.3,159.0L411.3,158.3L411.8,157.6L413.2,157.6L414.1,158.5L415.5,159.2L418.8,159.8L420.7,161.8L422.5,162.9L425.3,163.6L427.2,163.8ZM605.5,281.0L609.7,283.9L611.1,286.1L609.3,287.6L608.3,287.4L604.1,285.0L603.2,284.7L601.8,285.0L600.8,284.3L600.4,283.4L599.9,282.5L597.6,281.7L596.2,279.5L593.3,278.6L592.4,277.7L590.5,275.3L586.8,272.0L585.4,270.7L584.9,269.6L585.4,268.3L584.9,267.6L583.0,267.2L581.6,266.3L575.6,261.0L564.8,258.6L560.1,256.0L556.8,254.7L554.0,252.2L551.7,251.1L549.8,250.5L547.9,251.1L543.3,248.5L540.9,247.9L539.1,248.5L537.7,245.4L536.2,243.9L534.8,243.2L533.0,243.0L531.6,242.4L530.2,241.3L530.2,239.5L527.4,240.6L524.5,240.0L521.7,238.6L509.6,229.9L508.6,229.6L506.8,229.9L505.8,229.9L505.4,229.0L505.4,227.9L505.4,226.8L505.4,226.1L504.0,225.9L503.5,226.3L503.0,227.0L498.8,225.2L497.9,225.2L496.0,225.5L495.1,225.0L494.6,223.3L494.6,222.6L493.2,222.0L491.8,221.7L491.3,220.9L490.9,219.1L489.9,219.8L487.1,220.9L487.1,218.2L485.7,216.2L483.8,215.1L481.5,214.5L474.0,211.0L473.1,206.1L472.1,203.7L469.8,204.4L466.0,203.5L464.2,202.2L465.1,200.4L463.7,198.9L462.3,197.8L461.4,197.8L460.0,199.6L458.6,197.8L457.2,193.2L455.3,191.4L453.4,189.9L451.1,189.2L449.2,189.7L447.8,187.5L442.2,184.4L439.8,182.7L439.4,180.9L439.4,179.4L439.8,178.3L439.8,176.7L439.8,171.5L430.0,162.9L423.0,159.4L422.1,157.4L422.1,155.2L423.0,153.7L424.9,153.9L427.7,155.7L440.3,160.1L441.2,160.7L442.6,160.7L444.1,159.2L445.5,157.9L447.3,158.5L447.8,158.1L448.3,157.6L449.2,157.4L450.1,160.1L452.0,161.8L457.2,163.8L457.6,163.1L458.6,162.2L459.5,161.4L461.8,161.6L462.3,162.9L462.8,164.7L463.7,166.0L466.0,168.4L467.9,169.5L468.9,170.1L469.8,170.8L472.1,174.8L474.5,176.1L476.3,178.7L477.3,179.8L479.2,180.9L483.8,182.7L486.2,184.0L489.9,187.3L492.7,188.8L491.3,191.4L492.3,193.6L494.1,195.0L496.0,194.1L501.6,196.3L503.0,197.4L504.0,198.9L504.4,200.9L505.4,202.0L506.8,201.3L510.5,204.0L513.3,202.6L515.7,202.2L518.0,202.2L521.3,203.1L519.4,203.7L519.9,205.1L521.3,206.1L522.2,206.6L524.5,206.8L526.0,207.5L526.4,208.6L527.4,210.1L529.7,208.6L530.6,209.7L532.0,211.6L533.0,212.7L537.2,213.2L539.1,212.7L540.0,211.0L542.3,212.1L543.3,212.7L544.2,213.6L546.5,212.3L547.5,213.6L548.9,216.2L550.3,218.7L552.2,220.2L555.9,222.2L557.8,223.5L559.6,224.4L560.1,225.9L566.2,231.0L578.4,238.0L603.6,256.9L604.1,258.2L601.3,261.0L598.5,264.8L597.6,265.4L596.6,264.8L594.7,264.3L593.3,264.5L592.4,265.4L592.4,266.1L594.7,267.6L595.7,269.8L596.6,269.8L598.0,269.1L599.0,268.1L600.4,269.1L604.1,274.4L605.0,276.4L605.5,278.4L605.5,281.0ZM411.3,155.9L410.4,154.6L409.4,153.2L408.0,151.9L403.8,150.8L401.5,149.1L399.6,148.6L398.7,148.0L398.2,146.4L399.1,145.1L400.1,145.1L401.0,146.0L402.4,146.4L403.8,147.3L404.3,148.6L406.1,148.2L407.5,148.9L410.8,151.3L412.2,150.0L415.0,150.2L418.3,151.5L420.7,153.0L419.2,153.7L418.3,154.6L418.3,155.9L418.8,157.4L413.2,156.3L411.3,155.9ZM313.5,137.0L314.4,138.1L313.5,139.0L313.5,140.3L313.5,141.8L314.4,143.4L311.1,140.7L310.7,142.7L309.3,143.4L305.5,143.4L305.5,142.5L306.0,142.0L307.4,141.2L308.3,140.7L303.2,139.2L301.3,138.3L300.4,138.3L297.1,138.3L295.7,138.1L298.0,136.6L300.4,135.2L303.7,135.9L307.4,135.5L310.7,135.7L312.5,138.1L313.5,137.0ZM401.0,138.1L400.5,139.2L400.1,140.5L400.1,141.8L400.1,143.4L398.2,142.3L397.3,141.4L396.3,146.0L394.4,144.7L393.5,142.9L392.1,141.6L389.3,141.4L389.3,140.7L391.2,138.8L392.1,138.8L393.0,139.0L396.3,135.9L399.1,135.2L399.1,138.8L400.5,138.3ZM335.0,137.4L335.0,139.4L336.9,144.2L337.8,146.0L334.1,146.2L332.2,146.0L330.3,145.1L329.4,145.3L328.5,145.8L327.5,146.0L326.6,145.8L325.6,144.5L324.7,144.2L322.4,142.7L323.8,139.4L328.0,134.4L334.1,136.6L335.0,137.4ZM302.7,127.8L302.7,131.1L302.2,132.6L300.8,133.5L297.1,133.5L295.7,134.6L292.4,140.7L292.0,139.2L291.5,138.3L290.5,138.3L289.6,138.8L287.7,137.4L284.9,136.8L278.8,136.3L276.5,135.5L274.6,133.7L274.2,131.3L275.1,128.2L274.2,128.7L273.2,129.3L271.8,130.9L270.9,130.4L270.0,130.9L270.0,132.6L267.6,131.3L262.9,129.8L260.1,128.2L253.1,127.8L252.2,127.8L251.2,129.1L249.4,129.1L247.5,127.8L246.1,123.8L244.7,121.9L242.8,120.1L241.4,119.4L240.5,120.1L237.7,121.0L235.8,121.2L237.2,119.4L235.8,117.2L233.9,115.5L231.1,114.4L228.3,114.0L226.9,113.3L224.6,111.5L212.4,97.5L211.9,96.2L211.5,94.6L211.0,93.3L210.0,92.7L208.2,92.2L207.2,91.1L205.8,88.0L200.7,81.0L199.3,80.1L197.9,78.8L193.2,71.1L191.3,69.6L184.8,66.3L182.9,65.9L181.5,65.0L167.0,52.5L166.5,52.0L163.7,49.9L163.2,48.1L161.8,40.9L162.3,38.2L163.2,36.5L167.5,33.0L169.8,32.5L172.6,33.0L175.4,33.8L176.8,35.6L177.8,36.0L178.7,36.7L179.2,37.8L179.6,38.9L181.0,38.9L182.0,38.4L187.6,39.8L190.9,42.2L197.9,49.9L199.8,51.4L205.4,55.3L211.0,56.9L218.9,62.4L224.6,65.0L229.2,65.9L231.6,67.0L233.0,67.4L234.4,68.3L235.3,69.8L235.8,70.7L236.7,70.9L238.1,70.9L239.5,71.1L240.9,72.2L243.7,76.0L248.4,80.1L249.8,81.9L249.8,84.3L250.3,89.8L251.7,95.7L254.0,100.6L255.0,102.3L256.4,103.6L257.8,105.4L258.3,107.8L260.1,106.5L261.1,105.8L262.0,108.2L263.9,109.8L266.2,110.9L268.6,111.3L270.4,112.2L271.8,114.0L272.3,116.1L272.8,117.9L273.2,119.2L275.1,119.9L278.8,121.2L280.3,122.1L282.1,123.2L283.5,124.9L284.5,126.5L285.4,124.3L286.3,124.3L287.7,125.1L289.1,125.6L292.0,125.6L293.4,125.4L298.0,123.6L300.4,123.6L302.2,124.7L302.7,127.8ZM706.6,200.4L708.0,205.1L706.1,205.1L703.8,201.5L702.9,200.0L703.8,198.5L705.2,198.2L705.7,198.9L706.6,200.4ZM174.9,187.5L175.4,187.9L176.8,188.8L176.4,190.8L173.5,192.1L171.2,190.8L171.2,189.7L172.1,188.4L173.5,187.3L174.9,187.5Z","ins":"M137.8,22.9L137.3,21.5L137.6,20.7L138.4,20.9L139.3,21.8L139.6,22.9L139.6,23.6L138.7,23.6L137.8,22.9ZM131.2,16.3L132.4,16.1L131.2,16.3ZM118.0,163.2L118.0,164.5L118.0,165.9L122.3,165.7L122.9,168.8L116.8,169.2L115.1,169.5L113.7,169.3L111.3,169.0L110.2,167.4L109.3,166.6L108.2,166.2L107.9,165.5L106.5,163.9L105.3,162.7L105.3,161.3L105.9,160.5L106.7,160.1L108.5,159.3L109.9,159.3L111.6,159.5L113.7,159.1L115.4,159.5L118.8,160.7L118.0,163.2ZM88.6,134.7L86.9,136.6L86.0,136.8L85.4,136.9L84.6,136.8L84.0,136.4L84.0,135.1L84.6,134.5L84.9,133.9L84.9,132.8L83.7,133.5L82.5,134.3L82.3,133.7L82.3,131.8L83.4,130.3L84.9,129.1L86.0,128.7L87.2,129.2L88.6,130.1L89.2,131.2L89.2,132.8L88.6,134.7ZM55.8,87.5L54.9,88.4L54.6,90.0L51.7,91.1L50.6,92.0L49.1,92.7L48.3,93.4L46.8,93.3L44.2,92.6L43.1,93.4L42.5,93.8L41.7,93.7L38.8,94.1L35.3,98.0L33.0,101.5L31.9,100.6L32.1,98.3L31.3,97.2L30.1,97.0L28.1,98.9L25.5,98.8L24.7,96.9L24.4,93.8L24.4,92.2L25.8,91.1L26.4,90.0L27.5,88.7L28.1,88.7L27.8,91.5L29.0,92.7L29.8,93.0L30.1,91.9L30.1,90.7L30.4,88.7L31.9,86.8L34.2,84.5L37.9,84.3L43.7,84.9L46.3,83.8L48.9,84.3L50.3,85.0L50.9,85.7L53.2,85.4L55.5,85.6L55.8,87.5ZM268.9,213.4L269.8,213.4L270.0,214.6L268.3,215.2L267.7,214.6L268.3,213.9L268.9,213.4ZM23.5,65.7L22.9,66.0L21.8,65.0L21.8,64.1L22.1,63.5L22.6,63.1L23.8,63.5L24.4,64.5L24.4,65.3L23.5,65.7ZM122.9,161.2L122.9,161.9L122.3,163.1L121.1,164.1L119.7,164.3L119.1,163.4L119.4,162.0L120.6,160.9L122.0,160.9L122.9,161.2ZM64.1,53.1L65.3,53.1L66.4,53.8L65.6,55.3L64.1,56.8L63.0,56.9L63.0,55.7L63.0,54.6L62.4,54.6L63.0,52.5L63.3,50.7L63.0,49.2L63.5,49.6L63.3,53.5L64.1,53.1Z"};
+const pageHead=(eyebrow,title,lead)=>`<section class="band alt" style="padding:clamp(28px,4vw,48px) max(5vw,18px)"><div class="wrap">${eyebrow?`<p class="eyebrow">${eyebrow}</p>`:''}<h1>${title}</h1>${lead?`<p class="lead">${lead}</p>`:''}</div></section>`;
+const statLink=(href,n,label)=>`<a href="${href}"><b data-count="${n}">${fmt(n)}</b>${label}</a>`;
 const V={};
 V.home=()=>`
-<section class="band hero"><div><h1>A job, a classroom, clean water — one family at a time</h1>
- <p>${esc(S.page.mission.live)}</p>
- <div class="row"><a class="btn gold" href="#involved">Get involved</a><a class="btn ghost" href="#work">See our work</a></div></div>
- <img src="img/team.jpg" alt="The SR&C local team in Honiara with a visiting volunteer" width="900" height="726"></section>
-<section class="band"><div class="wrap"><h2>What we’ve done so far</h2>
- <div class="stats">
-  <a class="stat" href="#work-education" style="text-decoration:none;color:inherit"><b>${fmt(total('children'))}</b>children and youth kept in school</a>
-  <a class="stat" href="#work-needs" style="text-decoration:none;color:inherit"><b>${fmt(total('wash'))}</b>WASH stations serving ${fmt(total('washPeople'))}+ people</a>
-  <a class="stat" href="#work-jobs" style="text-decoration:none;color:inherit"><b>${fmt(total('employees'))}</b>local employees</a>
-  <a class="stat" href="#work-needs" style="text-decoration:none;color:inherit"><b>${fmt(total('food'))}</b>widows and single mothers receiving food</a>
-  <a class="stat" href="#work-jobs" style="text-decoration:none;color:inherit"><b>${fmt(total('loans'))}+</b>microloans given</a>
- </div><p class="src">Added up from ${approved().length} approved reports · as of ${asOf()} · <a href="#accountability">how we count</a></p></div></section>
-<section class="band alt"><div class="wrap"><h2>Three ways we help</h2><div class="grid">
- <a class="card photo" href="#work-education" style="text-decoration:none;color:inherit"><img src="img/team.jpg" alt="" loading="lazy"><div><h3>Education</h3><p>Families here pay school fees. We cover fees, uniforms and books so children can stay in class.</p></div></a>
- <a class="card photo" href="#work-needs" style="text-decoration:none;color:inherit"><img src="img/water.jpg" alt="A new blue water tank beside a home under repair" loading="lazy"><div><h3>Clean water &amp; shelter</h3><p>Water tanks, toilets and showers at home, cyclone-safe repairs, and food for those with no one to help.</p></div></a>
- <a class="card photo" href="#work-jobs" style="text-decoration:none;color:inherit"><img src="img/crew.jpg" alt="An SR&C crew laying a block foundation" loading="lazy"><div><h3>Job creation</h3><p>A job first, then a business. We hire locally and are starting SR&C-owned businesses.</p></div></a>
-</div></div></section>
-<section class="band"><div class="wrap split"><div><p class="big-quote">“Anyone, anywhere, has the possibility to become anything.”</p><p class="muted">Elder Gerrit W. Gong, 2026</p>
- <p>About 9,000 young Solomon Islanders look for work each year, but only about 2,100 formal jobs are created. Our answer is to give people their first job, then help them build a business of their own.</p><a class="btn" href="#involved">Help us create the next job</a></div>
- <img src="img/cafe.jpg" alt="SR&C women’s team meeting about the café pilot" loading="lazy"></div></section>`;
-V.about=()=>`<section class="band"><div class="wrap split"><div><h1>About Solomon Rise &amp; Care</h1>
+<section class="band hero"><div class="wrap"><div>
+ <p class="eyebrow">Honiara, Solomon Islands</p>
+ <h1>Helping families learn, stay healthy and earn a living</h1>
+ <p class="lead">${esc(S.page.mission.live)}</p>
+ <div class="row" style="margin-top:22px"><a class="btn" href="#involved">Get involved</a><a class="btn ghost" href="#work">See our work</a></div></div>
+ ${ph('hero','Our local team in Honiara')}</div><div class="waves-deco" aria-hidden="true" style="margin:48px calc(-1*max(5vw,18px)) calc(-1*clamp(40px,6vw,88px))"><svg viewBox="0 0 2400 34" preserveAspectRatio="none"><path d="M0 20 Q50 6 100 20 T200 20 Q250 6 300 20 T400 20 Q450 6 500 20 T600 20 Q650 6 700 20 T800 20 Q850 6 900 20 T1000 20 Q1050 6 1100 20 T1200 20 Q1250 6 1300 20 T1400 20 Q1450 6 1500 20 T1600 20 Q1650 6 1700 20 T1800 20 Q1850 6 1900 20 T2000 20 Q2050 6 2100 20 T2200 20 Q2250 6 2300 20 T2400 20 L2400 34 L0 34Z" fill="var(--bg)"/></svg></div></section>
+<section class="band" style="padding-top:clamp(32px,4vw,56px)"><div class="wrap">
+ <div class="statrow">
+  ${statLink('#work-education',total('children'),'children and youth kept in school')}
+  ${statLink('#work-needs',total('wash'),'WASH stations serving '+fmt(total('washPeople'))+'+ people')}
+  ${statLink('#work-jobs',total('employees'),'local employees')}
+  ${statLink('#work-needs',total('food'),'widows and single mothers receiving food')}
+ </div><p class="src">Added up from ${approved().length} approved field reports · as of ${asOf()} · <a href="#accountability">See how we count</a></p></div></section>
+<section class="band alt"><div class="wrap"><div class="center" style="margin-bottom:36px"><p class="eyebrow">What we do</p><h2>Three ways we help</h2><p class="lead">Every program is run by our local team and chosen with local Church leaders who know which families need help most.</p></div>
+ <div class="grid">
+  <a class="pcard" href="#work-education">${ph('education','Students in class','3/2')}<div class="in"><h3>Education</h3><p>Families here pay school fees. We cover fees, uniforms and books so children can stay in class.</p><span class="more">Learn more →</span></div></a>
+  <a class="pcard" href="#work-needs">${ph('needs','A new WASH station','3/2')}<div class="in"><h3>Clean water &amp; shelter</h3><p>Water tanks, toilets and showers at home, cyclone-safe repairs, and food for those with no one to help.</p><span class="more">Learn more →</span></div></a>
+  <a class="pcard" href="#work-jobs">${ph('jobs','An SR&C work crew','3/2')}<div class="in"><h3>Job creation</h3><p>A job first, then a business. We hire locally and are starting businesses SR&amp;C owns.</p><span class="more">Learn more →</span></div></a>
+ </div></div></section>
+<section class="band"><div class="wrap center"><p class="quote">“Anyone, anywhere, has the possibility to become anything.”</p><p class="muted">Elder Gerrit W. Gong, 2026</p></div></section>
+<section class="band alt"><div class="wrap split"><div><p class="eyebrow">Why jobs matter</p><h2>A first job changes everything</h2>
+ <p>About 9,000 young Solomon Islanders look for work each year, but only about 2,100 formal jobs are created.</p><p>After 600+ microloans, we learned most borrowers had never held a job. So now we start with a job, then help people build a business of their own.</p><a class="btn ghost" href="#work-jobs">Our new businesses</a></div>
+ ${ph('story','SR&C women’s team planning the café pilot')}</div></section>
+<section class="band"><div class="wrap"><div class="cta"><div><h2>Help us reach the next family</h2><p>Give, partner with us, or bring a student team. A real person replies within 2 business days.</p></div>
+ <div class="row"><a class="btn light" href="#involved">Get involved</a><a class="btn outline-light" href="#contact">Talk to us</a></div></div></div></section>`;
+V.about=()=>pageHead('About us','Solomon Rise &amp; Care','A local team in Honiara bridging the gap between need and opportunity.')+`
+<section class="band"><div class="wrap split" style="align-items:start"><div>
 <h3>Our mission</h3><p>${esc(S.page.mission.live)}</p>
 <h3>Who we serve</h3><p>Members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands, and others in the community when Church leaders direct.</p>
 <h3>How we find needs</h3><p>Local Church leaders, Relief Society sisters and ministering visits identify the families most in need.</p>
 <h3>How we’re run</h3><p>A local team based in Honiara. Funded mainly by Orchard Charities so far, with plans to widen our donor base and earn our own revenue.</p></div>
-<img src="img/team.jpg" alt="The SR&C team" loading="lazy"></div></section>
-<section class="band alt"><div class="wrap"><h2>The Solomon Islands</h2><div class="stats">
-<div class="stat"><b>~840K</b>people, about 75% rural, across nearly 1,000 islands</div><div class="stat"><b>61%</b>live on less than $3.65 a day</div><div class="stat"><b>17%</b>connected to the power grid</div><div class="stat"><b>~29%</b>use the internet</div></div>
-<p>Independent since 1978, the country is one of 44 UN “Least Developed Countries.” Over three-quarters of workers live off subsistence farming and fishing, and remote islands make power, internet and roads hard to reach.</p>
+${ph('about','Our team in Honiara')}</div></section>
+<section class="band alt"><div class="wrap"><p class="eyebrow">Where we work</p><h2>The Solomon Islands</h2><div class="stats" style="margin:20px 0">
+<div class="stat" style="background:var(--bg)"><b>~840K</b>people across nearly 1,000 islands</div><div class="stat" style="background:var(--bg)"><b>61%</b>live on less than $3.65 a day</div><div class="stat" style="background:var(--bg)"><b>17%</b>connected to the power grid</div><div class="stat" style="background:var(--bg)"><b>~29%</b>use the internet</div></div>
+<p>Independent since 1978, the country is one of 44 UN “Least Developed Countries.” Most workers live off subsistence farming and fishing, and remote islands make power, internet and roads hard to reach.</p>
 <p class="src">Sources: World Bank Country Diagnostic (2024), UNDP HDR 2022, IMF, ITU (2024), UN DESA</p></div></section>
-<section class="band"><div class="wrap cols grid"><div class="card"><h3>Board &amp; leadership</h3><p class="muted">To be added by SR&amp;C in Staff admin › Site content.</p></div><div class="card"><h3>Legal status</h3><p class="muted">Registration details to be supplied by SR&amp;C.</p></div><div class="card"><h3>Partners</h3><p>Orchard Charities${S.inquiries.filter(q=>q.status==='Partner/Donor'&&q.org).map(q=>', '+esc(q.org.split('–')[0])).join('')}</p><p class="muted">Partners are added automatically when a CRM record becomes “Partner/Donor”.</p></div></div></section>`;
-V.work=()=>`<section class="band"><div class="wrap"><h1>Our work</h1><p>Three focus areas, one goal: families who can stand on their own.</p><div class="grid" style="margin-top:20px">
-${Object.entries(P).map(([k,v])=>`<a class="card photo" href="#work-${k}" style="text-decoration:none;color:inherit"><img src="img/${{education:'team',needs:'water',jobs:'crew'}[k]}.jpg" alt="" loading="lazy"><div><h3>${v}</h3><p class="muted">${PLACES.filter(p=>p.pillar===k).map(p=>esc(p.name)).join(' · ')}</p></div></a>`).join('')}</div></div></section>`;
+<section class="band"><div class="wrap grid"><div class="card"><h3>Board &amp; leadership</h3><p class="muted">Names and photos to be added by SR&amp;C.</p></div><div class="card"><h3>Legal status</h3><p class="muted">Registration details to be supplied by SR&amp;C.</p></div><div class="card"><h3>Our partners</h3><p>Orchard Charities${S.inquiries.filter(q=>q.status==='Partner/Donor'&&q.org).map(q=>', '+esc(q.org.split('–')[0])).join('')}</p></div></div></section>`;
+V.work=()=>pageHead('Our work','Three focus areas, one goal','Families who can stand on their own.')+`<section class="band"><div class="wrap grid">
+${Object.entries(P).map(([k,v])=>`<a class="pcard" href="#work-${k}">${ph(k,v,'3/2')}<div class="in"><h3>${v}</h3><p class="muted">${PLACES.filter(p=>p.pillar===k).map(p=>esc(p.name)).join(' · ')}</p><span class="more">Learn more →</span></div></a>`).join('')}</div></section>`;
 const pillar=k=>{const ps=PLACES.filter(p=>p.pillar===k),st=publicStories().filter(e=>e.pillar===k);
- const head={education:[`<b>${fmt(total('children'))}</b> children and youth in school this year`,'In the Solomon Islands, families pay school fees. Without help, many children simply can’t attend.','team'],
-  needs:[`<b>${fmt(total('wash'))}</b> WASH stations serving ${fmt(total('washPeople'))}+ people`,'Each WASH station is a water tank, toilet, shower and sink at a member’s home. Local SR&C crews do the building, so this work creates jobs too.','water'],
-  jobs:[`<b>${fmt(total('employees'))}</b> local employees`,'We learned from 600+ microloans that most borrowers had never held a job, and business money often went to family needs. Our new model: a job first, then a business.','crew']}[k];
- return `<section class="band"><div class="wrap split"><div><p class="muted"><a href="#work">Our work</a> › ${P[k]}</p><h1>${P[k]}</h1><p class="big-quote" style="font-weight:400">${head[0]}</p><p>${head[1]}</p><p class="src">From approved reports, as of ${asOf()}</p></div><img src="img/${head[2]}.jpg" alt="" loading="lazy"></div></section>
- <section class="band alt"><div class="wrap"><h2>${k==='jobs'?'Programs and SR&C-owned businesses':'Programs'}</h2><div class="grid">${ps.map(p=>`<div class="card"><h3>${esc(p.name)}</h3>${p.status?`<span class="tag warn">${esc(p.status)}</span>`:''}<p>${esc(p.blurb)}</p><p class="muted">${p.metrics.filter(m=>total(m)&&!['hours','revenue'].includes(m)).map(m=>fmt(total(m))+' '+METRIC[m]).join(' · ')}</p><a href="#map" data-act="focus" data-id="${p.id}">See on the map</a></div>`).join('')}</div>
- <h2 style="margin-top:28px">Stories</h2>${st.length?st.map(e=>`<blockquote class="card" style="margin:0 0 12px">${esc(e.note)}<div class="muted">${esc(place(e.ref).name)} · ${e.date} · shared with consent</div></blockquote>`).join(''):'<p class="muted">Stories appear here once field staff record them with consent and they’re approved.</p>'}</div></section>`};
+ const head={education:[`<b>${fmt(total('children'))}</b> children and youth in school this year`,'In the Solomon Islands, families pay school fees. Without help, many children simply can’t attend. We pay fees from nursery through Form 7, provide uniforms, books and supplies, and mentor students.'],
+  needs:[`<b>${fmt(total('wash'))}</b> WASH stations serving ${fmt(total('washPeople'))}+ people`,'Each WASH station is a water tank, toilet, shower and sink at a member’s home. Local SR&C crews do the building, so this work creates jobs too.'],
+  jobs:[`<b>${fmt(total('employees'))}</b> local employees`,'We learned from 600+ microloans that most borrowers had never held a job, and business money often went to family needs. Our new model: a job first, then a business.']}[k];
+ return `<section class="band alt"><div class="wrap split"><div><p class="eyebrow"><a href="#work" style="color:inherit">Our work</a> › ${P[k]}</p><h1>${P[k]}</h1><p class="big-quote">${head[0]}</p><p>${head[1]}</p><p class="src">From approved field reports, as of ${asOf()}</p></div>${ph(k,P[k])}</div></section>
+ <section class="band"><div class="wrap"><h2>${k==='jobs'?'Programs and SR&amp;C businesses':'Programs'}</h2><div class="grid" style="margin-top:18px">${ps.map(p=>`<div class="pcard">${p.kind==='business'?ph(p.id,p.name,'3/2'):''}<div class="in"><h3>${esc(p.name)}</h3>${p.status?`<p><span class="tag warn">${esc(p.status)}</span></p>`:''}<p>${esc(p.blurb)}</p><p class="muted">${p.metrics.filter(m=>total(m)&&!['hours','revenue'].includes(m)).map(m=>fmt(total(m))+' '+METRIC[m]).join(' · ')}</p><a class="more" href="#map" data-act="focus" data-id="${p.id}">See on the map →</a></div></div>`).join('')}</div>
+ <h2 style="margin-top:48px">Stories</h2>${st.length?st.map(e=>`<blockquote class="card" style="margin:0 0 14px;font:italic 19px/1.5 Georgia,serif">${esc(e.note)}<div class="muted" style="font:14px system-ui">${esc(place(e.ref).name)} · ${e.date} · shared with consent</div></blockquote>`).join(''):'<p class="muted">Stories appear here once field staff record them with consent and they’re approved.</p>'}</div></section>`};
 V['work-education']=()=>pillar('education');V['work-needs']=()=>pillar('needs');V['work-jobs']=()=>pillar('jobs');
-V.map=()=>`<section class="band"><div class="wrap"><h1>Impact map</h1><p>White pins are programs, gold pins are SR&amp;C businesses. Only approved field reports appear. Tap a pin.</p>
-<div class="split" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)"><div class="fig">${mapSVG()}</div><div id="pinbox">${U.focus?pinDetail(U.focus):'<p class="muted">Tap a pin to see what’s happening there.</p>'}</div></div><p class="src">Pin locations are approximate until SR&amp;C confirms them.</p></div></section>`;
-V.accountability=()=>`<section class="band"><div class="wrap"><h1>Accountability</h1><p>Every number on this site is added up from approved field reports. Tap any number to see the reports behind it.</p>
-<h2>Where the numbers come from</h2><table><thead><tr><th>Result</th><th>Total</th><th>Reports</th></tr></thead><tbody>${['children','wash','washPeople','homes','food','employees','loans'].map(k=>{const es=approved().filter(e=>e.m[k]);return `<tr><td>${METRIC[k]}</td><td>${fmt(total(k))}</td><td class="muted">${es.map(e=>`${e.id} (${e.date}, ${esc(e.by)})`).join(', ')}</td></tr>`}).join('')}</tbody></table>
-<h2 style="margin-top:28px">Funding and documents</h2><p>SR&amp;C is funded mainly by Orchard Charities to date.</p>
-<div class="grid">${['Annual report','Where the money goes (spending breakdown)','Governance & bylaws','Board members & conflict-of-interest policy'].map(d=>`<div class="card"><h3>${d}</h3><p class="muted">Upload slot — SR&amp;C adds this file in Staff admin.</p></div>`).join('')}</div></div></section>`;
-V.involved=()=>`<section class="band"><div class="wrap"><h1>Get involved</h1><p>Pick the one that fits you. Each takes about two minutes.</p><div class="grid" style="margin-top:16px">
+V.involved=()=>pageHead('Join us','Ways to help','Pick the one that fits you. Each takes about two minutes.')+`<section class="band"><div class="wrap"><div class="grid" style="margin-top:16px">
 ${[['donor','Give','Pay school fees, help build a WASH station, or support a new SR&C business. Give once or monthly.'],['funder','Fund a program','Foundations and grant makers: review our governance and results, then send a proposal.'],['university','University teams','Take on a real problem from our project board, with funding at each milestone.'],['business','Businesses','Mentor our pilot business staff, donate equipment, or buy from SR&C businesses.']].map(([t,h,p])=>`<div class="card"><h3>${h}</h3><p>${p}</p>${t==='university'?'<a class="btn ghost" href="#projects" style="margin-right:8px">See projects</a>':''}<button data-act="prefill" data-type="${t}">Start here</button></div>`).join('')}</div></div></section>`;
-V.projects=()=>`<section class="band"><div class="wrap"><h1>University project board</h1><p>Open problems for student teams. Approved teams get funding at each milestone after a short progress report.</p>
+V.projects=()=>pageHead('For universities','University project board','Open problems for student teams. Approved teams get funding at each milestone after a short progress report.')+`<section class="band"><div class="wrap">
 <div class="grid">${S.problems.map(u=>`<div class="card"><h3>${esc(u.title)}</h3><span class="tag">${P[u.pillar]}</span><span class="tag">$${fmt(u.budget)}</span><p class="muted">${u.milestones.join(' → ')}</p>
 <form data-form="apply" data-id="${u.id}"><label for="t${u.id}">Team and university</label><input id="t${u.id}" name="team" required><label for="c${u.id}">Contact email</label><input id="c${u.id}" name="contact" type="email" required><label for="p${u.id}">Your idea in two sentences</label><textarea id="p${u.id}" name="pitch" rows="2" required></textarea><button style="margin-top:10px">Apply</button></form></div>`).join('')}</div></div></section>`;
-V.contact=()=>{const t=U.prefill;return `<section class="band"><div class="wrap split"><div><h1>Talk to a real person</h1>
-<div class="card"><h3>Partnerships contact</h3><p>Name and photo to be supplied by SR&amp;C<br>partners@srca.example<br><span class="muted">Replies within 2 business days</span></p></div>
-<p class="muted" style="margin-top:14px">After you send this, we email you a private link to your conversation. No password needed.</p></div>
-<form class="form" data-form="inquiry" novalidate>
-<label for="f-type">I am a…</label><select id="f-type" name="type">${[['donor','Donor'],['funder','Foundation / funder'],['university','University'],['business','Business'],['volunteer/mentor','Volunteer or mentor'],['other','Other']].map(([v,l])=>`<option value="${v}" ${v===t?'selected':''}>${l}</option>`).join('')}</select>
-<label for="f-name">Your name</label><input id="f-name" name="name" required autocomplete="name">
-<label for="f-email">Email</label><input id="f-email" name="email" type="email" required autocomplete="email">
-<label for="f-msg">How would you like to help?</label><textarea id="f-msg" name="message" rows="4" required></textarea>
-<fieldset style="border:0;padding:0;margin-top:12px"><legend><b>Which areas interest you?</b></legend>${Object.entries(P).map(([k,v])=>`<label class="chk"><input type="checkbox" name="pillars" value="${k}" checked>${v}</label>`).join('')}</fieldset>
-<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;padding:8px 0">More details (optional)</summary>
-<label for="f-phone">Phone</label><input id="f-phone" name="phone" autocomplete="tel">
-<label for="f-org">Organization and role</label><input id="f-org" name="org">
-<label for="f-country">Country / state</label><select id="f-country" name="country"><option>USA – Utah</option><option>USA – other state</option><option>Solomon Islands</option><option>Australia</option><option>New Zealand</option><option>Other</option></select>
-<fieldset style="border:0;padding:0"><legend><b>Type of support</b></legend>${['funding','student projects','mentoring','expertise','in-kind'].map(v=>`<label class="chk"><input type="checkbox" name="support" value="${v}" ${v==='funding'?'checked':''}>${v}</label>`).join('')}</fieldset>
-<div id="giving"><label for="f-giving">Giving range</label><select id="f-giving" name="giving"><option value="">Prefer not to say</option><option>Under $1k</option><option>$1k–5k</option><option>$5k–25k</option><option>$25k+</option></select></div>
-<div id="univ"><label for="f-univ">University and program</label><input id="f-univ" name="university"></div></details>
-<input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-<label class="chk" style="margin-top:14px"><input type="checkbox" name="consent">SR&amp;C may contact me about this (see <a href="#privacy">privacy</a>)</label>
-<p id="ferr" role="alert" style="color:var(--red);font-weight:600"></p><button style="width:100%;min-height:56px">Send</button></form></div></section>`};
 V.conversation=()=>{const q=S.inquiries.find(x=>x.id===U.me);if(!q)return `<section class="band"><div class="wrap form"><h1>Your conversation</h1><p>Open the private link we emailed you to see your conversation with SR&amp;C.</p><a class="btn" href="#contact">Send a message</a></div></section>`;
  return `<section class="band"><div class="wrap form"><h1>Your conversation with SR&amp;C</h1><p class="muted">Private link for ${esc(q.email)} · ${q.owner?esc(q.owner)+' is looking after you':'A team member will reply within 2 business days'}</p>
  <div class="thread">${q.thread.map(m=>`<div class="msg ${m.from==='staff'?'staff':''}" style="${m.from==='staff'?'align-self:flex-start;background:var(--soft);color:var(--ink)':'align-self:flex-end;background:var(--blue);color:#fff'}">${esc(m.text)}<small>${m.from==='staff'?esc(m.by):'You'} · ${m.date}</small></div>`).join('')}</div>
  <form data-form="donorReply"><label for="dr">Reply</label><textarea id="dr" name="text" rows="3" required></textarea><button style="margin-top:10px">Send reply</button></form>
  <p class="note">Prototype: in the real build this page opens from a one-time email link (“magic link”), so donors never make a password.</p></div></section>`};
-V.privacy=()=>`<section class="band"><div class="wrap"><h1>Privacy</h1><p>We collect only what we need to answer you: your name, email and message, plus anything optional you choose to add. We never sell data. We never send the names or photos of the families we serve to AI services, and photos only appear with recorded consent (a guardian’s consent for children). Email privacy@srca.example to see or delete your data.</p><p class="muted">Draft — to be reviewed before launch.</p></div></section>`;
+V.privacy=()=>pageHead('','Privacy','We collect only what we need to answer you: your name, email and message, plus anything optional you choose to add. We never sell data. We never send the names or photos of the families we serve to AI services, and photos only appear with recorded consent (a guardian’s consent for children). Email privacy@srca.example to see or delete your data.')+`<section class="band"><div class="wrap"><p class="muted">Draft — to be reviewed before launch.</p></div></section>`;
 V.thanks=()=>`<section class="band"><div class="wrap form"><h1>Thank you!</h1><p>${esc(U.lastOwner||'A team member')} will reply within 2 business days. We’ve emailed you a private link to this conversation.</p><a class="btn" href="#conversation">Open my conversation</a><h3 style="margin-top:24px">Email preview (sent from SR&amp;C’s domain)</h3><pre>${esc(U.lastReply||'')}</pre></div></section>`;
+
+/* ============ IMPACT MAP ============
+   Real coastlines (Natural Earth via world-atlas, public domain) projected to a 1000x740 canvas.
+   Pins come only from approved field reports (plus planned businesses). Nearby pins merge into a
+   numbered cluster until you zoom in. Drag to pan, scroll or pinch to zoom, tap to fly in. */
+const PCOL={education:'#3b82c4',needs:'#13a3a8',jobs:'#e8a317'};
+const MP={lon0:155.2,lat0:-6.35,K:130};
+const xy=(lng,lat)=>[(lng-MP.lon0)*MP.K,(MP.lat0-lat)*MP.K];
+const PROV=[['Choiseul',157.05,-6.75],['Western',157.35,-8.85],['Isabel',159.35,-7.8],['Central',160.25,-8.8],['Guadalcanal',159.95,-9.98],['Malaita',161.55,-8.7],['Makira-Ulawa',162.05,-10.9],['Rennell & Bellona',160.15,-11.95]];
+const FULL={x:0,y:0,w:1000,h:740};
+const MAP={vb:{...FULL},filter:'',sel:null,tour:null,anim:null,ptrs:new Map(),moved:0,first:true};
+const mapPlaces=()=>PLACES.filter(p=>(approved().some(e=>e.ref===p.id)||p.kind==='business')&&(!MAP.filter||p.pillar===MAP.filter));
+const placeSummary=p=>p.metrics.filter(m=>total1(p.id,m)&&!['hours','revenue'].includes(m)).map(m=>fmt(total1(p.id,m))+' '+METRIC[m]).join(' · ')||(p.status||'Planning');
+const total1=(ref,k)=>approved().filter(e=>e.ref===ref).reduce((s,e)=>s+(+e.m[k]||0),0);
+V.map=()=>`<section class="mapwrap">
+ <aside class="mappanel" id="mappanel" aria-live="polite">${mapPanel()}</aside>
+ <div class="mapstage" id="mapstage">
+  <svg id="mapsvg" viewBox="0 0 1000 740" role="img" aria-label="Interactive map of the Solomon Islands showing SR&C programs and businesses">
+   <defs><linearGradient id="land" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cbf88"/><stop offset="1" stop-color="#3b8c5a"/></linearGradient>
+   <filter id="lsh" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#021526" flood-opacity=".45"/></filter>
+   <pattern id="wv" width="60" height="22" patternUnits="userSpaceOnUse"><path d="M0 11q15-8 30 0t30 0" stroke="#ffffff12" stroke-width="1.2" fill="none"/></pattern></defs>
+   <rect x="-1500" y="-1500" width="4000" height="4000" fill="url(#wv)"/>
+   <path class="land" d="${GEO.main}" filter="url(#lsh)"/>
+   <g id="provs">${PROV.map(([n,lg,lt])=>{const[x,y]=xy(lg,lt);return `<text class="prov" x="${x}" y="${y}" text-anchor="middle">${n}</text>`}).join('')}</g>
+   <g id="honiara"></g><g id="pins"></g>
+  </svg>
+  <div class="maphint" id="maphint">Drag to explore · scroll or pinch to zoom</div>
+  <div class="inset" aria-hidden="true"><svg viewBox="0 0 290 230"><path d="${GEO.ins}" fill="#5fae7b" stroke="#a9e0bd" stroke-width=".7"/></svg>Temotu Province</div>
+  <div class="legend">${Object.entries(P).map(([k,v])=>`<span><i style="background:${PCOL[k]}"></i>${v}</span>`).join('')}<span>◆ SR&amp;C business</span></div>
+  <div class="mapctl"><button data-mz="1" aria-label="Zoom in">+</button><button data-mz="-1" aria-label="Zoom out">−</button><button data-mz="0" aria-label="Show all islands" style="font-size:17px">⤢</button></div>
+  <div class="maptip" id="maptip" hidden></div>
+ </div></section>`;
+function mapPanel(){
+ const list=mapPlaces();
+ if(MAP.sel){const p=place(MAP.sel),i=list.findIndex(x=>x.id===p.id),es=approved().filter(e=>e.ref===p.id&&!e.story).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3);
+  const ms=p.metrics.filter(m=>total1(p.id,m)&&!['hours','revenue'].includes(m));
+  return `<div class="ptop"><button class="chip" data-mback>← All places</button><span class="muted">${i+1} of ${list.length}</span></div>
+  ${ph(p.id,p.name,'16/9')}<h2 style="margin-top:16px;font-size:26px">${esc(p.name)}</h2>
+  <p><span class="tag" style="background:${PCOL[p.pillar]};color:#fff">${P[p.pillar]}</span>${p.status?`<span class="tag warn">${esc(p.status)}</span>`:''}</p><p>${esc(p.blurb)}</p>
+  ${ms.length?`<div class="mini">${ms.map(m=>`<div><b>${fmt(total1(p.id,m))}</b><span>${METRIC[m]}</span></div>`).join('')}</div>`:''}
+  <h3 style="font-size:17px">Latest field reports</h3>${es.length?es.map(e=>`<div class="srcrow" style="background:var(--sand)"><span class="muted">${e.date}</span><span>${mline(e.m)||esc(e.type)}<br><span class="muted">${esc(e.note||'')}</span></span></div>`).join(''):'<p class="muted">None yet — this one is still being planned.</p>'}
+  <div class="row" style="margin-top:16px"><button class="ghost" data-mstep="-1">‹ Previous</button><button data-mstep="1">Next ›</button></div>`}
+ const reached=total('children')+total('washPeople')+total('food');
+ return `<p class="eyebrow">Impact map</p><h1>See where we work</h1><p class="muted">Every pin comes from a field report our staff recorded and a manager approved.</p>
+ <div class="chips" role="group" aria-label="Filter by focus area"><button class="chip ${MAP.filter?'':'on'}" data-mf="">All</button>${Object.entries(P).map(([k,v])=>`<button class="chip ${MAP.filter===k?'on':''}" data-mf="${k}"><i style="background:${PCOL[k]}"></i> ${v}</button>`).join('')}</div>
+ <div class="mini"><div><b>${list.length}</b><span>places on the map</span></div><div><b>${fmt(reached)}+</b><span>people reached</span></div></div>
+ <button style="width:100%;margin-bottom:12px" data-tour>${MAP.tour?'⏸ Stop the tour':'▶ Take the tour'}</button>
+ <div class="plist">${list.map(p=>`<button data-mlist="${p.id}"><span class="dot" style="background:${PCOL[p.pillar]}"></span><span>${esc(p.name)}<small>${esc(placeSummary(p))}</small></span></button>`).join('')}</div>`;
+}
+function drawMap(){
+ const svg=$('#mapsvg');if(!svg)return;const v=MAP.vb;svg.setAttribute('viewBox',`${v.x} ${v.y} ${v.w} ${v.h}`);
+ const k=v.w/(svg.clientWidth||900);
+ $('#provs').setAttribute('font-size',Math.min(15,12+(1000/v.w)*0.6)*k);$('#provs').style.opacity=v.w<220?.35:1;
+ const [hx,hy]=xy(159.95,-9.43);$('#honiara').innerHTML=`<g transform="translate(${hx} ${hy}) scale(${k})"><path d="M0-7 2-2 7-2 3 1 4.6 6.5 0 3.4-4.6 6.5-3 1-7-2-2-2z" fill="#fff" stroke="#0c2b47" stroke-width="1.2"/><text x="-10" y="-4" text-anchor="end" font-size="13" font-weight="700" fill="#fff" paint-order="stroke" stroke="#0c2b47" stroke-width="3">Honiara</text></g>`;
+ const cl=[];mapPlaces().forEach(p=>{const[x,y]=xy(p.lng,p.lat);const c=cl.find(c=>Math.hypot((c.x-x)/k,(c.y-y)/k)<30);if(c){c.items.push(p);c.x=(c.x*(c.items.length-1)+x)/c.items.length;c.y=(c.y*(c.items.length-1)+y)/c.items.length}else cl.push({x,y,items:[p]})});
+ $('#pins').innerHTML=cl.map((c,ci)=>{
+  if(c.items.length>1){const cols=[...new Set(c.items.map(p=>PCOL[p.pillar]))];
+   return `<g class="clu" data-clu="${c.x.toFixed(1)},${c.y.toFixed(1)}" transform="translate(${c.x} ${c.y}) scale(${k})" tabindex="0" role="button" aria-label="${c.items.length} places here. Zoom in"><g class="drop">
+   <circle r="24" fill="#ffffff30"/>${cols.map((col,i)=>`<circle r="${20-i*0.01}" fill="none" stroke="${col}" stroke-width="5" stroke-dasharray="${(125.6/cols.length).toFixed(1)} 200" stroke-dashoffset="${(-125.6/cols.length*i).toFixed(1)}" transform="rotate(-90)"/>`).join('')}
+   <circle r="16" fill="#fff"/><text text-anchor="middle" dy="5" font-size="15" font-weight="800" fill="#14304f">${c.items.length}</text></g></g>`}
+  const p=c.items[0],col=PCOL[p.pillar],sel=MAP.sel===p.id;
+  return `<g class="mpin ${sel?'sel':''}" data-pin="${p.id}" transform="translate(${c.x} ${c.y}) scale(${k})" tabindex="0" role="button" aria-label="${esc(p.name)}"><g class="drop" style="--d:${MAP.first?ci*0.07:0}s">
+   <circle class="pulse" r="10" fill="${col}"/><circle class="ring" r="${sel?17:14}" fill="none" stroke="${col}" stroke-opacity=".5" stroke-width="3"/>
+   <circle class="core" r="${sel?12:10}" fill="${col}" stroke="#fff" stroke-width="2.5"/>${p.kind==='business'?'<rect x="-3.5" y="-3.5" width="7" height="7" fill="#fff" transform="rotate(45)"/>':'<circle r="3.5" fill="#fff"/>'}</g></g>`}).join('');
+ MAP.first=false;
+}
+const ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
+function flyTo(t,ms=850){cancelAnimationFrame(MAP.anim);const a={...MAP.vb};t={...t,h:t.w*0.74};const t0=performance.now();
+ const reduce=matchMedia?.('(prefers-reduced-motion: reduce)').matches;if(reduce)ms=1;
+ const step=now=>{const e=ease(Math.min(1,(now-t0)/ms));['x','y','w','h'].forEach(k=>MAP.vb[k]=a[k]+(t[k]-a[k])*e);drawMap();if(e<1)MAP.anim=requestAnimationFrame(step)};MAP.anim=requestAnimationFrame(step)}
+const centerOn=(x,y,w)=>flyTo(clampVB({x:x-w/2,y:y-w*0.37,w}));
+function clampVB(v){v.w=Math.max(55,Math.min(1000,v.w));v.h=v.w*0.74;v.x=Math.max(-150,Math.min(1150-v.w,v.x));v.y=Math.max(-110,Math.min(850-v.h,v.y));return v}
+function zoomAt(px,py,f){const svg=$('#mapsvg'),r=svg.getBoundingClientRect(),v=MAP.vb;const fx=(px-r.left)/r.width,fy=(py-r.top)/r.height;
+ const ux=v.x+fx*v.w,uy=v.y+fy*v.h;const w=Math.max(55,Math.min(1000,v.w/f));MAP.vb=clampVB({x:ux-fx*w,y:uy-fy*w*0.74,w});drawMap()}
+function selectPlace(id,fly=true){MAP.sel=id;$('#mappanel').innerHTML=mapPanel();$('#mappanel').scrollTop=0;const p=place(id);if(fly){const[x,y]=xy(p.lng,p.lat);centerOn(x,y,p.id==='her'?260:150)}else drawMap()}
+function stopTour(){if(MAP.tour){clearInterval(MAP.tour);MAP.tour=null;const b=document.querySelector('[data-tour]');if(b)b.textContent='▶ Take the tour'}}
+function stepPlace(d){const l=mapPlaces();if(!l.length)return;const i=l.findIndex(p=>p.id===MAP.sel);selectPlace(l[(i+d+l.length)%l.length].id)}
+function initMap(){
+ const st=$('#mapstage'),svg=$('#mapsvg');if(!st)return;MAP.first=true;MAP.vb={...FULL};drawMap();
+ if(U.focus){const id=U.focus;U.focus=null;setTimeout(()=>selectPlace(id),350)}
+ setTimeout(()=>{const h=$('#maphint');if(h)h.style.opacity=0},4000);
+ const tip=$('#maptip');
+ st.addEventListener('pointerdown',e=>{st.setPointerCapture?.(e.pointerId);MAP.ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});MAP.moved=0;stopTour();cancelAnimationFrame(MAP.anim)});
+ st.addEventListener('pointermove',e=>{
+  const pin=e.target.closest?.('[data-pin],[data-clu]');
+  if(pin&&!MAP.ptrs.size){const r=st.getBoundingClientRect(),b=pin.getBoundingClientRect();tip.hidden=false;tip.textContent=pin.dataset.pin?place(pin.dataset.pin).name:pin.getAttribute('aria-label');tip.style.left=(b.left+b.width/2-r.left)+'px';tip.style.top=(b.top-r.top)+'px'}else tip.hidden=true;
+  if(!MAP.ptrs.has(e.pointerId))return;const prev=MAP.ptrs.get(e.pointerId);const now={x:e.clientX,y:e.clientY};
+  if(MAP.ptrs.size===1){const k=MAP.vb.w/svg.getBoundingClientRect().width;MAP.moved+=Math.abs(now.x-prev.x)+Math.abs(now.y-prev.y);if(MAP.moved>5)st.classList.add('drag');MAP.vb=clampVB({x:MAP.vb.x-(now.x-prev.x)*k,y:MAP.vb.y-(now.y-prev.y)*k,w:MAP.vb.w});drawMap()}
+  else if(MAP.ptrs.size===2){const [o]=[...MAP.ptrs.entries()].filter(([id])=>id!==e.pointerId);const d0=Math.hypot(prev.x-o[1].x,prev.y-o[1].y),d1=Math.hypot(now.x-o[1].x,now.y-o[1].y);MAP.moved=99;if(d0>0)zoomAt((now.x+o[1].x)/2,(now.y+o[1].y)/2,d1/d0)}
+  MAP.ptrs.set(e.pointerId,now)});
+ const up=e=>{MAP.ptrs.delete(e.pointerId);st.classList.remove('drag')};st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);st.addEventListener('pointerleave',()=>{tip.hidden=true});
+ st.addEventListener('wheel',e=>{e.preventDefault();stopTour();cancelAnimationFrame(MAP.anim);zoomAt(e.clientX,e.clientY,e.deltaY<0?1.2:1/1.2)},{passive:false});
+ addEventListener('resize',drawMap);
+}
+document.addEventListener('click',e=>{if(!$('#mapstage'))return;const t=e.target.closest('[data-pin],[data-clu],[data-mz],[data-mf],[data-mlist],[data-mback],[data-mstep],[data-tour]');if(!t)return;
+ if((t.dataset.pin||t.dataset.clu)&&MAP.moved>5)return;
+ if(!t.hasAttribute('data-tour'))stopTour();
+ if(t.dataset.pin)selectPlace(t.dataset.pin);
+ else if(t.dataset.clu){const[x,y]=t.dataset.clu.split(',').map(Number);centerOn(x,y,MAP.vb.w/3.2)}
+ else if(t.dataset.mz!=null){const z=+t.dataset.mz;if(!z){MAP.sel=null;$('#mappanel').innerHTML=mapPanel();flyTo(FULL)}else{const v=MAP.vb;centerOn(v.x+v.w/2,v.y+v.h/2,v.w/(z>0?1.6:1/1.6))}}
+ else if(t.dataset.mf!=null){MAP.filter=t.dataset.mf;MAP.sel=null;$('#mappanel').innerHTML=mapPanel();drawMap()}
+ else if(t.dataset.mlist)selectPlace(t.dataset.mlist);
+ else if(t.hasAttribute('data-mback')){MAP.sel=null;$('#mappanel').innerHTML=mapPanel();flyTo(FULL)}
+ else if(t.dataset.mstep)stepPlace(+t.dataset.mstep);
+ else if(t.hasAttribute('data-tour')){if(MAP.tour){stopTour();return}stepPlace(1);MAP.tour=setInterval(()=>stepPlace(1),4200);t.textContent='⏸ Stop the tour'}
+});
+document.addEventListener('pointerover',e=>{const b=e.target.closest?.('[data-mlist]');if(!b)return;document.querySelectorAll('.mpin.hl').forEach(x=>x.classList.remove('hl'));document.querySelector(`.mpin[data-pin="${b.dataset.mlist}"]`)?.classList.add('hl')});
+document.addEventListener('keydown',e=>{const t=e.target;if((e.key==='Enter'||e.key===' ')&&t.closest?.('[data-pin],[data-clu]')){e.preventDefault();t.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
+ if($('#mapstage')&&!/INPUT|TEXTAREA|SELECT/.test(t.tagName)){if(e.key==='+'||e.key==='='){const v=MAP.vb;centerOn(v.x+v.w/2,v.y+v.h/2,v.w/1.6)}if(e.key==='-'){const v=MAP.vb;centerOn(v.x+v.w/2,v.y+v.h/2,v.w*1.6)}if(e.key==='Escape'&&MAP.sel){MAP.sel=null;$('#mappanel').innerHTML=mapPanel();flyTo(FULL)}}});
+
+/* ============ CONTACT ============ */
+V.contact=()=>{const t=U.prefill||'donor';return `<section class="band contact" style="padding-top:clamp(28px,4vw,48px)"><form class="wrap cgrid" data-form="inquiry" novalidate>
+ <div><p class="eyebrow">Contact</p><h1>Let’s talk</h1><p class="lead">Tell us a little about yourself. A real person replies within 2 business days.</p>
+  <fieldset class="tiles"><legend>I’m reaching out as a…</legend>${[['donor','Donor','Give once or monthly'],['funder','Foundation','Grants and programs'],['university','University','Student projects'],['business','Business','Mentoring, equipment'],['volunteer/mentor','Volunteer','Time and skills'],['other','Something else','Anything else']].map(([v,l,s])=>`<label class="tile"><input type="radio" name="type" value="${v}" ${v===t?'checked':''}><span><b>${l}</b><small>${s}</small></span></label>`).join('')}</fieldset>
+  <div class="person"><div class="avatar" aria-hidden="true">SR&amp;C</div><div><b>Partnerships team</b> <span class="muted">(name and photo from SR&amp;C)</span><br><a href="mailto:partners@srca.example">partners@srca.example</a></div></div>
+ </div>
+ <div class="formcard">
+  <div class="two"><div><label for="f-name">Your name</label><input id="f-name" name="name" required autocomplete="name"></div><div><label for="f-email">Email</label><input id="f-email" name="email" type="email" required autocomplete="email"></div></div>
+  <label for="f-msg">How would you like to help?</label><textarea id="f-msg" name="message" rows="4" required placeholder="A sentence or two is perfect."></textarea>
+  <fieldset><legend>Areas you care about</legend><div class="cchips">${Object.entries(P).map(([k,v])=>`<label><input type="checkbox" name="pillars" value="${k}" checked><span>${v}</span></label>`).join('')}</div></fieldset>
+  <details class="more"><summary>Add more details (optional)</summary>
+   <div class="two"><div><label for="f-phone">Phone</label><input id="f-phone" name="phone" autocomplete="tel"></div><div><label for="f-org">Organization and role</label><input id="f-org" name="org"></div></div>
+   <div class="two"><div><label for="f-country">Country / state</label><select id="f-country" name="country"><option>USA – Utah</option><option>USA – other state</option><option>Solomon Islands</option><option>Australia</option><option>New Zealand</option><option>Other</option></select></div>
+   <div id="giving"><label for="f-giving">Giving range</label><select id="f-giving" name="giving"><option value="">Prefer not to say</option><option>Under $1k</option><option>$1k–5k</option><option>$5k–25k</option><option>$25k+</option></select></div>
+   <div id="univ"><label for="f-univ">University and program</label><input id="f-univ" name="university"></div></div>
+   <fieldset><legend>Type of support</legend><div class="cchips">${['funding','student projects','mentoring','expertise','in-kind'].map(v=>`<label><input type="checkbox" name="support" value="${v}" ${v==='funding'?'checked':''}><span>${v}</span></label>`).join('')}</div></fieldset>
+  </details>
+  <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <label class="chk" style="margin-top:12px;font-weight:400"><input type="checkbox" name="consent">SR&amp;C may contact me about this (<a href="#privacy">privacy</a>)</label>
+  <p id="ferr" role="alert" style="color:var(--red);font-weight:600;margin:4px 0"></p>
+  <button style="width:100%;min-height:54px">Send message</button>
+  <p class="muted" style="margin:10px 0 0;text-align:center">We’ll email you a private link to this conversation — no account needed.</p>
+ </div></form></section>`};
+
+/* ============ ACCOUNTABILITY ============ */
+const ACC_K=['children','wash','washPeople','homes','food','employees','loans'];
+const ICK='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>';
+V.accountability=()=>{const tab=U.acc||'results';
+ return `<section class="band alt" style="padding:clamp(22px,3vw,36px) max(5vw,18px)"><div class="wrap"><p class="eyebrow">Accountability</p><h1 style="font-size:clamp(28px,3.6vw,40px)">Where every number comes from</h1>
+ <div class="promises"><div>${ICK}<span><b>Every result is traced.</b><br>Each number adds up field reports that a manager approved.</span></div><div>${ICK}<span><b>Consent comes first.</b><br>Photos and stories only appear with permission; a guardian’s for children.</span></div><div>${ICK}<span><b>Staff actions are logged.</b><br>Approvals, edits and exports are recorded and reviewed.</span></div></div></div></section>
+ <section class="band" style="padding-top:20px"><div class="wrap"><div class="tabs" role="tablist">${[['results','Results'],['money','Funding'],['docs','Documents'],['gov','Governance']].map(([k,v])=>`<button role="tab" aria-selected="${tab===k}" class="${tab===k?'on':''}" data-act="acctab" data-t="${k}">${v}</button>`).join('')}</div>
+ <div class="acc-pane" role="tabpanel">${ACC[tab]()}</div></div></section>`};
+const ACC={
+ results:()=>{const sel=U.accm||'children',es=approved().filter(e=>e.m[sel]).sort((a,b)=>b.date.localeCompare(a.date));
+  return `<div class="acc-grid"><div><div class="mtiles">${ACC_K.map(k=>{const n=approved().filter(e=>e.m[k]).length;return `<button class="${k===sel?'on':''}" data-act="accm" data-k="${k}"><b>${fmt(total(k))}${k==='loans'?'+':''}</b>${METRIC[k]}<br><small>${n} report${n===1?'':'s'} ›</small></button>`}).join('')}</div>
+  <p class="src">Totals as of ${asOf()}. “Baseline” reports carry SR&amp;C’s program records from before this website; new results come from the field app.</p></div>
+  <div class="srcs"><h3 style="font-size:19px;margin:0">${fmt(total(sel))} ${METRIC[sel]}</h3><p class="muted" style="margin:4px 0 0">is the sum of these approved reports:</p>
+  ${es.map(e=>`<div class="srcrow"><b class="v">${fmt(e.m[sel])}</b><span><b>${esc(place(e.ref).name)}</b> · ${e.date}</span><span class="muted">${esc(e.by)} · ${e.type==='baseline'?'baseline record':'field report'} ${e.id}</span></div>`).join('')}</div></div>`},
+ money:()=>`<div class="grid"><div class="card"><h3>Who funds us</h3><p>SR&amp;C is funded mainly by <b>Orchard Charities</b> to date.</p><p>We’re widening our donor base and starting SR&amp;C-owned businesses so more of our work pays for itself.</p></div>
+  <div class="card"><h3>Where the money goes</h3><p>A full spending breakdown — programs, business start-up, administration — will be published here with SR&amp;C’s annual report.</p><div style="height:14px;border-radius:7px;background:repeating-linear-gradient(90deg,var(--line) 0 12px,transparent 12px 18px);margin:14px 0"></div><p class="muted">Coming with the annual report</p></div>
+  <div class="card"><h3>Want the details now?</h3><p>Foundations and major donors can ask for our latest figures directly.</p><button data-act="prefill" data-type="funder">Request financials</button></div></div>`,
+ docs:()=>`<div>${[['Annual report','Programs, results and finances for the year'],['Financial statements','Income and spending'],['Constitution & bylaws','How SR&C is governed'],['Conflict-of-interest policy','How board members avoid conflicts'],['Child safeguarding & consent policy','How we protect the people we serve']].map(([t,d])=>`<div class="doc"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><div style="flex:1;min-width:200px"><b>${t}</b><br><span class="muted">${d}</span></div><span class="tag warn">Coming soon</span><button class="sm ghost" data-act="prefill" data-type="funder">Request a copy</button></div>`).join('')}</div>`,
+ gov:()=>`<div class="grid"><div class="card"><h3>Board &amp; leadership</h3><p class="muted">Names, roles and photos to be added by SR&amp;C.</p></div><div class="card"><h3>Legal status</h3><p class="muted">Registration number and country to be supplied by SR&amp;C.</p></div>
+  <div class="card"><h3>How decisions are made</h3><p>Local Church leaders and Relief Society sisters identify families in need. Field staff record what happens, and a manager approves each report before it reaches this site.</p></div>
+  <div class="card"><h3>Data &amp; safeguarding</h3><p>Staff sign in with two-step verification. Every approval and export is logged. Names and photos of the people we serve are never sent to AI tools.</p></div></div>`
+};
+
+/* ============ MOTION: page enter, scroll reveal, count-up ============ */
+const motionOK=()=>!!window.matchMedia&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver' in window;
+function countUp(el){const end=+el.dataset.count,t0=performance.now(),suf=el.dataset.suf||'';const f=now=>{const p=Math.min(1,(now-t0)/1300),v=Math.round(end*(1-(1-p)**3));el.textContent=v.toLocaleString()+suf;if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+function animate(entered){const m=$('#main');if(!motionOK()||!entered)return;
+ if(entered){m.classList.remove('enter');void m.offsetWidth;m.classList.add('enter')}
+ const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;e.target.classList.add('in');e.target.querySelectorAll?.('[data-count]').forEach(countUp);if(e.target.dataset.count)countUp(e.target);io.unobserve(e.target)}),{threshold:.15});
+ m.querySelectorAll('main>section:not(:first-child) .wrap>*,.grid>*,.statrow,.cta').forEach(el=>{if(el.closest('.mapwrap,.side,.phone'))return;const sib=el.parentElement.classList.contains('grid')?[...el.parentElement.children].indexOf(el):0;el.classList.add('rv');el.style.setProperty('--d',(sib*0.09)+'s');io.observe(el)});
+ if(entered)m.querySelectorAll('main>section:first-child [data-count]').forEach(countUp);
+}
 
 /* ============ STAFF ADMIN ============ */
 const TABS=[['today','Today'],['inbox','Inquiries'],['review','Field reports'],['content','Site content'],['consent','Consent'],['university','University'],['ai','AI tools'],['audit','Audit log']];
@@ -467,11 +756,14 @@ function render(){
   document.querySelectorAll('.proto a').forEach(a=>a.classList.toggle('on',a.dataset.m===mode));
   $('#pnav').innerHTML=mode==='public'?NAV.map(([k,v])=>`<a href="#${k}" class="${pillarOf(r)===k?'on':''} ${k==='involved'?'cta':''}">${v}</a>`).join(''):'';
   $('#topbar').hidden=mode==='field';$('#foot').hidden=mode!=='public';
+  const entered=U.route!==r;U.route=r;if(r!=='map')stopTour();
   $('#main').innerHTML=V[r]();
   if(r==='contact')formToggle();
+  if(r==='map')initMap();
+  if(mode==='public')animate(entered);
   save();
 }
-function formToggle(){const t=$('#f-type')?.value;if(!t)return;$('#giving').hidden=!['donor','funder'].includes(t);$('#univ').hidden=t!=='university'}
+function formToggle(){const t=document.querySelector('[name=type]:checked')?.value;if(!t)return;$('#giving').hidden=!['donor','funder'].includes(t);$('#univ').hidden=t!=='university'}
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 
 /* ============ EVENTS ============ */
@@ -482,7 +774,7 @@ document.addEventListener('input',ev=>{const t=ev.target,w=U.w;if(!w)return;
   if(t.dataset.wf){w[t.dataset.wf]=t.value;const nb=document.querySelector('.foot button:last-child');if(nb)nb.disabled=!(w.consentBy&&(!w.child||w.guardian))}
 });
 document.addEventListener('change',async ev=>{const t=ev.target,w=U.w;
-  if(t.id==='f-type')formToggle();
+  if(t.name==='type'&&t.type==='radio')formToggle();
   if(t.dataset.wc){w[t.dataset.wc]=t.checked;render()}
   if(t.id==='w-photo'&&w){let before=0,after=0;for(const f of t.files){before+=f.size;try{const d=await compress(f);w.photos.push(d);after+=d.length*0.75}catch{}}w.psize=`${(before/1024).toFixed(0)} KB → ${(after/1024).toFixed(0)} KB after shrinking`;render()}
   const a=t.dataset.act;if(!a)return;
@@ -495,7 +787,8 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-ac
   const q=()=>S.inquiries.find(x=>x.id===i),e=()=>S.entries.find(x=>x.id===i);
   const act={
    prefill(){U.prefill=b.dataset.type;location.hash='contact'},
-   pin(){U.focus=i;const box=$('#pinbox');if(box)box.innerHTML=pinDetail(i)},
+   acctab(){U.acc=b.dataset.t;render()},
+   accm(){U.accm=b.dataset.k;render()},
    focus(){ev.preventDefault();U.focus=i;location.hash='map'},
    tab(){U.tab=b.dataset.tab;U.open=null;render()},
    back(){U.open=null;render()},
@@ -561,7 +854,6 @@ document.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target,fd
   if(kind==='score'){const ap=S.apps.find(x=>x.id===f.dataset.id),u=S.problems.find(p=>p.id===ap.problem);ap.score=[...fd.values()].reduce((s,v)=>s+ +v,0);ap.status=ap.score>=14?'Approved':'Declined';
     if(ap.status==='Approved')ap.milestones=u.milestones.map(n=>({name:n,amt:Math.round(u.budget/u.milestones.length),paid:false}));log(`${ap.id} scored ${ap.score}/20 → ${ap.status}`);render()}
 });
-document.addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.classList?.contains('pin')){ev.preventDefault();ev.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
 /* installable app + offline: only on the real (https) site */
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch{}}
 render();
