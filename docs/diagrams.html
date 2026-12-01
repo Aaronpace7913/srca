@@ -185,6 +185,6 @@ function draw(){
  F('d-uni','p6','application',{lx:-30,ly:-12});F('p6','s4','scores, milestones',{lx:-40,ly:-12});F('d-staff','p6','scores',{lx:8,ly:30});
  F('d-staff','p7','edits',{lx:4});F('p7','s5','draft / publish',{lx:4});F('p3','s6','who did what',{lx:-30,ly:-12});
 }
-addEventListener('load',draw);
+addEventListener('load',draw);addEventListener('hashchange',()=>{document.querySelectorAll('.dia .lbl').forEach(l=>l.remove());draw()}); // redraw when switching diagrams
 </script>
 </body></html>
