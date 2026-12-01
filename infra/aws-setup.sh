@@ -10,6 +10,23 @@ say(){ printf '\n\033[1;36m== %s\033[0m\n' "$*"; }
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 say "Account $ACCOUNT, region $AWS_REGION"
 
+# ---------- 0. Questions up front, so you can walk away while it builds ----------
+NEED_ENV=1; aws elasticbeanstalk describe-environments --environment-names $ENV --query "Environments[?Status!='Terminated'] | [0].EnvironmentName" --output text 2>/dev/null | grep -q $ENV && NEED_ENV=0
+read -rp "Email for the \$1 real-charge budget alert: " BUDGET_EMAIL
+if [ $NEED_ENV = 1 ]; then
+  echo "First admin account for the website (you'll set up the authenticator app at first sign-in):"
+  read -rp "  Admin email: " ADMIN_EMAIL
+  read -rsp "  Admin password (12+ characters, not shown): " ADMIN_PW; echo
+  [ ${#ADMIN_PW} -ge 12 ] || { echo "Password must be at least 12 characters."; exit 1; }
+fi
+
+# ---------- Budget alert: email if real charges (after credits) pass $1 in a month ----------
+say "Budget alert (\$1/month, after credits) to $BUDGET_EMAIL"
+aws budgets describe-budget --account-id $ACCOUNT --budget-name srca-real-charges >/dev/null 2>&1 || \
+aws budgets create-budget --account-id $ACCOUNT \
+  --budget '{"BudgetName":"srca-real-charges","BudgetLimit":{"Amount":"1","Unit":"USD"},"TimeUnit":"MONTHLY","BudgetType":"COST"}' \
+  --notifications-with-subscribers "[{\"Notification\":{\"NotificationType\":\"ACTUAL\",\"ComparisonOperator\":\"GREATER_THAN\",\"Threshold\":100,\"ThresholdType\":\"PERCENTAGE\"},\"Subscribers\":[{\"SubscriptionType\":\"EMAIL\",\"Address\":\"$BUDGET_EMAIL\"}]},{\"Notification\":{\"NotificationType\":\"FORECASTED\",\"ComparisonOperator\":\"GREATER_THAN\",\"Threshold\":100,\"ThresholdType\":\"PERCENTAGE\"},\"Subscribers\":[{\"SubscriptionType\":\"EMAIL\",\"Address\":\"$BUDGET_EMAIL\"}]}]"
+
 # ---------- 1. Network (CloudFormation) ----------
 say "1/8 VPC, subnets and security groups (CloudFormation stack $STACK)"
 aws cloudformation deploy --stack-name $STACK --template-file infra/vpc.yaml --no-fail-on-empty-changeset
@@ -92,9 +109,6 @@ say "7/8 Elastic Beanstalk environment $ENV (about 10 minutes)"
 if aws elasticbeanstalk describe-environments --environment-names $ENV --query "Environments[?Status!='Terminated'] | [0].EnvironmentName" --output text | grep -q $ENV; then
   aws elasticbeanstalk update-environment --environment-name $ENV --version-label $VER >/dev/null
 else
-  echo "First admin account (you'll set up the authenticator app at first sign-in):"
-  read -rp "  Admin email: " ADMIN_EMAIL
-  read -rsp "  Admin password (12+ characters, not shown): " ADMIN_PW; echo
   STACKNAME=$(aws elasticbeanstalk list-available-solution-stacks --query "SolutionStacks[?contains(@, 'Amazon Linux 2023') && contains(@, 'Node.js 22')] | [0]" --output text)
   echo "Platform: $STACKNAME"
   cat > /tmp/eb-options.json <<EOF
@@ -144,3 +158,4 @@ for NAME in $DOMAIN www.$DOMAIN; do
 done
 say "Done. In a few minutes: https://$DOMAIN  (staff: https://$DOMAIN/#admin)"
 echo "After your first sign-in, remove INIT_ADMIN_EMAIL and INIT_ADMIN_PASSWORD in Beanstalk > Configuration > Environment properties."
+echo "When INTEX is graded, run: bash infra/aws-teardown.sh   (deletes everything so no credits are used)"
