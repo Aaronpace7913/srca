@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SR&amp;C diagrams: ERD, system architecture, data flow</title>
+<style>
+/* Three diagrams for the INTEX board. Each fits a 920 x 640 area so it can be screenshotted whole.
+   Open diagrams.html#erd, #arch or #dfd (no hash shows all three). */
+:root{--ink:#1F2A30;--navy:#1A5E7A;--red:#C8323E;--gold:#F2B21C;--leaf:#2F6B3A;--sand:#FFF6DE;--blush:#FDEDEA;--line:#9FB3BD;--mute:#5B6B73}
+*{box-sizing:border-box}body{margin:0;font:13px/1.3 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:#fff}
+.dia{position:relative;width:920px;height:640px;margin:0 auto 40px;background:#fff;overflow:hidden}
+:target ~ .dia{display:none}.dia:target{display:block}
+h1{position:absolute;left:14px;top:6px;margin:0;font:700 17px/1 Georgia,serif;color:var(--navy)}
+h1 small{font:12px system-ui;color:var(--mute);margin-left:8px}
+svg.wires{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:0}
+.t,.n,.proc,.store,.ent,.lbl{z-index:1}
+.grp{position:absolute;border:1.5px dashed #cfd9de;border-radius:12px}
+.grp>b{position:absolute;top:-9px;left:10px;background:#fff;padding:0 6px;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+/* ERD tables */
+.t{position:absolute;width:150px;background:#fff;border:1.5px solid var(--navy);border-radius:6px;font-size:10.6px;box-shadow:0 1px 2px rgb(0 0 0/.08)}
+.t>i{display:block;font-style:normal;font-weight:700;color:#fff;background:var(--navy);padding:2px 6px;border-radius:4px 4px 0 0;font-size:11.2px}
+.t>div{padding:0 6px;line-height:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t>div:last-child{padding-bottom:3px}
+.k{color:var(--red);font-weight:700}.f{color:var(--leaf);font-weight:700}
+.t.core{border-color:var(--red)}.t.core>i{background:var(--red)}
+/* boxes for architecture / DFD */
+.n{position:absolute;border-radius:10px;padding:6px 8px;font-size:11.4px;line-height:1.3;background:#fff;border:1.5px solid var(--navy)}
+.n b{display:block;font-size:12.4px;color:var(--navy);margin-bottom:2px}
+.n.user{background:var(--sand);border-color:var(--gold)}
+.n.aws{background:#FFF7EC;border-color:#E8912D}.n.aws b{color:#A35A00}
+.n.app{background:var(--blush);border-color:var(--red)}.n.app b{color:var(--red)}
+.n.db{background:#EAF3EC;border-color:var(--leaf)}.n.db b{color:var(--leaf)}
+.n.ext{background:#F2F4F5;border-color:#8A99A0;border-style:dashed}
+.zone{position:absolute;border-radius:14px;border:2px solid}
+.zone>b{position:absolute;top:-10px;left:12px;background:#fff;padding:0 6px;font-size:11.5px}
+.proc{position:absolute;border-radius:50%;background:var(--blush);border:2px solid var(--red);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:11px;padding:6px}
+.proc b{color:var(--red);font-size:11.8px}
+.store{position:absolute;border-top:2px solid var(--leaf);border-bottom:2px solid var(--leaf);background:#EAF3EC;padding:3px 8px;font-size:11px}
+.store b{color:var(--leaf);margin-right:4px}
+.ent{position:absolute;background:var(--sand);border:2px solid var(--gold);padding:6px 8px;font-size:11.4px;font-weight:700;text-align:center}
+.lbl{position:absolute;font-size:10px;color:var(--mute);background:rgb(255 255 255/.9);padding:0 2px;white-space:nowrap}
+.legend{position:absolute;right:12px;top:10px;font-size:10.5px;color:var(--mute);text-align:right}
+</style></head><body>
+
+<!-- ======================= ERD ======================= -->
+<section class="dia" id="erd"><h1>Entity Relationship Diagram <small>PostgreSQL, 3NF · 28 tables</small></h1>
+<div class="legend"><span class="k">PK</span> primary key · <span class="f">FK</span> foreign key · UQ unique · lines: one ─┤ to many ─&lt; · “→table” = FK to that table</div>
+<div class="grp" style="left:8px;top:40px;width:610px;height:372px"><b>Field reports (field app → review → public site)</b></div>
+<div class="grp" style="left:628px;top:40px;width:284px;height:372px"><b>Donor &amp; partner CRM</b></div>
+<div class="grp" style="left:8px;top:424px;width:904px;height:210px"><b>Site content · university projects · security</b></div>
+<svg class="wires" id="erd-w"></svg>
+</section>
+
+<!-- ======================= ARCHITECTURE ======================= -->
+<section class="dia" id="arch"><h1>System Architecture <small>AWS us-east-1 · srcasolomon.org</small></h1>
+<svg class="wires" id="arch-w"></svg>
+<div class="n user" id="a-donor" style="left:14px;top:46px;width:170px"><b>Donors &amp; partners</b>Any browser. Public site, contact form, private conversation link (no account)</div>
+<div class="n user" id="a-field" style="left:14px;top:150px;width:170px"><b>Field staff (Solomon Is.)</b>Low-cost Android. Installable offline web app (PWA): reports saved on the phone, sent when online</div>
+<div class="n user" id="a-staff" style="left:14px;top:270px;width:170px"><b>SR&amp;C staff &amp; reviewers</b>Staff admin: password + authenticator code (MFA), roles: viewer / editor / admin</div>
+<div class="n ext" id="a-gh" style="left:14px;top:400px;width:170px"><b>GitHub</b>Code, pull requests, Trello-tracked sprints. GitHub Pages = demo with sample data</div>
+<div class="n ext" id="a-cs" style="left:14px;top:505px;width:170px"><b>AWS CloudShell</b><code>infra/deploy.sh</code>: zip → upload → new Beanstalk version</div>
+
+<div class="zone" style="left:212px;top:36px;width:696px;height:592px;border-color:#E8912D"><b style="color:#A35A00">AWS cloud · us-east-1</b></div>
+<div class="n aws" id="a-r53" style="left:228px;top:56px;width:150px"><b>Route 53</b>DNS: srcasolomon.org + www</div>
+<div class="n aws" id="a-acm" style="left:228px;top:128px;width:150px"><b>Certificate Manager</b>Free TLS certificate (HTTPS)</div>
+<div class="n aws" id="a-bud" style="left:228px;top:508px;width:150px"><b>AWS Budgets</b>Email alert if real charges pass $1/month</div>
+<div class="n aws" id="a-cf" style="left:228px;top:430px;width:150px"><b>CloudFormation</b>VPC as code (<code>infra/vpc.yaml</code>)</div>
+<div class="n aws" id="a-s3" style="left:228px;top:572px;width:150px"><b>S3</b>App version bundles</div>
+
+<div class="zone" style="left:396px;top:56px;width:500px;height:450px;border-color:var(--navy)"><b style="color:var(--navy)">VPC 10.20.0.0/16 · 2 Availability Zones</b></div>
+<div class="zone" style="left:410px;top:80px;width:472px;height:228px;border-color:#7FCFCB;border-style:dashed"><b style="color:#2b8a85">Public subnets</b></div>
+<div class="n aws" id="a-alb" style="left:426px;top:100px;width:200px"><b>Application Load Balancer</b>HTTPS :443 · HTTP → HTTPS redirect · health check <code>/api/health</code></div>
+<div class="n app" id="a-eb" style="left:426px;top:186px;width:440px"><b>Elastic Beanstalk · EC2 t3.micro, auto scaling 1–2 · Node.js 22</b>
+ Express: serves the site + JSON API · helmet security headers (CSP) · gzip · rate limits ·
+ sessions stored in Postgres · bcrypt passwords · TOTP MFA · audit log · startup DB migrations ·
+ idempotent field sync (phone-made UUID) · photos resized on the phone (≤1024 px)</div>
+<div class="n" id="a-sg" style="left:652px;top:100px;width:214px;font-size:10.8px"><b>Security groups</b>Internet → ALB only · ALB → app only · app → DB only</div>
+<div class="zone" style="left:410px;top:326px;width:472px;height:168px;border-color:var(--leaf);border-style:dashed"><b style="color:var(--leaf)">Private subnets (no internet access)</b></div>
+<div class="n db" id="a-rds" style="left:426px;top:350px;width:240px"><b>RDS PostgreSQL · db.t4g.micro</b>Encrypted at rest · not public · daily automated backups kept 7 days · 28 tables (3NF)</div>
+<div class="n aws" id="a-sec" style="left:684px;top:350px;width:182px"><b>Secrets Manager</b>DB password and session secret, injected into the app at start</div>
+<div class="n ext" id="a-fx" style="left:426px;top:528px;width:200px"><b>open.er-api.com (external)</b>The app calls it for the USD → SBD rate shown to donors (cached 12 h)</div>
+<div class="n" id="a-perf" style="left:652px;top:520px;width:230px;font-size:10.8px;border-style:dashed"><b>Low-data design</b>First load &lt; 1 MB per page · main text ~4 s on slow 3G · fonts self-hosted · service worker caches the app</div>
+</section>
+
+<!-- ======================= DATA FLOW ======================= -->
+<section class="dia" id="dfd"><h1>Data Flow Diagram <small>Level 1</small></h1>
+<div class="legend"><span style="color:var(--gold);font-weight:700">▭</span> external entity · <span style="color:var(--red);font-weight:700">◯</span> process · <span style="color:var(--leaf);font-weight:700">═</span> data store</div>
+<svg class="wires" id="dfd-w"></svg>
+<div class="ent" id="d-field" style="left:14px;top:62px;width:120px">Field staff</div>
+<div class="ent" id="d-public" style="left:784px;top:62px;width:122px">Public site visitors</div>
+<div class="ent" id="d-staff" style="left:14px;top:330px;width:120px">Staff reviewer / admin</div>
+<div class="ent" id="d-donor" style="left:784px;top:400px;width:122px">Donor / partner</div>
+<div class="ent" id="d-uni" style="left:784px;top:560px;width:122px">University team</div>
+
+<div class="proc" id="p1" style="left:176px;top:44px;width:128px;height:80px"><b>1.0 Record report</b>offline, on the phone</div>
+<div class="proc" id="p2" style="left:396px;top:44px;width:128px;height:80px"><b>2.0 Sync &amp; validate</b>rules, no duplicates</div>
+<div class="proc" id="p4" style="left:600px;top:44px;width:136px;height:80px"><b>4.0 Publish impact</b>approved + consented only</div>
+<div class="proc" id="p3" style="left:396px;top:248px;width:128px;height:80px"><b>3.0 Review report</b>pending / approved / rejected</div>
+<div class="proc" id="p5" style="left:600px;top:380px;width:136px;height:80px"><b>5.0 Handle inquiry</b>form → CRM → reply</div>
+<div class="proc" id="p6" style="left:600px;top:540px;width:136px;height:80px"><b>6.0 Score &amp; fund</b>rubric → milestones</div>
+<div class="proc" id="p7" style="left:176px;top:470px;width:128px;height:80px"><b>7.0 Edit site content</b>draft → publish</div>
+
+<div class="store" id="s1" style="left:240px;top:176px;width:120px"><b>D1</b>Phone queue</div>
+<div class="store" id="s2" style="left:430px;top:176px;width:200px"><b>D2</b>Field reports, photos, consent</div>
+<div class="store" id="s6" style="left:230px;top:400px;width:110px"><b>D6</b>Audit log</div>
+<div class="store" id="s3" style="left:772px;top:470px;width:134px"><b>D3</b>Contacts &amp; inquiries</div>
+<div class="store" id="s4" style="left:420px;top:600px;width:130px"><b>D4</b>Applications</div>
+<div class="store" id="s5" style="left:20px;top:600px;width:160px"><b>D5</b>Site content &amp; versions</div>
+</section>
+
+<script>
+/* ---------- ERD data ---------- */
+const T=[ // id, x, y, columns ([text, kind]); kind: k=PK, f=FK, u=UQ, ''=plain. core = highlighted
+ ['staff_user',20,58,[['staff_id','k'],['email UQ',''],['full_name',''],['role (viewer/editor/admin)',''],['password_hash, mfa_secret','']]],
+ ['field_entry',222,58,[['entry_id','k'],['client_id UUID UQ',''],['place_id','f'],['place_label',''],['pillar_id','f'],['entry_type',''],['entry_date',''],['latitude, longitude',''],['activities[]',''],['note',''],['review_status',''],['recorded_by','f'],['reviewed_by','f']],1],
+ ['pillar',436,58,[['pillar_id','k'],['code UQ, name','']]],
+ ['place',436,120,[['place_id','k'],['code UQ, name',''],['pillar_id','f'],['latitude, longitude','']]],
+ ['metric',436,208,[['metric_id','k'],['code UQ, label',''],['is_public','']]],
+ ['entry_metric',436,288,[['entry_id','k'],['metric_id','k'],['value','']]],
+ ['photo',222,300,[['photo_id','k'],['entry_id','f'],['client_photo_id',''],['mime_type, data','']]],
+ ['consent',20,170,[['consent_id','k'],['entry_id UQ','f'],['given_by, given_on',''],['is_child, guardian_name',''],['withdrawn_at','']]],
+ ['consent_person',20,288,[['consent_person_id','k'],['consent_id','f'],['person_name',''],['agreed',''],['is_child, guardian_name','']]],
+ ['contact',640,58,[['contact_id','k'],['email UQ',''],['full_name, phone',''],['organization','']],0,120],
+ ['inquiry',780,58,[['inquiry_id','k'],['contact_id','f'],['owner_id →staff','f'],['inquiry_type, status',''],['access_token UQ','']],0,124],
+ ['inquiry_pillar',640,186,[['inquiry_id','k'],['pillar_id →pillar','k']],0,120],
+ ['inquiry_support',640,262,[['inquiry_id','k'],['support_type','k']],0,120],
+ ['inquiry_message',780,186,[['message_id','k'],['inquiry_id','f'],['staff_id →staff','f'],['body','']],0,124],
+ ['inquiry_note',780,300,[['note_id','k'],['inquiry_id','f'],['staff_id →staff','f'],['body','']],0,124],
+ ['page_content',20,442,[['content_key','k'],['live_body, draft_body','']]],
+ ['page_version',20,512,[['version_id','k'],['content_key','f'],['published_by →staff','f'],['body','']]],
+ ['site_contact',190,442,[['site_contact_id','k'],['full_name, role, email','']]],
+ ['board_member',190,488,[['board_member_id','k'],['full_name, role','']]],
+ ['document',190,534,[['document_id','k'],['title, doc_year, url','']]],
+ ['spending_line',190,580,[['spending_line_id','k'],['label, amount','']]],
+ ['university_problem',360,442,[['problem_id','k'],['pillar_id →pillar','f'],['title, why, is_open','']]],
+ ['university_application',360,526,[['application_id','k'],['problem_id','f'],['team_name, contact_email',''],['status, funding_total','']],0,160],
+ ['rubric_score',548,442,[['application_id','k'],['criterion','k'],['reviewer_id →staff','k'],['score 1–5','']]],
+ ['milestone',548,540,[['milestone_id','k'],['application_id','f'],['seq, name, amount',''],['funds_released_at','']]],
+ ['audit_log',730,442,[['audit_id','k'],['staff_id →staff','f'],['action, detail, created_at','']],0,170],
+ ['session',730,526,[['sid','k'],['sess (JSON), expire','']],0,170],
+];
+// child -> parent (FK lines inside each group; cross-group FKs are named in the row instead)
+const R=[['field_entry','staff_user'],['field_entry','place'],['field_entry','pillar'],['place','pillar'],['entry_metric','field_entry'],['entry_metric','metric'],
+ ['photo','field_entry'],['consent','field_entry'],['consent_person','consent'],
+ ['inquiry','contact'],['inquiry_pillar','inquiry'],['inquiry_support','inquiry'],['inquiry_message','inquiry'],['inquiry_note','inquiry'],
+ ['page_version','page_content'],['university_application','university_problem'],['rubric_score','university_application'],['milestone','university_application']];
+const erd=document.getElementById('erd');
+T.forEach(([id,x,y,cols,core,w])=>{const d=document.createElement('div');d.className='t'+(core?' core':'');d.id='t-'+id;d.style.left=x+'px';d.style.top=y+'px';if(w)d.style.width=w+'px';
+ d.innerHTML=`<i>${id}</i>`+cols.map(([c,k])=>`<div>${k==='k'?'<span class="k">PK</span> ':k==='f'?'<span class="f">FK</span> ':''}${c}</div>`).join('');erd.appendChild(d)});
+
+/* ---------- generic connector: elbow line between two boxes ---------- */
+function box(el,root){const r=el.getBoundingClientRect(),o=root.getBoundingClientRect();return {l:r.left-o.left,t:r.top-o.top,r:r.right-o.left,b:r.bottom-o.top,cx:(r.left+r.right)/2-o.left,cy:(r.top+r.bottom)/2-o.top}}
+function connect(svg,root,a,b,opt={}){const A=box(a,root),B=box(b,root);let p1,p2,path;
+ const dx=B.cx-A.cx,dy=B.cy-A.cy,overlapX=A.l<B.r&&B.l<A.r,overlapY=A.t<B.b&&B.t<A.b;
+ if(!overlapX&&(overlapY||Math.abs(dx)>Math.abs(dy)*0.6)){ // side to side
+  const y1=overlapY?(Math.max(A.t,B.t)+Math.min(A.b,B.b))/2:A.cy,y2=overlapY?y1:B.cy;
+  p1=[dx>0?A.r:A.l,y1];p2=[dx>0?B.l:B.r,y2];const mx=(p1[0]+p2[0])/2;path=`M${p1} H${mx} V${p2[1]} H${p2[0]}`;
+ }else{ // top to bottom
+  const x1=overlapX?(Math.max(A.l,B.l)+Math.min(A.r,B.r))/2:A.cx,x2=overlapX?x1:B.cx;
+  p1=[x1,dy>0?A.b:A.t];p2=[x2,dy>0?B.t:B.b];const my=(p1[1]+p2[1])/2;path=`M${p1} V${my} H${p2[0]} V${p2[1]}`;}
+ const e=document.createElementNS('http://www.w3.org/2000/svg','path');e.setAttribute('d',path);e.setAttribute('fill','none');
+ e.setAttribute('stroke',opt.color||'#7d929c');e.setAttribute('stroke-width',opt.w||1.5);if(opt.dash)e.setAttribute('stroke-dasharray',opt.dash);
+ if(opt.start)e.setAttribute('marker-start',`url(#${opt.start})`);if(opt.end)e.setAttribute('marker-end',`url(#${opt.end})`);svg.appendChild(e);
+ if(opt.label){const t=document.createElement('div');t.className='lbl';t.textContent=opt.label;t.style.left=((p1[0]+p2[0])/2+(opt.lx||0))+'px';t.style.top=((p1[1]+p2[1])/2-7+(opt.ly||0))+'px';root.appendChild(t)}}
+const DEFS=`<defs>
+ <marker id="many" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M11 1 L1 6 L11 11 M1 6 H11" fill="none" stroke="#5b6b73" stroke-width="1.4"/></marker>
+ <marker id="one" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M7 1 V11 M10 1 V11" fill="none" stroke="#5b6b73" stroke-width="1.4"/></marker>
+ <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#5b6b73"/></marker>
+ <marker id="arrR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#C8323E"/></marker>
+</defs>`;
+function draw(){
+ const ew=document.getElementById('erd-w');ew.innerHTML=DEFS;
+ R.forEach(([c,p])=>connect(ew,erd,document.getElementById('t-'+c),document.getElementById('t-'+p),{start:'many',end:'one'}));
+
+ const ar=document.getElementById('arch'),aw=document.getElementById('arch-w');aw.innerHTML=DEFS;const $=id=>document.getElementById(id);
+ const A=(a,b,o={})=>connect(aw,ar,$(a),$(b),{end:'arr',...o});
+ A('a-donor','a-r53',{label:'HTTPS',lx:-20,ly:-10});A('a-field','a-r53',{label:'HTTPS (sync when online)',lx:-60,ly:-12});A('a-staff','a-r53',{label:'HTTPS + MFA',lx:-40,ly:-12});
+ A('a-r53','a-alb',{label:'',});A('a-acm','a-alb',{dash:'4 3',label:'TLS',lx:-10,ly:-10});A('a-alb','a-eb');A('a-eb','a-rds',{label:'SQL over TLS',lx:4});A('a-sec','a-eb',{dash:'4 3',label:'secrets',lx:4});
+ A('a-gh','a-cs',{label:'git pull',lx:4});A('a-cs','a-s3',{label:'upload',lx:-20,ly:-12});A('a-s3','a-eb',{dash:'4 3',label:'new version',lx:4,ly:40});
+
+ const df=document.getElementById('dfd'),dw=document.getElementById('dfd-w');dw.innerHTML=DEFS;
+ const F=(a,b,l,o={})=>connect(dw,df,$(a),$(b),{end:'arrR',color:'#C8323E',label:l,...o});
+ F('d-field','p1','details, photos, consent',{lx:-90,ly:26});F('p1','s1','save offline',{lx:4});F('s1','p2','when online',{lx:-30,ly:-12});
+ F('p2','s2','valid reports',{lx:4});F('s2','p3','pending',{lx:4});F('p3','s2','decision',{lx:-50,ly:10});
+ F('d-staff','p3','approve / reject',{lx:-50,ly:16});F('s2','p4','approved + consented',{lx:4});F('p4','d-public','totals, map, stories',{lx:-40,ly:16});
+ F('d-donor','p5','inquiry',{lx:-16,ly:-12});F('p5','s3','contact + thread',{lx:-40,ly:14});F('d-staff','p5','replies, notes',{lx:8,ly:4});
+ F('d-uni','p6','application',{lx:-30,ly:-12});F('p6','s4','scores, milestones',{lx:-40,ly:-12});F('d-staff','p6','scores',{lx:8,ly:30});
+ F('d-staff','p7','edits',{lx:4});F('p7','s5','draft / publish',{lx:4});F('p3','s6','who did what',{lx:-30,ly:-12});
+}
+addEventListener('load',draw);
+</script>
+</body></html>
