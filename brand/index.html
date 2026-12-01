@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SR&amp;C Brand Guide</title>
+<link rel="icon" href="../favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--lagoon:#0B4F6C;--heart:#8A1C2B;--yellow:#F2B21C;--leaf:#2F6B3A;--sand:#FBF6EC;--ink:#1F2A30;--mute:#5a6870;--line:#e7dfd0}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.6 "Source Sans 3",system-ui,sans-serif;color:var(--ink);background:#fff}
+h1,h2,h3{font-family:Lora,Georgia,serif;color:var(--lagoon);line-height:1.15;margin:0 0 .5em}
+h1{font-size:clamp(34px,5vw,54px)}h2{font-size:32px;margin-top:0}h3{font-size:21px}
+p{max-width:68ch}a{color:var(--lagoon)}
+.band{padding:56px max(5vw,20px)}.wrap{max-width:1080px;margin:0 auto}.sand{background:var(--sand)}
+.eyebrow{font-weight:700;color:var(--heart);font-size:14px;letter-spacing:.06em;text-transform:uppercase;margin:0 0 8px}
+.lead{font-size:20px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.tile{border-radius:18px;padding:28px;display:flex;align-items:center;justify-content:center;min-height:190px;border:1px solid var(--line);position:relative}
+.tile img{max-width:100%;max-height:120px}
+.tile span{position:absolute;left:14px;bottom:10px;font-size:13px;color:var(--mute)}
+.tile.dark span{color:#cfe0ea}
+.dark{background:var(--lagoon);border-color:var(--lagoon)}.blk{background:#1F2A30}
+.sw{border-radius:18px;overflow:hidden;border:1px solid var(--line)}
+.sw div:first-child{height:120px;padding:14px;display:flex;align-items:flex-end;font-weight:700}
+.sw div:last-child{padding:14px 16px;font-size:14.5px}
+.sw code{font-size:13.5px}
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:600}
+.pass{color:var(--leaf);font-weight:700}.fail{color:var(--heart);font-weight:700}
+.chip{display:inline-block;padding:2px 10px;border-radius:8px;font-weight:700}
+.do,.dont{border-radius:16px;padding:18px 20px}.do{background:#eaf3ec}.dont{background:#f8e7e9}
+.do h3{color:var(--leaf)}.dont h3{color:var(--heart)}
+ul{padding-left:20px}li{margin:4px 0}
+.files a{display:inline-block;margin:2px 10px 2px 0}
+.nav{position:sticky;top:0;background:#fffffff2;border-bottom:1px solid var(--line);z-index:2;display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,20px)}
+.nav a{flex:none;text-decoration:none;color:var(--ink);padding:6px 12px;border-radius:99px;font-weight:600;font-size:15px}.nav a:hover{background:var(--sand)}
+.clear{display:inline-block;border:2px dashed var(--heart);padding:28px;border-radius:6px;position:relative}
+.clear::after{content:"Dashed line = minimum clear space (one petal width)";position:absolute;left:0;right:0;bottom:-26px;font-size:13px;color:var(--mute);text-align:center}
+@media print{.nav{display:none}.band{padding:28px 0;break-inside:avoid}body{font-size:12pt}}
+</style>
+</head>
+<body>
+<nav class="nav"><a href="#logo">Logo</a><a href="#use">Using it</a><a href="#color">Colour</a><a href="#type">Type</a><a href="#photo">Photos</a><a href="#culture">Cultural fit</a><a href="#files">Files</a><a href="../">← Website</a></nav>
+
+<section class="band sand"><div class="wrap" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center">
+ <div><p class="eyebrow">Brand guide · v1 · November 2026</p><h1>Solomon Rise &amp; Care</h1>
+ <p class="lead">A sea hibiscus opening to the sun: the national flower of the Solomon Islands, standing for families who rise, and the care that helps them do it.</p></div>
+ <img src="logo/svg/srca-logo-full-color.svg" alt="Solomon Rise & Care logo" style="width:100%;max-width:460px;justify-self:center">
+</div></section>
+
+<section class="band" id="logo"><div class="wrap">
+ <p class="eyebrow">Logo</p><h2>Two versions, three colourways</h2>
+ <p><b>Full logo</b>: use it wherever there's room (website header, letters, banners, reports). <b>Icon</b>: use it where space is tight (favicon, app icon, social avatar, stamps, embroidery).</p>
+ <div class="grid">
+  <div class="tile"><img src="logo/svg/srca-logo-full-color.svg" alt="Full logo, colour"><span>Full · colour</span></div>
+  <div class="tile"><img src="logo/svg/srca-logo-full-black.svg" alt="Full logo, one-colour black"><span>Full · black</span></div>
+  <div class="tile dark"><img src="logo/svg/srca-logo-full-white.svg" alt="Full logo, one-colour white"><span>Full · white</span></div>
+  <div class="tile"><img src="logo/svg/srca-icon-color.svg" alt="Icon, colour"><span>Icon · colour</span></div>
+  <div class="tile"><img src="logo/svg/srca-icon-black.svg" alt="Icon, one-colour black"><span>Icon · black</span></div>
+  <div class="tile dark"><img src="logo/svg/srca-icon-white.svg" alt="Icon, one-colour white"><span>Icon · white</span></div>
+ </div>
+ <h3 style="margin-top:36px">App icon and favicon</h3>
+ <div style="display:flex;gap:28px;align-items:end;flex-wrap:wrap"><img src="logo/svg/srca-app-icon.svg" width="128" alt="App icon"><img src="logo/svg/srca-app-icon.svg" width="48" alt=""><img src="logo/svg/srca-app-icon.svg" width="32" alt=""><img src="logo/svg/srca-app-icon.svg" width="16" alt=""><img src="logo/svg/srca-icon-black.svg" width="16" alt=""><span class="muted" style="color:var(--mute);font-size:14px">Shown at 128, 48, 32 and 16 px. The gaps between petals are wide enough to survive at 16 px and on cheap printers.</span></div>
+</div></section>
+
+<section class="band sand" id="use"><div class="wrap">
+ <p class="eyebrow">Using the logo</p><h2>Give it room, keep it whole</h2>
+ <div class="grid" style="align-items:start">
+  <div><h3>Clear space</h3><div class="clear"><img src="logo/svg/srca-logo-full-color.svg" alt="" width="260"></div>
+   <p style="margin-top:40px">Keep empty space around the logo at least the width of one petal on every side.</p></div>
+  <div><h3>Minimum size</h3><table><tr><th></th><th>Screen</th><th>Print</th></tr><tr><td>Full logo</td><td>120 px wide</td><td>30 mm wide</td></tr><tr><td>Icon</td><td>16 px</td><td>8 mm</td></tr></table>
+   <h3 style="margin-top:24px">Which colourway?</h3><ul><li><b>Colour</b> on white or sand.</li><li><b>White</b> on lagoon blue, crimson, leaf green or a dark photo.</li><li><b>Black</b> for one-colour printing, faxes, stamps and photocopies.</li></ul></div>
+ </div>
+ <div class="grid" style="margin-top:26px"><div class="do"><h3>Do</h3><ul><li>Use the files in this kit as they are.</li><li>Use the one-colour versions for local printing. They print cleanly on any office printer.</li><li>Put the logo on calm areas of photos.</li></ul></div>
+ <div class="dont"><h3>Don't</h3><ul><li>Stretch, rotate or recolour the flower.</li><li>Add shadows, outlines or gradients.</li><li>Retype the name in another font.</li><li>Put the colour logo on busy photos or on yellow.</li></ul></div></div>
+</div></section>
+
+<section class="band" id="color"><div class="wrap">
+ <p class="eyebrow">Colour</p><h2>Drawn from the flower and the sea</h2>
+ <p>Yellow and crimson come from the sea hibiscus. Lagoon blue and leaf green come from the water and forests around it. Together they echo the yellow, blue and green of the national flag without copying it.</p>
+ <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))">
+  <div class="sw"><div style="background:#0B4F6C;color:#fff">Lagoon blue</div><div><code>#0B4F6C</code><br>RGB 11 79 108<br>Headings, links, dark bands</div></div>
+  <div class="sw"><div style="background:#8A1C2B;color:#fff">Hibiscus heart</div><div><code>#8A1C2B</code><br>RGB 138 28 43<br>Main buttons, key accents</div></div>
+  <div class="sw"><div style="background:#F2B21C;color:#1F2A30">Sea hibiscus yellow</div><div><code>#F2B21C</code><br>RGB 242 178 28<br>The flower, highlights. Never for text on white</div></div>
+  <div class="sw"><div style="background:#2F6B3A;color:#fff">Leaf green</div><div><code>#2F6B3A</code><br>RGB 47 107 58<br>Success, "done", growth</div></div>
+  <div class="sw"><div style="background:#FBF6EC;color:#1F2A30">Coral sand</div><div><code>#FBF6EC</code><br>RGB 251 246 236<br>Soft backgrounds</div></div>
+  <div class="sw"><div style="background:#1F2A30;color:#fff">Ink</div><div><code>#1F2A30</code><br>RGB 31 42 48<br>Body text</div></div>
+ </div>
+ <h3 style="margin-top:32px">Accessible pairings (WCAG 2.2)</h3>
+ <p>Normal text needs 4.5:1; large text and icons need 3:1. These are the only text pairings to use:</p>
+ <table><tr><th>Text</th><th>Background</th><th>Contrast</th><th>Result</th></tr>
+ <tr><td><span class="chip" style="background:#fff;color:#1F2A30;border:1px solid var(--line)">Ink</span></td><td>White / Sand</td><td>14.7 / 13.6</td><td class="pass">AAA</td></tr>
+ <tr><td><span class="chip" style="background:#fff;color:#0B4F6C;border:1px solid var(--line)">Lagoon</span></td><td>White / Sand</td><td>8.9 / 8.3</td><td class="pass">AAA</td></tr>
+ <tr><td><span class="chip" style="background:#fff;color:#8A1C2B;border:1px solid var(--line)">Heart</span></td><td>White / Sand</td><td>9.2 / 8.5</td><td class="pass">AAA</td></tr>
+ <tr><td><span class="chip" style="background:#8A1C2B;color:#fff">White</span></td><td>Heart / Lagoon</td><td>9.2 / 8.9</td><td class="pass">AAA</td></tr>
+ <tr><td><span class="chip" style="background:#2F6B3A;color:#fff">White</span></td><td>Leaf</td><td>6.4</td><td class="pass">AA</td></tr>
+ <tr><td><span class="chip" style="background:#F2B21C;color:#1F2A30">Ink</span></td><td>Yellow</td><td>7.8</td><td class="pass">AAA</td></tr>
+ <tr><td><span class="chip" style="background:#0B4F6C;color:#F2B21C">Yellow</span></td><td>Lagoon</td><td>4.75</td><td class="pass">AA</td></tr>
+ <tr><td><span class="chip" style="background:#fff;color:#F2B21C;border:1px solid var(--line)">Yellow</span></td><td>White</td><td>1.9</td><td class="fail">Fails — never use</td></tr></table>
+</div></section>
+
+<section class="band sand" id="type"><div class="wrap">
+ <p class="eyebrow">Typography</p><h2>Two free Google Fonts</h2>
+ <div class="grid">
+  <div style="background:#fff;border-radius:18px;padding:24px"><p style="font:700 44px/1.1 Lora,serif;color:var(--lagoon);margin:0">Lora</p><p style="font:600 22px Lora,serif;margin:8px 0">Headings and the wordmark</p><p>Warm, sturdy serif with a hand-made feel. Use Bold (700) for headings and SemiBold (600) for subheads.</p><a href="https://fonts.google.com/specimen/Lora">fonts.google.com/specimen/Lora</a></div>
+  <div style="background:#fff;border-radius:18px;padding:24px"><p style="font:700 44px/1.1 'Source Sans 3',sans-serif;margin:0">Source Sans 3</p><p style="font:600 22px 'Source Sans 3',sans-serif;margin:8px 0">Body text, buttons, forms</p><p>Very readable on cheap phone screens. Regular (400) for text, SemiBold (600) for buttons and labels.</p><a href="https://fonts.google.com/specimen/Source+Sans+3">fonts.google.com/specimen/Source+Sans+3</a></div>
+ </div>
+ <p style="margin-top:18px">Both are under the SIL Open Font License: free for any use, including print and commercial. If they can't load (no internet), Georgia and the phone's system font are close fallbacks. Body text is never smaller than 16 px on screen or 10 pt in print.</p>
+</div></section>
+
+<section class="band" id="photo"><div class="wrap">
+ <p class="eyebrow">Photography</p><h2>Show people with dignity, doing things</h2>
+ <div class="grid">
+  <div class="do"><h3>Choose photos that…</h3><ul><li>Show Solomon Islanders as the leaders and doers: teaching, building, baking, running a business.</li><li>Are taken with permission. Consent is recorded in the admin site, and a guardian must agree for any child.</li><li>Use natural daylight and warm, true colour, without heavy filters.</li><li>Show real places: villages, gardens, schools, the Honiara market and the coast.</li><li>Leave a calm area if text or the logo will sit on top.</li></ul></div>
+  <div class="dont"><h3>Avoid photos that…</h3><ul><li>Show suffering for effect, or people at their lowest moment.</li><li>Make foreign volunteers the heroes while local people stand behind them.</li><li>Identify a child without a guardian's consent, or show a child's name with their face.</li><li>Show sacred sites, custom (kastom) objects or ceremonies without the community's permission.</li><li>Are stock photos of other countries passed off as the Solomon Islands.</li></ul></div>
+ </div>
+ <p style="margin-top:18px"><b>Technical:</b> landscape 3:2 or 4:3, at least 1600 px wide for print; the website shrinks uploads to about 1024 px and under 150 KB automatically.</p>
+</div></section>
+
+<section class="band sand" id="culture"><div class="wrap">
+ <p class="eyebrow">Cultural fit</p><h2>Respectful by design</h2>
+ <ul style="max-width:70ch">
+  <li><b>The flower.</b> The logo is a stylised sea hibiscus (<i>Hibiscus tiliaceus</i>), which sources describe as the national flower: yellow petals with a deep crimson centre. <b>SR&amp;C should confirm this with local staff before launch.</b></li>
+  <li><b>The flag.</b> The palette nods to the flag's colours but the logo does not use the flag, the star pattern or the national coat of arms. Those are official national symbols.</li>
+  <li><b>Patterns.</b> We deliberately avoided traditional carving, shell-money or tattoo motifs. Many belong to specific islands and families. Only add them with that community's permission, and credit them.</li>
+  <li><b>Language.</b> English for donors; Pijin in the field app. Have Pijin wording checked by a native speaker on the SR&amp;C team.</li>
+  <li><b>Faith.</b> SR&amp;C serves members of The Church of Jesus Christ of Latter-day Saints. The brand stays warm and simple and does not use Church logos or trademarks.</li>
+ </ul>
+</div></section>
+
+<section class="band" id="files"><div class="wrap">
+ <p class="eyebrow">Files &amp; ownership</p><h2>Everything in this kit</h2>
+ <table class="files">
+  <tr><th>Asset</th><th>SVG (scalable, editable)</th><th>PNG</th><th>PDF (print)</th></tr>
+  <tr><td>Full logo — colour</td><td><a href="logo/svg/srca-logo-full-color.svg">srca-logo-full-color.svg</a></td><td><a href="logo/png/srca-logo-full-color-794px.png">794px</a> <a href="logo/png/srca-logo-full-color-1588px.png">1588px</a></td><td><a href="logo/pdf/srca-logo-full-color.pdf">srca-logo-full-color.pdf</a></td></tr>
+  <tr><td>Full logo — black</td><td><a href="logo/svg/srca-logo-full-black.svg">srca-logo-full-black.svg</a></td><td><a href="logo/png/srca-logo-full-black-794px.png">794px</a> <a href="logo/png/srca-logo-full-black-1588px.png">1588px</a></td><td><a href="logo/pdf/srca-logo-full-black.pdf">srca-logo-full-black.pdf</a></td></tr>
+  <tr><td>Full logo — white</td><td><a href="logo/svg/srca-logo-full-white.svg">srca-logo-full-white.svg</a></td><td><a href="logo/png/srca-logo-full-white-794px.png">794px</a> <a href="logo/png/srca-logo-full-white-1588px.png">1588px</a></td><td><a href="logo/pdf/srca-logo-full-white.pdf">srca-logo-full-white.pdf</a></td></tr>
+  <tr><td>Icon — colour</td><td><a href="logo/svg/srca-icon-color.svg">srca-icon-color.svg</a></td><td><a href="logo/png/srca-icon-color-64px.png">64px</a> <a href="logo/png/srca-icon-color-192px.png">192px</a> <a href="logo/png/srca-icon-color-512px.png">512px</a> <a href="logo/png/srca-icon-color-1024px.png">1024px</a></td><td><a href="logo/pdf/srca-icon-color.pdf">srca-icon-color.pdf</a></td></tr>
+  <tr><td>Icon — black</td><td><a href="logo/svg/srca-icon-black.svg">srca-icon-black.svg</a></td><td><a href="logo/png/srca-icon-black-64px.png">64px</a> <a href="logo/png/srca-icon-black-192px.png">192px</a> <a href="logo/png/srca-icon-black-512px.png">512px</a> <a href="logo/png/srca-icon-black-1024px.png">1024px</a></td><td><a href="logo/pdf/srca-icon-black.pdf">srca-icon-black.pdf</a></td></tr>
+  <tr><td>Icon — white</td><td><a href="logo/svg/srca-icon-white.svg">srca-icon-white.svg</a></td><td><a href="logo/png/srca-icon-white-64px.png">64px</a> <a href="logo/png/srca-icon-white-192px.png">192px</a> <a href="logo/png/srca-icon-white-512px.png">512px</a> <a href="logo/png/srca-icon-white-1024px.png">1024px</a></td><td><a href="logo/pdf/srca-icon-white.pdf">srca-icon-white.pdf</a></td></tr>
+  <tr><td>App icon / favicon tile</td><td><a href="logo/svg/srca-app-icon.svg">srca-app-icon.svg</a></td><td><a href="logo/png/srca-app-icon-16px.png">16px</a> <a href="logo/png/srca-app-icon-32px.png">32px</a> <a href="logo/png/srca-app-icon-48px.png">48px</a> <a href="logo/png/srca-app-icon-180px.png">180px</a> <a href="logo/png/srca-app-icon-192px.png">192px</a> <a href="logo/png/srca-app-icon-512px.png">512px</a> <a href="logo/png/srca-app-icon-1024px.png">1024px</a></td><td><a href="logo/pdf/srca-app-icon.pdf">srca-app-icon.pdf</a></td></tr>
+ </table>
+ <h3 style="margin-top:28px">Editable source</h3>
+ <ul><li><a href="source/srca-logo-full-EDITABLE.svg">srca-logo-full-EDITABLE.svg</a>: live text and a named flower group; opens in Figma, Illustrator, Inkscape or Affinity (install Lora and Source Sans 3 first).</li>
+ <li><a href="source/make_logo.py">make_logo.py</a>: rebuilds every file above from the same flower geometry and colours.</li>
+ <li>All SVG files are vector and can be edited in any of the tools above.</li></ul>
+ <h3 style="margin-top:28px">Ownership</h3>
+ <p>The Solomon Rise &amp; Care logo, palette, guidelines and source files were made for Solomon Rise &amp; Care. All rights, including copyright, are transferred to SR&amp;C, which may use, change and license them however it chooses, with no fee or credit required. The fonts remain under their own free SIL Open Font License. <i>We recommend SR&amp;C keep a short signed assignment letter on file; this guide is not legal advice.</i></p>
+</div></section>
+</body>
+</html>
