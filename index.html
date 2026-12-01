@@ -153,8 +153,26 @@ body.fieldmode>header{position:static;border:0}
 @keyframes netp{70%{box-shadow:0 0 0 7px #2F9E5500}100%{box-shadow:0 0 0 0 #2F9E5500}}
 .langbtn{min-height:36px;padding:4px 12px;font-size:14px;background:transparent;color:var(--navy);border-color:var(--line)}
 .fbody{max-width:640px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-left)) 0}
-.fcard{background:var(--bg);border-radius:20px;padding:16px;margin:0 0 14px;box-shadow:var(--shadow);scroll-margin-top:118px}
-.fcard h2{font:700 21px/1.2 Lora,Georgia,serif;margin:0 0 10px;color:var(--navy)}
+.fcard{background:var(--bg);border-radius:20px;padding:16px;margin:0 0 14px;box-shadow:var(--shadow);scroll-margin-top:72px}
+.fcard h2{font:700 21px/1.2 Lora,Georgia,serif;margin:0;color:var(--navy)}
+#sec-where h2,.consent h2{margin-bottom:10px}
+.sechead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.xbtn{min-height:36px;width:36px;padding:0;font-size:22px;border-radius:50%;background:var(--sand);color:var(--mute);border:0}
+.linkbtn{min-height:32px;padding:2px 6px;background:none;border:0;color:var(--teal);font-size:15px;text-decoration:underline}
+.mini-h{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:12px 2px 6px}
+.chosen{display:flex;align-items:center;gap:10px;font-size:18px;padding:12px 14px;background:var(--sand);border-radius:14px;margin-bottom:8px}.chosen b{flex:1}
+.addrow{width:100%;justify-content:flex-start;margin-top:10px;min-height:48px;border-radius:14px;background:var(--bg);color:var(--teal);border:1.5px dashed var(--teal)}
+.addrow.on{border-style:solid;background:var(--blush)}
+.adddetails{margin:4px 0 8px}
+.dgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dgrid button{flex-direction:column;gap:6px;min-height:84px;padding:8px 4px;border-radius:16px;background:var(--bg);color:var(--navy);border:1.5px dashed var(--reef);font-size:14.5px;line-height:1.15}
+.dgrid button svg{width:26px;height:26px;color:var(--teal)}
+.editbar{background:var(--straw);border-radius:14px;padding:10px 14px;margin-bottom:12px;display:flex;flex-direction:column;gap:2px;font-size:15px}
+.morenums summary{cursor:pointer;color:var(--teal);font-weight:700;padding:10px 0 4px;list-style:none}.morenums summary::-webkit-details-marker{display:none}
+.flist button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;background:var(--bg);color:var(--ink);border:0;border-radius:14px;margin-bottom:8px;box-shadow:var(--shadow);text-align:left;font-weight:400;min-height:64px}
+.fl-main{display:flex;flex-direction:column;gap:2px;min-width:0}.fl-main .muted{font-size:14px}
+.fl-side{display:flex;align-items:center;gap:8px;flex:none}.pencil{color:var(--teal);font-size:18px}
+.quick{margin-top:12px}
 .fstatus .big{font:700 19px/1.3 Lora,Georgia,serif}.fstatus.ok .big{color:var(--green)}.fstatus.wait{border-left:6px solid var(--gold)}.fstatus.ok{border-left:6px solid var(--green)}
 .fprimary{width:100%;min-height:64px;font-size:20px;border-radius:18px;margin:2px 0 6px}
 .fh2{font:700 17px/1.2 Lora,Georgia,serif;color:var(--navy);margin:18px 2px 10px}
@@ -162,11 +180,6 @@ body.fieldmode>header{position:static;border:0}
 .quick button,.agrid button{flex-direction:column;gap:6px;min-height:92px;padding:10px 6px;border-radius:16px;background:var(--bg);color:var(--navy);border:1.5px solid var(--line);font-size:14px;line-height:1.15;box-shadow:var(--shadow)}
 .quick button svg{color:var(--teal)}
 @media(max-width:360px){.quick{grid-template-columns:repeat(2,1fr)}}
-.flist div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;background:var(--bg);border-radius:14px;margin-bottom:8px;box-shadow:var(--shadow)}
-.jump{position:sticky;top:57px;z-index:15;display:flex;gap:6px;overflow-x:auto;padding:8px 2px 10px;margin:0 -2px 6px;background:var(--sand);box-shadow:0 6px 10px -8px rgb(11 79 108/.25);scrollbar-width:none}
-.jump::-webkit-scrollbar{display:none}
-.jump button{flex:none;min-height:38px;padding:4px 14px;font-size:14.5px;background:var(--bg);color:var(--ink);border:1.5px solid var(--line)}
-.jump button.on{background:light-dark(#E6F2E8,#1d3323);border-color:var(--green);color:var(--green)}
 .gps{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:14.5px;margin-bottom:10px}.gps.on{color:var(--green)}
 .fsearch{margin-bottom:10px}
 .pgrid,.seg2{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
@@ -896,7 +909,7 @@ A.review=()=>{const pend=S.entries.filter(e=>e.status==='pending'||e.conflict),d
  return `<h1>Field reports</h1><p>Only approved reports change the public site.</p>${pend.length?'':'<div class="card"><p>Nothing waiting. Reports from the field app land here after they sync.</p></div>'}
  ${pend.map(e=>e.conflict?`<div class="card" style="margin:12px 0"><h3>Two versions of ${e.id} — ${esc(pname(e))}</h3><p>Two people edited this report before syncing. Keep one; the other is saved in its history, never thrown away.</p>
  <div class="grid">${e.conflict.map((v,i)=>`<div class="card" style="background:var(--bg)"><b>${esc(v.by)}</b><p>${mline(v.m)}<br>${esc(v.note)}</p><button class="sm" data-act="keep" data-id="${e.id}" data-i="${i}" ${dis}>Keep this one</button></div>`).join('')}</div></div>`
- :`<div class="card" style="margin:12px 0"><div class="row" style="justify-content:space-between"><div style="flex:1;min-width:220px"><b>${esc(pname(e))}</b>${!e.ref&&e.placeLabel?' <span class="tag warn">New place</span>':''} · ${esc((e.activities||[]).map(actLabel).join(', ')||e.type)} · ${e.date}<br>${mline(e.m)}${e.note?'<br>'+esc(e.note):''}
+ :`<div class="card" style="margin:12px 0"><div class="row" style="justify-content:space-between"><div style="flex:1;min-width:220px"><b>${esc(pname(e))}</b>${!e.ref&&e.placeLabel?' <span class="tag warn">New place</span>':''}${e.edited?' <span class="tag">Edited</span>':''} · ${esc((e.activities||[]).map(actLabel).join(', ')||e.type)} · ${e.date}<br>${mline(e.m)}${e.note?'<br>'+esc(e.note):''}
  <div class="muted">${e.id} · by ${esc(e.by)} · GPS ${e.lat?(+e.lat).toFixed(3)+', '+(+e.lng).toFixed(3):'not captured'}${e.consentBy?' · consent: '+esc(e.consentBy):''}</div></div>
  <div class="row"><button class="sm ok" data-act="approve" data-id="${e.id}" ${dis}>Approve</button><button class="sm ghost" data-act="reject" data-id="${e.id}" ${dis}>Reject</button></div></div>
  <div class="row" style="margin-top:8px">${(e.photos||[]).map(s=>`<img class="thumb" src="${s}" alt="Field photo">`).join('')}${e.voice?`<audio controls src="${e.voice}" style="max-width:260px"></audio>`:''}</div></div>`).join('')}`};
@@ -934,7 +947,7 @@ const FL={en:{title:'SR&C Field',online:'Online',offline:'Offline',checking:'Che
   addPhoto:'Take or add photo',record:'Record voice',stop:'Stop recording',storyHint:'What happened? What changed for this person or family?',
   who:'Who agreed to share this?',child:'A child is shown or named',guardian:'Parent or guardian who agreed',
   sent:'Sent',onSite:'On website',notApproved:'Not approved',waitingShort:'Waiting',needOne:'Add at least one thing: an activity, a number, a photo, a story or a note.',needConsent:'Photos, voice and stories need the name of who agreed.',needGuardian:'Add the parent or guardian’s name.',
-  savedOn:'Saved. Sending now…',savedOff:'Saved on this phone. It will send when you’re back online.',done:'Done',undo:'Undo'},
+  report:'Report',gpsKept:'Location kept from when it was saved',savedSignIn:'Saved on this phone. Sign in to send it.',signIn:'Sign in to send',signInFirst:'Sign in once with your staff account to send them.',needsFix:'Needs a fix',needsFixLong:'report needs a fix. Tap it below.',tapEdit:'Tap a report to change it.',recentPlaces:'Recent',sitesH:'SR&C sites',voice:'Voice note',recordAgain:'Record again',addAnother:'Add another photo',photosSent:'photo(s) already sent',noteHint:'Anything staff should know',consentWhy:'Needed because this report has a photo, voice note or story.',addDetails:'What do you want to add?',addMore:'Add more',remove:'Remove',change:'Change',otherNum:'Count something else',editing:'Editing report',editSent:'Saving sends your changes for review.',editApproved:'This report is on the website. Saving takes it off the website until a reviewer approves your changes.',saveChanges:'Save changes',savedOn:'Saved. Sending now…',savedOff:'Saved on this phone. It will send when you’re back online.',done:'Done',undo:'Undo'},
  pij:{title:'SR&C Field',online:'Online',offline:'Nomoa signal',checking:'Lukim…',sim:'Nomoa signal (test)',allSent:'Evri samting hem go finis',waiting:'stap long fon',autoSend:'Bae hem go seleva taem signal hem kam bak.',sendNow:'Sendim nao',
   newReport:'Niu ripot',quick:'Kuiktaem',qPhoto:'Foto',qStory:'Stori',qCount:'Kaontem pipol',qVisit:'Visit',recent:'Olketa ripot blong iu',none:'No eni ripot yet.',
   where:'Long wea',what:'Wanem nao happen',nums:'Namba',media:'Foto an voice',story:'Stori',consent:'Olketa agri',note:'Smol toktok',save:'Seivim ripot',cancel:'Kansel',
@@ -943,7 +956,7 @@ const FL={en:{title:'SR&C Field',online:'Online',offline:'Offline',checking:'Che
   addPhoto:'Tekem foto',record:'Rekodim voice',stop:'Stopem',storyHint:'Wanem nao happen? Wanem nao hem cheinj?',
   who:'Hu nao agri fo serem?',child:'Pikinini stap insaed',guardian:'Mami, dadi o gardian wea agri',
   sent:'Go finis',onSite:'Long websait',notApproved:'No aprovim',waitingShort:'Weitim',needOne:'Putim wanfala samting: wok, namba, foto, stori o toktok.',needConsent:'Foto an stori nidim nem blong hu nao agri.',needGuardian:'Putim nem blong mami, dadi o gardian.',
-  savedOn:'Hem seiv. Sendim nao…',savedOff:'Hem seiv long fon. Bae hem go taem signal hem kam bak.',done:'Finis',undo:'Tekemaot'}};
+  report:'Ripot',gpsKept:'Lokeson hem stap yet',savedSignIn:'Hem seiv long fon. Sain in fo sendim.',signIn:'Sain in fo sendim',signInFirst:'Sain in wanfala taem fo sendim olketa.',needsFix:'Nidim fiks',needsFixLong:'ripot nidim fiks. Tapim hem.',tapEdit:'Tapim ripot fo cheinjim.',recentPlaces:'Olketa ples iu go',sitesH:'Olketa ples blong SR&C',voice:'Voice',recordAgain:'Rekodim moa',addAnother:'Narafala foto',photosSent:'foto hem go finis',noteHint:'Eni samting staff shud save',consentWhy:'Nidim bikos ripot ia garem foto, voice o stori.',addDetails:'Wanem nao iu laek putim?',addMore:'Putim moa',remove:'Tekemaot',change:'Cheinjim',otherNum:'Kaontem narafala samting',editing:'Cheinjim ripot',editSent:'Taem iu seivim, olketa bae lukim moa.',editApproved:'Ripot ia stap long websait. Taem iu seivim, hem bae lusim websait go kasem olketa aprovim moa.',saveChanges:'Seivim cheinj',savedOn:'Hem seiv. Sendim nao…',savedOff:'Hem seiv long fon. Bae hem go taem signal hem kam bak.',done:'Finis',undo:'Tekemaot'}};
 const ft=k=>(FL[U.lang]||FL.en)[k]||FL.en[k];
 const FICO={...ICON,
  food:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11h16a8 8 0 0 1-16 0zM8 7c0-2 2-2 2-4M12 7c0-2 2-2 2-4"/></svg>',
@@ -952,6 +965,7 @@ const FICO={...ICON,
  other:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>',
  camera:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
  count:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4v16M9 4v16M13 4v16M17 4v16M3 18 19 6"/></svg>',
+ list:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
  pin:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>'};
 const ACTS=[['visit','Visit','Visit','visit'],['helped','Helped people','Helpem pipol','served'],['built','Built or repaired','Bildim o fiksim','built'],['food','Food delivered','Kaikai','food'],['school','School support','Skul','school'],['training','Training or class','Trening','training'],['business','Business numbers','Bisnis','business'],['story','Story','Stori','story'],['other','Something else','Narafala samting','other']];
 const actLabel=k=>{const a=ACTS.find(x=>x[0]===k);return a?(U.lang==='pij'?a[2]:a[1]):k};
@@ -970,7 +984,7 @@ async function checkNet(){
   if(U.airplane){U.net='offline';return paintNet()}
   if(navigator.onLine===false){U.net='offline';return paintNet()}
   try{const r=await fetch((U.api?'/api/health':'manifest.json')+'?ping='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(6000):undefined});U.net=r.ok?'online':'offline'}catch{U.net='offline'}
-  paintNet();if(U.net==='online'&&S.queue.length)sync();
+  paintNet();if(U.net==='online'){if(S.queue.length)sync();loadMine()}
 }
 function paintNet(){document.querySelectorAll('[data-net]').forEach(el=>{el.className='netbadge '+U.net;el.querySelector('b').textContent=U.airplane?ft('sim'):ft(U.net)});
   const st=$('#fstatus');if(st)st.outerHTML=statusCard()}
@@ -979,100 +993,142 @@ setInterval(checkNet,20000);setTimeout(checkNet,600);
 const online=()=>U.net==='online'||(U.net==='checking'&&navigator.onLine!==false&&!U.airplane);
 
 /* ---------- screens ---------- */
-const netBadge=()=>`<button class="netbadge ${U.net}" data-net data-f="ping" aria-live="polite"><i></i><b>${U.airplane?ft('sim'):ft(U.net)}</b></button>`;
+const netBadge=()=>`<button class="netbadge ${U.net}" data-net data-f="ping" aria-live="polite" title="Tap to check again"><i></i><b>${U.airplane?ft('sim'):ft(U.net)}</b></button>`;
 V.field=()=>`<div class="fapp"><header class="fhead"><a href="#field" data-f="home" class="fbrand"><img src="brand/logo/svg/srca-icon-color.svg" alt="" width="30" height="30"><span>${ft('title')}</span></a>
  <div class="row" style="gap:6px">${netBadge()}<button class="langbtn" data-f="lang" aria-label="Language">${U.lang==='en'?'Pijin':'English'}</button></div></header>
  <main class="fbody">${U.rp?composer(U.rp):fieldHome()}</main>${U.tally?tallyView():''}</div>`;
-function statusCard(){const n=S.queue.length,mb=S.queue.reduce((s,q)=>s+(q.photos||[]).reduce((a,p)=>a+p.length*0.75,0)+(q.voice?q.voice.length*0.75:0),0)/1048576;
+function statusCard(){const n=S.queue.length,fix=S.queue.filter(q=>q.problem).length,mb=S.queue.reduce((s,q)=>s+(q.photos||[]).reduce((a,p)=>a+p.length*0.75,0)+(q.voice?q.voice.length*0.75:0),0)/1048576;
+ const needSignIn=U.api&&!U.user;
  return `<div id="fstatus" class="fcard fstatus ${n?'wait':'ok'}"><div class="big">${n?`<b>${n}</b> ${ft('waiting')}`:`✓ ${ft('allSent')}`}</div>
- <p class="muted" style="margin:4px 0 0">${n?ft('autoSend')+(mb>0.05?` (~${mb.toFixed(1)} MB)`:''):S.lastSync?'Last sent '+new Date(S.lastSync).toLocaleString():''}</p>
- ${n&&online()?`<button class="sm" style="margin-top:10px" data-f="sendnow">${ft('sendNow')}</button>`:''}${U.airplane?`<button class="sm ghost" style="margin-top:10px" data-act="net">Go back online (end test)</button>`:''}
- ${U.api&&!U.user?`<p class="note" style="margin:12px 0 0">Reports save on this phone now. To send them, <a href="#admin">sign in</a> once with your staff account.</p>`:''}</div>`}
+ ${n?`<p class="muted" style="margin:4px 0 0">${needSignIn?ft('signInFirst'):ft('autoSend')}${mb>0.05?` (~${mb.toFixed(1)} MB)`:''}</p>`:S.lastSync?`<p class="muted" style="margin:4px 0 0">Last sent ${new Date(S.lastSync).toLocaleString()}</p>`:''}
+ ${fix?`<p style="margin:6px 0 0;color:var(--red);font-weight:700">${fix} ${ft('needsFixLong')}</p>`:''}
+ <div class="row" style="gap:8px;margin-top:${n||needSignIn?'10px':'0'}">${needSignIn?`<button class="sm" data-f="signin">${ft('signIn')}</button>`:n&&online()?`<button class="sm" data-f="sendnow">${ft('sendNow')}</button>`:''}${U.airplane?`<button class="sm ghost" data-act="net">Go back online (end test)</button>`:''}</div></div>`}
+/* my recent reports: the ones still on this phone, plus ones already sent */
+function myReports(){
+ const sent=(U.api?(S.mineCache||[]):S.entries.filter(e=>e.type!=='baseline'&&e.mine)).filter(e=>!S.queue.some(q=>q.cid===e.cid));
+ return [...S.queue.map(q=>({...q,_s:q.problem?'fix':'waiting'})),...sent.map(e=>({...e,_s:e.status}))].sort((a,b)=>(b.saved||0)-(a.saved||0)||String(b.date).localeCompare(String(a.date))).slice(0,12)}
 function fieldHome(){
- const mine=[...S.queue.map(q=>({...q,_s:'waiting'})),...S.entries.filter(e=>e.type!=='baseline'&&(e.mine||(U.user&&e.by===U.user))).map(e=>({...e,_s:e.status}))].sort((a,b)=>(b.saved||0)-(a.saved||0)).slice(0,8);
- const chip=s=>s==='waiting'?`<span class="tag warn">${ft('waitingShort')}</span>`:s==='approved'?`<span class="tag ok">${ft('onSite')}</span>`:s==='rejected'?`<span class="tag bad">${ft('notApproved')}</span>`:`<span class="tag">${ft('sent')}</span>`;
+ const mine=myReports();
+ const chip=s=>s==='fix'?`<span class="tag bad">${ft('needsFix')}</span>`:s==='waiting'?`<span class="tag warn">${ft('waitingShort')}</span>`:s==='approved'?`<span class="tag ok">${ft('onSite')}</span>`:s==='rejected'?`<span class="tag bad">${ft('notApproved')}</span>`:`<span class="tag">${ft('sent')}</span>`;
+ const what=e=>{const a=(e.activities||[]).filter(x=>x!=='photo').map(actLabel),n=Object.entries(e.m||{}).map(([k,v])=>`${fmt(v)} ${(COUNTERS[k]||k).toLowerCase()}`);return [...a,...n].join(' · ')||ft('report')};
  return `${statusCard()}
  <button class="fprimary" data-f="new">+ ${ft('newReport')}</button>
- <h2 class="fh2">${ft('quick')}</h2>
  <div class="quick">${[['photo','camera',ft('qPhoto')],['story','story',ft('qStory')],['count','count',ft('qCount')],['visit','visit',ft('qVisit')]].map(([k,ic,l])=>`<button data-f="quick" data-k="${k}">${FICO[ic]}<span>${l}</span></button>`).join('')}</div>
  <h2 class="fh2">${ft('recent')}</h2>
- ${mine.length?`<div class="flist">${mine.map(e=>`<div><span><b>${esc(pname(e))}</b><br><span class="muted">${esc((e.activities||[]).map(actLabel).join(', ')||e.type)} · ${e.date}</span></span>${chip(e._s)}</div>`).join('')}</div>`:`<p class="muted">${ft('none')}</p>`}`}
+ ${mine.length?`<p class="muted" style="margin:-4px 2px 10px">${ft('tapEdit')}</p><div class="flist">${mine.map(e=>`<button data-f="edit" data-k="${e.cid}"><span class="fl-main"><b>${esc(pname(e))}</b><span class="muted">${esc(what(e))}</span><span class="muted">${e.date}${(e.photos||[]).length||e.photoCount?` · ${(e.photos||[]).length+(e.photoCount||0)} photo`:''}</span></span><span class="fl-side">${chip(e._s)}<span class="pencil" aria-hidden="true">✎</span></span></button>`).join('')}</div>`:`<p class="muted">${ft('none')}</p>`}`}
 
-/* ---------- the flexible report ---------- */
-const newReport=()=>({cid:uid(),ref:'',placeLabel:'',pillar:'',acts:[],m:{},est:false,photos:[],voice:null,story:'',note:'',consentBy:'',child:false,guardian:'',lat:null,lng:null,gps:'wait',search:'',other:false});
-function startReport(focus){U.rp=newReport();U.rp.focus=focus||'where';
- if(focus==='story'&&!U.rp.acts.includes('story'))U.rp.acts.push('story');
- if(focus==='count')U.rp.acts.push('helped');if(focus==='visit')U.rp.acts.push('visit');
- render();locate();setTimeout(()=>{const t=document.getElementById('sec-'+(focus==='photo'?'media':focus==='count'?'nums':focus==='visit'?'where':focus||'where'));if(t&&focus)t.scrollIntoView({behavior:'smooth',block:'start'})},60);
+/* ---------- the report: start small, add only the details you want ---------- */
+const DETAILS=[['what','what','list'],['nums','nums','count'],['photo','qPhoto','camera'],['voice','voice','story'],['story','story','story'],['note','note','other']];
+const newReport=()=>({cid:uid(),ref:'',placeLabel:'',pillar:'',acts:[],m:{},mk:[],est:false,photos:[],oldPhotos:0,voice:null,story:'',note:'',consentBy:'',child:false,guardian:'',lat:null,lng:null,gps:'wait',search:'',other:false,picking:true,open:[],edit:null,date:new Date().toISOString().slice(0,10)});
+const openSec=(f,k)=>{if(!f.open.includes(k))f.open.push(k);if(k==='nums'&&!f.mk.length)f.mk=countersFor(f)};
+function startReport(focus){const f=U.rp=newReport();
+ if(focus==='story')openSec(f,'story');
+ if(focus==='count'){f.acts.push('helped');openSec(f,'nums')}
+ if(focus==='visit'){f.acts.push('visit');openSec(f,'what')}
+ if(focus==='photo')openSec(f,'photo');
+ render();scrollTo(0,0);locate();
  if(focus==='photo')setTimeout(()=>$('#f-photo')?.click(),250);
+ if(focus==='story')setTimeout(()=>$('[data-fi=story]')?.focus(),250);
 }
+/* open a saved report again: one still on this phone, or one already sent */
+function editReport(cid){const q=S.queue.find(x=>x.cid===cid),src=q||myReports().find(x=>x.cid===cid);if(!src)return;
+ const f=newReport();let note=String(src.note||'');const est=/\n?\n?\(Numbers are estimates\)$/.test(note);note=note.replace(/\n?\n?\(Numbers are estimates\)$/,'');
+ let story='';if(src.story||src.type==='story'){const i=note.indexOf('\n\nNote: ');story=i<0?note:note.slice(0,i);note=i<0?'':note.slice(i+8)}
+ Object.assign(f,{cid,ref:src.ref||'',placeLabel:src.ref?'':(src.placeLabel||''),pillar:src.pillar||'',other:!src.ref&&!!src.placeLabel,picking:false,acts:(src.activities||[]).filter(a=>a!=='photo'&&a!=='story'),m:{...(src.m||{})},est,story,note,
+  consentBy:src.consentBy||'',child:!!src.child,guardian:src.guardian||'',lat:src.lat??null,lng:src.lng??null,gps:src.lat?'kept':'off',date:src.date,
+  photos:q?[...(q.photos||[])]:[],oldPhotos:q?(q.photoStart||0):(src.photoCount||(src.photos||[]).length||0),voice:q?q.voice||null:null,
+  edit:q?(q.edit?'sent':'queue'):'sent',wasStatus:q?null:src.status});
+ f.mk=Object.keys(f.m);
+ if(f.acts.length)openSec(f,'what');if(f.mk.length)openSec(f,'nums');if(f.photos.length||f.oldPhotos)openSec(f,'photo');if(f.voice)openSec(f,'voice');if(f.story)openSec(f,'story');if(f.note)openSec(f,'note');
+ U.rp=f;render();scrollTo(0,0)}
 function locate(){const f=U.rp;if(!f||!navigator.geolocation){if(f){f.gps='off';paintGps()}return}
  try{navigator.geolocation.getCurrentPosition(p=>{if(U.rp!==f)return;f.lat=+p.coords.latitude.toFixed(5);f.lng=+p.coords.longitude.toFixed(5);f.acc=Math.round(p.coords.accuracy);f.gps='on';paintGps()},()=>{if(U.rp===f){f.gps='off';paintGps()}},{timeout:12000,maximumAge:300000,enableHighAccuracy:true})}catch{f.gps='off';paintGps()}}
-const gpsLine=f=>f.gps==='on'?`<span class="gps on">${FICO.pin} ${ft('gpsOn')} (±${f.acc||'?'} m)</span>`:f.gps==='wait'?`<span class="gps">${FICO.pin} ${ft('gpsWait')}</span>`:`<span class="gps">${FICO.pin} ${ft('gpsOff')}</span>`;
+const gpsLine=f=>f.gps==='kept'?`<span class="gps on">${FICO.pin} ${ft('gpsKept')}</span>`:f.gps==='on'?`<span class="gps on">${FICO.pin} ${ft('gpsOn')}${f.acc?` (±${f.acc} m)`:''}</span>`:f.gps==='wait'?`<span class="gps">${FICO.pin} ${ft('gpsWait')}</span>`:`<span class="gps">${FICO.pin} ${ft('gpsOff')}</span>`;
 function paintGps(){const g=$('#gpsline');if(g&&U.rp)g.innerHTML=gpsLine(U.rp)}
-const filled=f=>({where:!!(f.ref||f.placeLabel||f.gps==='on'),what:f.acts.length>0,nums:Object.values(f.m).some(v=>+v>0),media:f.photos.length>0||!!f.voice,story:!!f.story.trim(),consent:!!f.consentBy});
+const secHead=(k,title)=>`<div class="sechead"><h2>${title}</h2><button class="xbtn" data-f="close" data-k="${k}" aria-label="${ft('remove')} ${title}">×</button></div>`;
+function placePicker(f){
+ const s=f.search.toLowerCase(),hit=n=>!s||n.toLowerCase().includes(s);
+ const recent=(S.myPlaces||[]).filter(p=>hit(p.ref?place(p.ref).name:p.name)).slice(0,4);
+ const btn=(p)=>p.ref?`<button class="${f.ref===p.ref?'on':''}" data-f="place" data-k="${p.ref}"><span class="dot" style="background:${PCOL[place(p.ref).pillar]}"></span>${esc(place(p.ref).name)}</button>`
+  :`<button class="${!f.ref&&f.placeLabel===p.name?'on':''}" data-f="myplace" data-k="${esc(p.name)}" data-p="${p.pillar||''}"><span class="dot" style="background:${PCOL[p.pillar]||'#999'}"></span>${esc(p.name)}</button>`;
+ const all=PLACES.filter(p=>hit(p.name)&&!recent.some(r=>r.ref===p.id));
+ return `<input class="fsearch" data-fi="search" value="${esc(f.search)}" placeholder="${ft('searchPlace')}" aria-label="${ft('searchPlace')}">
+  ${recent.length?`<p class="mini-h">${ft('recentPlaces')}</p><div class="pgrid">${recent.map(btn).join('')}</div>`:''}
+  ${all.length?`<p class="mini-h">${ft('sitesH')}</p><div class="pgrid">${all.map(p=>btn({ref:p.id})).join('')}</div>`:''}
+  <button class="addrow ${f.other?'on':''}" data-f="other">+ ${ft('elsewhere')}</button>
+  ${f.other?`<label for="f-pl">${ft('placeName')}</label><input id="f-pl" data-fi="placeLabel" value="${esc(f.placeLabel)}" autocomplete="off" enterkeyhint="done">
+   <p class="mini-h">${ft('area')}</p><div class="seg2">${Object.entries(P).map(([k,v])=>`<button class="${f.pillar===k?'on':''}" data-f="pillar" data-k="${k}"><span class="dot" style="background:${PCOL[k]}"></span>${v}</button>`).join('')}</div>
+   ${f.placeLabel.trim()?`<button class="sm" style="margin-top:12px" data-f="placedone">${ft('done')}</button>`:''}`:''}`}
 function composer(f){
- const done=filled(f),needConsent=f.photos.length||f.voice||f.story.trim(),secs=[['where',ft('where')],['what',ft('what')],['nums',ft('nums')],['media',ft('media')],['story',ft('story')]].concat(needConsent?[['consent',ft('consent')]]:[]);
- const known=PLACES.filter(p=>!f.search||p.name.toLowerCase().includes(f.search.toLowerCase()));
- const mine=(S.myPlaces||[]).filter(p=>!f.search||p.name.toLowerCase().includes(f.search.toLowerCase()));
- return `<nav class="jump" aria-label="Sections">${secs.map(([k,l])=>`<button data-f="jump" data-k="${k}" class="${done[k]?'on':''}">${done[k]?'✓ ':''}${l}</button>`).join('')}</nav>
- <section class="fcard" id="sec-where"><h2>${ft('where')}</h2><div id="gpsline">${gpsLine(f)}</div>
-  <input class="fsearch" data-fi="search" value="${esc(f.search)}" placeholder="${ft('searchPlace')}" aria-label="${ft('searchPlace')}">
-  <div class="pgrid">${known.map(p=>`<button class="${f.ref===p.id?'on':''}" data-f="place" data-k="${p.id}"><span class="dot" style="background:${PCOL[p.pillar]}"></span>${esc(p.name)}</button>`).join('')}
-  ${mine.map(p=>`<button class="${!f.ref&&f.placeLabel===p.name?'on':''}" data-f="myplace" data-k="${esc(p.name)}" data-p="${p.pillar}"><span class="dot" style="background:${PCOL[p.pillar]||'#999'}"></span>${esc(p.name)}</button>`).join('')}
-  <button class="${f.other?'on':''}" data-f="other">+ ${ft('elsewhere')}</button></div>
-  ${f.other?`<label for="f-pl">${ft('placeName')}</label><input id="f-pl" data-fi="placeLabel" value="${esc(f.placeLabel)}" autocomplete="off">
-   <p style="font-weight:700;margin:12px 0 6px">${ft('area')}</p><div class="seg2">${Object.entries(P).map(([k,v])=>`<button class="${f.pillar===k?'on':''}" data-f="pillar" data-k="${k}"><span class="dot" style="background:${PCOL[k]}"></span>${v}</button>`).join('')}</div>`:''}</section>
- <section class="fcard" id="sec-what"><h2>${ft('what')}</h2><p class="muted" style="margin:0 0 10px">${ft('pickMany')}</p>
-  <div class="agrid">${ACTS.map(([k,,,ic])=>`<button class="${f.acts.includes(k)?'on':''}" data-f="act" data-k="${k}" aria-pressed="${f.acts.includes(k)}">${FICO[ic]}<span>${actLabel(k)}</span></button>`).join('')}</div></section>
- <section class="fcard" id="sec-nums"><h2>${ft('nums')}</h2>
-  ${countersFor(f).map(k=>`<div class="counter"><label for="c-${k}">${COUNTERS[k]||k}</label>
-   <div class="crow"><button class="ghost" data-f="inc" data-k="${k}" data-d="-1" aria-label="Minus one">−</button><input id="c-${k}" data-fnum="${k}" type="number" inputmode="numeric" min="0" value="${f.m[k]??''}" placeholder="0"><button data-f="inc" data-k="${k}" data-d="1" aria-label="Plus one">+1</button></div>
-   <div class="row" style="gap:6px;margin-top:8px">${[5,10,20].map(n=>`<button class="sm ghost" data-f="inc" data-k="${k}" data-d="${n}">+${n}</button>`).join('')}${k!=='revenue'&&k!=='hours'?`<button class="sm" data-f="tally" data-k="${k}">${FICO.count} ${ft('tapCount')}</button>`:''}</div></div>`).join('')}
-  <label class="chk"><input type="checkbox" data-fc="est" ${f.est?'checked':''}>${ft('estimate')}</label></section>
- <section class="fcard" id="sec-media"><h2>${ft('media')}</h2>
-  <label class="bigbtn" for="f-photo">${FICO.camera}<span>${ft('addPhoto')}</span></label><input id="f-photo" type="file" accept="image/*" capture="environment" multiple hidden>
-  ${f.photos.length?`<div class="thumbs">${f.photos.map((p,i)=>`<span><img src="${p}" alt="Photo ${i+1}"><button data-f="rmphoto" data-k="${i}" aria-label="Remove photo">×</button></span>`).join('')}</div>`:''}
-  ${f.psize?`<p class="muted">${f.psize}</p>`:''}
-  <button class="bigbtn ${U.rec?'rec':''}" data-f="rec">${FICO.story}<span>${U.rec?ft('stop'):ft('record')}</span></button>
-  ${f.voice?`<audio controls src="${f.voice}" style="width:100%;margin-top:8px"></audio>`:''}</section>
- <section class="fcard" id="sec-story"><h2>${ft('story')}</h2><textarea data-fi="story" rows="4" placeholder="${ft('storyHint')}" aria-label="${ft('story')}">${esc(f.story)}</textarea>
-  <label for="f-note" style="margin-top:14px">${ft('note')}</label><textarea id="f-note" data-fi="note" rows="2">${esc(f.note)}</textarea></section>
- ${needConsent?`<section class="fcard" id="sec-consent"><h2>${ft('consent')}</h2><label for="f-cb">${ft('who')}</label><input id="f-cb" data-fi="consentBy" value="${esc(f.consentBy)}">
+ const needConsent=f.photos.length||f.oldPhotos||f.voice||f.story.trim(),chosen=f.ref||(f.other&&f.placeLabel.trim());
+ const avail=DETAILS.filter(([k])=>!f.open.includes(k));
+ const S_={
+  what:()=>`<section class="fcard" id="sec-what">${secHead('what',ft('what'))}<div class="agrid">${ACTS.map(([k,,,ic])=>`<button class="${f.acts.includes(k)?'on':''}" data-f="act" data-k="${k}" aria-pressed="${f.acts.includes(k)}">${FICO[ic]}<span>${actLabel(k)}</span></button>`).join('')}</div></section>`,
+  nums:()=>`<section class="fcard" id="sec-nums">${secHead('nums',ft('nums'))}
+   ${f.mk.map(k=>`<div class="counter"><div class="row" style="justify-content:space-between;gap:6px"><label for="c-${k}">${COUNTERS[k]||k}</label>${f.mk.length>1?`<button class="linkbtn" data-f="rmnum" data-k="${k}">${ft('remove')}</button>`:''}</div>
+    <div class="crow"><button class="ghost" data-f="inc" data-k="${k}" data-d="-1" aria-label="Minus one">−</button><input id="c-${k}" data-fnum="${k}" type="number" inputmode="numeric" min="0" value="${f.m[k]??''}" placeholder="0"><button data-f="inc" data-k="${k}" data-d="1" aria-label="Plus one">+1</button></div>
+    <div class="row" style="gap:6px;margin-top:8px">${[5,10].map(n=>`<button class="sm ghost" data-f="inc" data-k="${k}" data-d="${n}">+${n}</button>`).join('')}${k!=='revenue'&&k!=='hours'?`<button class="sm" data-f="tally" data-k="${k}">${FICO.count} ${ft('tapCount')}</button>`:''}</div></div>`).join('')}
+   ${Object.keys(COUNTERS).some(k=>!f.mk.includes(k))?`<details class="morenums"><summary>+ ${ft('otherNum')}</summary><div class="row" style="gap:6px;margin-top:8px">${Object.keys(COUNTERS).filter(k=>!f.mk.includes(k)).map(k=>`<button class="chip" data-f="addnum" data-k="${k}">${COUNTERS[k]}</button>`).join('')}</div></details>`:''}
+   <label class="chk"><input type="checkbox" data-fc="est" ${f.est?'checked':''}>${ft('estimate')}</label></section>`,
+  photo:()=>`<section class="fcard" id="sec-photo">${secHead('photo',ft('qPhoto'))}
+   ${f.oldPhotos?`<p class="muted" style="margin:0 0 8px">${f.oldPhotos} ${ft('photosSent')}</p>`:''}
+   ${f.photos.length?`<div class="thumbs">${f.photos.map((p,i)=>`<span><img src="${p}" alt="Photo ${i+1}"><button data-f="rmphoto" data-k="${i}" aria-label="Remove photo">×</button></span>`).join('')}</div>`:''}
+   <label class="bigbtn" for="f-photo">${FICO.camera}<span>${f.photos.length?ft('addAnother'):ft('addPhoto')}</span></label><input id="f-photo" type="file" accept="image/*" capture="environment" multiple hidden>
+   ${f.psize?`<p class="muted" style="margin:0">${f.psize}</p>`:''}</section>`,
+  voice:()=>`<section class="fcard" id="sec-voice">${secHead('voice',ft('voice'))}
+   ${f.voice?`<audio controls src="${f.voice}" style="width:100%;margin-bottom:8px"></audio>`:''}
+   <button class="bigbtn ${U.rec?'rec':''}" data-f="rec">${FICO.story}<span>${U.rec?ft('stop'):f.voice?ft('recordAgain'):ft('record')}</span></button></section>`,
+  story:()=>`<section class="fcard" id="sec-story">${secHead('story',ft('story'))}<textarea data-fi="story" rows="4" placeholder="${ft('storyHint')}" aria-label="${ft('story')}">${esc(f.story)}</textarea></section>`,
+  note:()=>`<section class="fcard" id="sec-note">${secHead('note',ft('note'))}<textarea id="f-note" data-fi="note" rows="2" placeholder="${ft('noteHint')}" aria-label="${ft('note')}">${esc(f.note)}</textarea></section>`};
+ return `${f.edit?`<div class="editbar"><b>${ft('editing')}</b>${f.edit==='sent'&&f.wasStatus==='approved'?`<span>${ft('editApproved')}</span>`:f.edit==='sent'?`<span>${ft('editSent')}</span>`:''}</div>`:''}
+ <section class="fcard" id="sec-where"><h2>${ft('where')}</h2>
+  ${chosen&&!f.picking?`<div class="chosen"><span class="dot" style="background:${PCOL[f.ref?place(f.ref).pillar:f.pillar]||'#999'}"></span><b>${esc(f.ref?place(f.ref).name:f.placeLabel)}</b><button class="linkbtn" data-f="pick">${ft('change')}</button></div>`:placePicker(f)}
+  <div id="gpsline">${gpsLine(f)}</div></section>
+ ${DETAILS.filter(([k])=>f.open.includes(k)).map(([k])=>S_[k]()).join('')}
+ ${needConsent?`<section class="fcard consent" id="sec-consent"><h2>${ft('consent')}</h2><p class="muted" style="margin:0 0 8px">${ft('consentWhy')}</p><label for="f-cb">${ft('who')}</label><input id="f-cb" data-fi="consentBy" value="${esc(f.consentBy)}">
   <label class="chk"><input type="checkbox" data-fc="child" ${f.child?'checked':''}>${ft('child')}</label>${f.child?`<label for="f-g">${ft('guardian')}</label><input id="f-g" data-fi="guardian" value="${esc(f.guardian)}">`:''}</section>`:''}
+ ${avail.length?`<section class="adddetails"><h2 class="fh2">${f.open.length?ft('addMore'):ft('addDetails')}</h2><div class="dgrid">${avail.map(([k,l,ic])=>`<button data-f="open" data-k="${k}">${FICO[ic]}<span>${ft(l)}</span></button>`).join('')}</div></section>`:''}
  <p id="ferr2" role="alert" class="ferr"></p>
- <div class="savebar"><button class="ghost" data-f="cancel">${ft('cancel')}</button><button data-f="save">${ft('save')}</button></div>`}
+ <div class="savebar"><button class="ghost" data-f="cancel">${ft('cancel')}</button><button data-f="save">${f.edit?ft('saveChanges'):ft('save')}</button></div>`}
 const tallyView=()=>`<div class="tally" role="dialog" aria-label="${ft('tapCount')}"><p>${COUNTERS[U.tally.k]||U.tally.k}</p>
  <button class="tapper" data-f="tap" aria-label="Add one"><b>${U.tally.n}</b><span>${ft('tapCount')}</span></button>
  <div class="row" style="justify-content:center"><button class="ghost" data-f="tundo">${ft('undo')}</button><button data-f="tdone">${ft('done')}</button></div></div>`;
 const primaryType=f=>f.story.trim()||f.voice?'story':f.acts.includes('business')?'business':f.acts.includes('built')?'built':['helped','food','school','training'].some(a=>f.acts.includes(a))?'served':f.acts.includes('visit')?'visit':'report';
 function saveReport(){const f=U.rp,err=$('#ferr2'),bad=m=>{err.textContent=m;err.scrollIntoView({behavior:'smooth',block:'center'})};
- const m={};Object.entries(f.m).forEach(([k,v])=>{if(v!==''&&v!=null&&+v>0)m[k]=+v});
- if(!f.acts.length&&!Object.keys(m).length&&!f.photos.length&&!f.voice&&!f.story.trim()&&!f.note.trim())return bad(ft('needOne'));
- if((f.photos.length||f.voice||f.story.trim())&&!f.consentBy.trim())return bad(ft('needConsent'));
+ const m={};f.mk.forEach(k=>{const v=f.m[k];if(v!==''&&v!=null&&+v>0)m[k]=+v});
+ if(!f.acts.length&&!Object.keys(m).length&&!f.photos.length&&!f.oldPhotos&&!f.voice&&!f.story.trim()&&!f.note.trim())return bad(ft('needOne'));
+ if((f.photos.length||f.oldPhotos||f.voice||f.story.trim())&&!f.consentBy.trim())return bad(ft('needConsent'));
  if(f.child&&!f.guardian.trim())return bad(ft('needGuardian'));
  const p=f.ref?place(f.ref):null,pillar=p?p.pillar:(f.pillar||(f.acts.includes('school')?'education':f.acts.includes('business')?'jobs':'needs'));
  const label=f.ref?'':(f.placeLabel.trim()||(f.gps==='on'?`GPS ${f.lat}, ${f.lng}`:'Place not given'));
- if(!f.ref&&f.placeLabel.trim()){S.myPlaces=(S.myPlaces||[]).filter(x=>x.name!==f.placeLabel.trim());S.myPlaces.unshift({name:f.placeLabel.trim(),pillar});S.myPlaces=S.myPlaces.slice(0,8)}
- const note=[f.story.trim(),f.note.trim()?(f.story.trim()?'Note: ':'')+f.note.trim():'',f.est?'(Numbers are estimates)':''].filter(Boolean).join('\n\n');
- const acts=[...new Set([...f.acts,...(f.photos.length?['photo']:[]),...(f.story.trim()||f.voice?['story']:[])])];
- S.queue.push({cid:f.cid,ref:f.ref||null,placeLabel:label,pillar,activities:acts,type:primaryType(f),date:new Date().toISOString().slice(0,10),m,note,photos:f.photos,voice:f.voice,story:primaryType(f)==='story',consentBy:f.consentBy.trim(),child:f.child,guardian:f.guardian.trim(),by:U.user||'You (field app)',lat:f.lat??(p?p.lat:null),lng:f.lng??(p?p.lng:null),mine:true,saved:Date.now()});
- U.rp=null;save();toast(online()?ft('savedOn'):ft('savedOff'));render();scrollTo(0,0);if(online())setTimeout(sync,400)}
+ const mp=f.ref?{ref:f.ref}:f.placeLabel.trim()?{name:f.placeLabel.trim(),pillar}:null; /* remember places for next time */
+ if(mp){S.myPlaces=[mp,...(S.myPlaces||[]).filter(x=>mp.ref?x.ref!==mp.ref:x.name!==mp.name)].slice(0,6)}
+ const story=f.story.trim(),note=[story,f.note.trim()?(story?'Note: ':'')+f.note.trim():'',f.est?'(Numbers are estimates)':''].filter(Boolean).join('\n\n');
+ const acts=[...new Set([...f.acts,...(f.photos.length||f.oldPhotos?['photo']:[]),...(story||f.voice?['story']:[])])];
+ const rec={cid:f.cid,ref:f.ref||null,placeLabel:label,pillar,activities:acts,type:primaryType(f),date:f.date,m,note,photos:f.photos,voice:f.voice,story:primaryType(f)==='story',consentBy:f.consentBy.trim(),child:f.child,guardian:f.guardian.trim(),by:U.user||'You (field app)',lat:f.lat??(p?p.lat:null),lng:f.lng??(p?p.lng:null),mine:true,saved:Date.now()};
+ if(f.edit==='sent'){rec.edit=true;rec.photoStart=f.oldPhotos}
+ const i=S.queue.findIndex(q=>q.cid===f.cid);if(i>=0)S.queue[i]=rec;else S.queue.push(rec);
+ U.rp=null;save();toast(U.api&&!U.user?ft('savedSignIn'):online()?ft('savedOn'):ft('savedOff'));render();scrollTo(0,0);if(online())setTimeout(sync,400)}
 async function compress(file){const img=await createImageBitmap(file);const k=Math.min(1,1024/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.6)}
 /* re-render the report without losing scroll position or the keyboard */
 function refreshF(){const y=scrollY,a=document.activeElement?.id;render();scrollTo(0,y);if(a)document.getElementById(a)?.focus()}
+const goTo=id=>setTimeout(()=>document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'center'}),40);
 
 document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-f]');if(!b)return;const a=b.dataset.f,k=b.dataset.k,f=U.rp;
  const F={
   home(){ev.preventDefault();U.rp=null;render()},ping(){U.net='checking';paintNet();checkNet()},lang(){U.lang=U.lang==='en'?'pij':'en';f?refreshF():render()},
-  new(){startReport('where')},quick(){startReport(k)},sendnow(){sync()},
-  jump(){document.getElementById('sec-'+k)?.scrollIntoView({behavior:'smooth',block:'start'})},
-  place(){f.ref=f.ref===k?'':k;f.other=false;f.placeLabel='';refreshF()},
-  myplace(){f.ref='';f.other=true;f.placeLabel=k;f.pillar=b.dataset.p||'';refreshF()},
+  signin(){U.back='field';location.hash='admin'},new(){startReport()},quick(){startReport(k)},sendnow(){sync(true)},edit(){editReport(k)},
+  open(){openSec(f,k);refreshF();goTo('sec-'+k);if(k==='photo')setTimeout(()=>$('#f-photo')?.click(),200);if(k==='story'||k==='note')setTimeout(()=>$(`#sec-${k} textarea`)?.focus(),300)},
+  close(){f.open=f.open.filter(x=>x!==k);if(k==='what')f.acts=[];if(k==='nums'){f.m={};f.mk=[];f.est=false}if(k==='photo')f.photos=[];if(k==='voice')f.voice=null;if(k==='story')f.story='';if(k==='note')f.note='';refreshF()},
+  pick(){f.picking=true;refreshF()},placedone(){f.picking=false;f.search='';refreshF()},
+  place(){f.ref=k;f.other=false;f.placeLabel='';f.picking=false;f.search='';refreshF()},
+  myplace(){f.ref='';f.other=true;f.placeLabel=k;f.pillar=b.dataset.p||'';f.picking=false;f.search='';refreshF()},
   other(){f.other=!f.other;f.ref='';refreshF();if(f.other)setTimeout(()=>$('#f-pl')?.focus(),50)},
   pillar(){f.pillar=k;refreshF()},
   act(){f.acts=f.acts.includes(k)?f.acts.filter(x=>x!==k):[...f.acts,k];refreshF()},
-  inc(){f.m[k]=Math.max(0,(+f.m[k]||0)+(+b.dataset.d));refreshF()},
+  inc(){f.m[k]=Math.max(0,(+f.m[k]||0)+(+b.dataset.d));const el=document.getElementById('c-'+k);if(el)el.value=f.m[k];else refreshF()},
+  addnum(){f.mk.push(k);refreshF();setTimeout(()=>document.getElementById('c-'+k)?.focus(),50)},
+  rmnum(){f.mk=f.mk.filter(x=>x!==k);delete f.m[k];refreshF()},
   tally(){U.tally={k,n:+f.m[k]||0};render()},
   tap(){U.tally.n++;const t=b.querySelector('b');if(t)t.textContent=U.tally.n;try{navigator.vibrate?.(15)}catch{}},
   tundo(){U.tally.n=Math.max(0,U.tally.n-1);render()},
@@ -1088,7 +1144,8 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-f]
  if(F[a]){ev.preventDefault();await F[a]()}});
 document.addEventListener('input',ev=>{const t=ev.target,f=U.rp;if(!f)return;
  if(t.dataset.fi){f[t.dataset.fi]=t.value;if(t.dataset.fi==='search'){const y=scrollY;render();const s=document.querySelector('[data-fi=search]');s.focus();s.setSelectionRange(s.value.length,s.value.length);scrollTo(0,y)}
-  if(['story','consentBy'].includes(t.dataset.fi)){const had=!!$('#sec-consent'),need=!!(f.photos.length||f.voice||f.story.trim());if(had!==need)refreshF()}}
+  if(t.dataset.fi==='placeLabel'&&!!$('[data-f=placedone]')!==!!t.value.trim())refreshF();
+  if(t.dataset.fi==='story'){const had=!!$('#sec-consent'),need=!!(f.photos.length||f.oldPhotos||f.voice||f.story.trim());if(had!==need)refreshF()}}
  if(t.dataset.fnum)f.m[t.dataset.fnum]=t.value===''?'':Math.max(0,+t.value)});
 document.addEventListener('change',async ev=>{const t=ev.target,f=U.rp;if(!f)return;
  if(t.dataset.fc){f[t.dataset.fc]=t.checked;refreshF()}
@@ -1096,9 +1153,12 @@ document.addEventListener('change',async ev=>{const t=ev.target,f=U.rp;if(!f)ret
   f.psize=`${(before/1024).toFixed(0)} KB → ${(after/1024).toFixed(0)} KB (shrunk to save data)`;refreshF()}});
 
 /* demo-mode sync (GitHub Pages, no server): move the queue into this browser's "database" */
-function sync(){if(U.api)return apiSync();if(!online()||!S.queue.length)return;const n=S.queue.length;
- S.queue.forEach(q=>{if(!S.entries.some(e=>e.cid===q.cid)){S.entries.push(Object.assign({},q,{id:'E-'+(++S.nid),status:'pending'}));if(q.consentBy)S.consents.push({id:'C-'+(++S.nid),entry:'E-'+S.nid,who:q.consentBy,date:q.date,child:!!q.child,guardian:q.guardian||'',withdrawn:false})}});
- S.queue=[];S.lastSync=Date.now();save();toast(`${n} report${n>1?'s':''} sent ✓`);if(location.hash==='#field'&&(U.rp||U.tally))paintNet();else render()}
+function sync(manual){if(U.api)return apiSync(manual);if(!online()||!S.queue.length)return;const n=S.queue.length;
+ S.queue.forEach(q=>{const ex=S.entries.find(e=>e.cid===q.cid);
+  if(ex&&q.edit){const old=ex.photos||[];Object.assign(ex,q,{id:ex.id,photos:[...old,...(q.photos||[])],status:'pending',edited:true});delete ex.edit;
+   const c=S.consents.find(c=>c.entry===ex.id);if(q.consentBy){if(c)Object.assign(c,{who:q.consentBy,child:!!q.child,guardian:q.guardian||''});else S.consents.push({id:'C-'+(++S.nid),entry:ex.id,who:q.consentBy,date:q.date,child:!!q.child,guardian:q.guardian||'',withdrawn:false})}}
+  else if(!ex){S.entries.push(Object.assign({},q,{id:'E-'+(++S.nid),status:'pending'}));if(q.consentBy)S.consents.push({id:'C-'+(++S.nid),entry:'E-'+S.nid,who:q.consentBy,date:q.date,child:!!q.child,guardian:q.guardian||'',withdrawn:false})}});
+ S.queue=[];S.lastSync=Date.now();save();if(location.hash==='#field')toast(`${n} report${n>1?'s':''} sent ✓`);if(location.hash==='#field'&&(U.rp||U.tally))paintNet();else if(location.hash==='#field')render()}
 setInterval(()=>{if(S.queue.length&&online())sync()},15000);
 
 /* ============ REQUIREMENTS MAP ============ */
@@ -1258,15 +1318,23 @@ V.conversation=()=>{if(!U.api)return _convView();const c=U.conv;
 const loadConv=async()=>{if(!U.token)return;try{U.conv=await api('GET','/api/public/conversation/'+encodeURIComponent(U.token))}catch(e){fail(e)}render()};
 
 /* field app: send the queue to the server; saved or already-received reports leave the phone */
-async function apiSync(){
-  if(!online()||!S.queue.length||U.syncing)return;U.syncing=true;
-  try{const r=await api('POST','/api/field/entries',{entries:S.queue});
-    const done=new Set([...r.saved,...r.duplicates]);S.queue=S.queue.filter(x=>!done.has(x.cid));S.lastSync=Date.now();
-    toast(`${r.saved.length} report${r.saved.length===1?'':'s'} sent ✓`+(r.rejected.length?` · ${r.rejected.length} need a fix`:''));
-    if(U.user)await loadAdmin();
-  }catch(e){toast(e.status===401?'Sign in (Staff admin) once to send reports':'Not sent yet — will retry: '+e.message)}
-  U.syncing=false;if(location.hash==='#field'&&(U.rp||U.tally))paintNet();else render();
+async function apiSync(manual){
+  /* Only staff can send reports. Until someone signs in, reports wait quietly on the phone:
+     no messages pop up on the public site, and nothing re-draws the page. */
+  if(!U.user||!online()||!S.queue.length||U.syncing)return;U.syncing=true;
+  const here=location.hash==='#field';
+  try{const r=await api('POST','/api/field/entries',{entries:S.queue.map(({problem,...q})=>q)});
+    const done=new Set([...r.saved,...r.duplicates]),bad=new Set(r.rejected);
+    S.queue=S.queue.filter(x=>!done.has(x.cid));S.queue.forEach(x=>{x.problem=bad.has(x.cid)});S.lastSync=Date.now();save();
+    if(here||manual)toast((r.saved.length?`${r.saved.length} report${r.saved.length===1?'':'s'} sent ✓`:'Nothing new to send')+(r.rejected.length?` · ${r.rejected.length} need${r.rejected.length===1?'s':''} a fix`:''));
+    await loadMine(true);if(location.hash==='#admin')await loadAdmin();
+  }catch(e){if(e.status===401){U.user=null;U.role=null}else if(here||manual)toast('Not sent yet — will try again')}
+  U.syncing=false;
+  if(location.hash==='#field'){if(U.rp||U.tally)paintNet();else render()}else if(location.hash==='#admin')render();
 }
+async function loadMine(force){if(!U.api||!U.user)return;if(!force&&Date.now()-(U.mineAt||0)<60000)return;U.mineAt=Date.now();
+  try{const r=await api('GET','/api/field/mine'),same=JSON.stringify(r)===JSON.stringify(S.mineCache);S.mineCache=r;save();
+    if(!same&&location.hash==='#field'&&!U.rp&&!U.tally)render()}catch{}}
 
 document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target,kind=f.dataset.form;
   const mine=['login','mfa','inquiry','donorReply','site','apply'];if(!mine.includes(kind))return;
@@ -1274,7 +1342,7 @@ document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target
   try{
     if(kind==='login'){const r=await api('POST','/api/auth/login',{email:fd.get('email'),password:fd.get('pw')});U.step=r.next;U.qr=null;render();
       if(r.next==='mfa-setup'){U.qr=(await api('POST','/api/auth/mfa/setup')).qr;render()}}
-    if(kind==='mfa'){const r=await api('POST','/api/auth/mfa',{code:fd.get('code')});U.user=r.staff.name;U.role=r.staff.role;U.step=null;U.tab='today';await loadAdmin();render();if(S.queue.length)apiSync()}
+    if(kind==='mfa'){const r=await api('POST','/api/auth/mfa',{code:fd.get('code')});U.user=r.staff.name;U.role=r.staff.role;U.step=null;U.tab='today';await loadAdmin();if(U.back){const g=U.back;U.back=null;location.hash=g}render();apiSync();loadMine(true)}
     if(kind==='inquiry'){const err=$('#ferr');if(!fd.get('consent')){err.textContent='Please tick the box so we can reply to you.';return}
       const r=await api('POST','/api/public/inquiries',{type:fd.get('type'),name:fd.get('name'),email:fd.get('email'),message:fd.get('message'),phone:fd.get('phone'),org:fd.get('org'),country:fd.get('country'),giving:fd.get('giving'),university:fd.get('university'),pillars:fd.getAll('pillars'),support:fd.getAll('support'),consent:true,website:fd.get('website'),source:U.prefill?'#involved':'#contact'});
       U.token=r.token;U.conv=null;U.lastOwner='';U.lastReply=`Your private conversation link:\n${location.origin}/?c=${r.token}#conversation`;U.prefill='';location.hash='thanks'}

@@ -66,6 +66,16 @@ const ok = m => console.log('  ✓', m);
   r = await admin('GET', '/api/admin/entries?status=pending'); const tv = r.body.find(e => e.placeLabel === 'Tenaru village');
   assert.ok(tv && tv.pillar === 'needs' && tv.activities.length === 3 && tv.m.served === 37); ok('admin sees the village name, focus area, activities and count');
 
+  // Editing a report after it synced.
+  const tvEdit = { cid: tv.cid, edit: true, placeLabel: 'Tenaru village', pillar: 'needs', activities: ['visit', 'food'], type: 'served', date: '2026-12-02', m: { served: 41, food: 12 }, note: 'Counted again', photos: [tinyJpeg], photoStart: 0, story: false, consentBy: 'Village chief' };
+  r = await viewer('POST', '/api/field/entries', { entries: [tvEdit] }); assert.deepEqual(r.body.rejected, [tv.cid]); ok("someone else's report can't be edited by a viewer");
+  r = await admin('POST', '/api/field/entries', { entries: [tvEdit] }); assert.deepEqual(r.body.saved, [tv.cid]);
+  r = await admin('POST', '/api/field/entries', { entries: [tvEdit] }); // retry: still one photo, no duplicate report
+  r = await admin('GET', '/api/admin/entries?status=pending'); const tv2 = r.body.filter(e => e.cid === tv.cid);
+  assert.equal(tv2.length, 1); assert.ok(tv2[0].edited && tv2[0].m.served === 41 && tv2[0].m.food === 12 && tv2[0].activities.length === 2 && tv2[0].photos.length === 1);
+  ok('the writer can edit a synced report; numbers replaced, photo added once, marked Edited');
+  r = await admin('GET', '/api/field/mine'); assert.ok(r.body.some(e => e.cid === tv.cid && e.m.served === 41 && e.photoCount === 1)); ok('field app lists your own reports so you can reopen them');
+
   // Consent rules.
   r = await admin('POST', '/api/field/entries', { entries: [{ cid: crypto.randomUUID(), ref: 'school', type: 'story', date: '2026-12-01', note: 'A story', child: true, consentBy: 'Parent' }] });
   assert.equal(r.body.rejected.length, 1); ok('a story showing a child without a guardian name is rejected');

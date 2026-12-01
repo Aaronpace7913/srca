@@ -14,6 +14,8 @@ const STEPS = [
   `ALTER TABLE field_entry ADD CONSTRAINT field_entry_entry_type_check CHECK (entry_type IN ('baseline','visit','served','built','business','story','report'))`,
   `ALTER TABLE field_entry DROP CONSTRAINT IF EXISTS field_entry_place_check`,
   `ALTER TABLE field_entry ADD CONSTRAINT field_entry_place_check CHECK (place_id IS NOT NULL OR place_label IS NOT NULL)`,
+  // 2026-12: field staff can edit a report after it syncs.
+  `ALTER TABLE field_entry ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ`,
 ];
 
 module.exports = async function migrate() {

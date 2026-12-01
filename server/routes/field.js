@@ -27,6 +27,7 @@ router.post('/entries', requireStaff, wrap(async (req, res) => {
     if (hasMedia && !clean(e.consentBy)) { rejected.push(e.cid); continue; }           // consent required for photos and stories
     if (e.child && !clean(e.guardian)) { rejected.push(e.cid); continue; }              // children need a guardian's consent
     const result = await tx(async t => {
+      if (e.edit) return editEntry(t, req, e, hasMedia, photos);
       // A listed place (ref) or a place the field worker typed in (placeLabel + focus area).
       const [place] = e.ref ? await t('SELECT place_id FROM place WHERE code=$1', [String(e.ref)]) : [];
       const label = clean(e.placeLabel, 200);
@@ -51,8 +52,53 @@ router.post('/entries', requireStaff, wrap(async (req, res) => {
   }
   // Photos are stored after the report itself, so a slow photo never blocks the numbers.
   for (const [id, dataUrl, i] of photos) await savePhoto(id, dataUrl, 'p' + i);
-  if (saved.length) await audit(req, 'Field reports synced', `${saved.length} new, ${duplicates.length} already had`);
+  const edits = items.filter(e => e.edit && saved.includes(e.cid)).length;
+  if (saved.length) await audit(req, 'Field reports synced', `${saved.length - edits} new, ${edits} edited, ${duplicates.length} already had`);
   res.json({ saved, duplicates, rejected });
+}));
+
+// Change a report that already synced. Allowed for the person who wrote it, or an editor/admin.
+// The edit goes back to "pending" so a reviewer checks it before the public numbers change.
+async function editEntry(t, req, e, hasMedia, photos) {
+  const [fe] = await t('SELECT entry_id, recorded_by, review_status FROM field_entry WHERE client_id=$1 FOR UPDATE', [e.cid]);
+  if (!fe) return 'rejected';
+  const me = req.session.staff;
+  if (fe.recorded_by !== me.id && !['editor', 'admin'].includes(me.role)) return 'rejected';
+  const [place] = e.ref ? await t('SELECT place_id FROM place WHERE code=$1', [String(e.ref)]) : [];
+  const label = clean(e.placeLabel, 200);
+  if (!place && !label) return 'rejected';
+  const acts = (Array.isArray(e.activities) ? e.activities : []).filter(a => ACTIVITIES.includes(a));
+  await t(`UPDATE field_entry SET place_id=$2, place_label=$3, pillar_id=(SELECT pillar_id FROM pillar WHERE code=$4), activities=$5, entry_type=$6,
+      entry_date=$7, latitude=$8, longitude=$9, note=$10, review_status='pending', reviewed_by=NULL, reviewed_at=NULL, updated_at=now()
+    WHERE entry_id=$1`,
+    [fe.entry_id, place ? place.place_id : null, place ? null : label, place ? null : (PILLARS.includes(e.pillar) ? e.pillar : null), acts, e.type, e.date, num(e.lat), num(e.lng), clean(e.note, 4000) || null]);
+  await t('DELETE FROM entry_metric WHERE entry_id=$1', [fe.entry_id]);
+  for (const [code, v] of Object.entries(e.m || {})) {
+    if (num(v) == null || num(v) < 0) continue;
+    await t('INSERT INTO entry_metric (entry_id, metric_id, value) SELECT $1, metric_id, $3 FROM metric WHERE code=$2', [fe.entry_id, code, num(v)]);
+  }
+  if (hasMedia) await t(`INSERT INTO consent (entry_id, given_by, given_on, is_child, guardian_name) VALUES ($1,$2,$3,$4,$5)
+      ON CONFLICT (entry_id) DO UPDATE SET given_by=EXCLUDED.given_by, is_child=EXCLUDED.is_child, guardian_name=EXCLUDED.guardian_name`,
+    [fe.entry_id, clean(e.consentBy, 200), e.date, !!e.child, clean(e.guardian, 200) || null]);
+  // New photos are numbered after the ones already sent, so a retried edit can't add the same photo twice.
+  const start = Math.max(0, Math.min(50, parseInt(e.photoStart, 10) || 0));
+  (e.photos || []).slice(0, 6).forEach((p, i) => photos.push([fe.entry_id, p, start + i]));
+  return 'saved';
+}
+
+// The signed-in person's own recent reports, so they can see what happened to them and fix one.
+router.get('/mine', requireStaff, wrap(async (req, res) => {
+  const rows = await q(`
+    SELECT fe.entry_id, fe.client_id AS cid, p.code AS ref, fe.place_label, COALESCE(pl.code, epl.code) AS pillar, fe.activities, fe.entry_type AS type,
+      to_char(fe.entry_date,'YYYY-MM-DD') AS date, fe.latitude::float AS lat, fe.longitude::float AS lng, fe.note, fe.review_status AS status,
+      c.given_by, c.is_child, c.guardian_name, (SELECT count(*)::int FROM photo ph WHERE ph.entry_id=fe.entry_id) AS photo_count,
+      COALESCE((SELECT json_object_agg(m.code, em.value::float) FROM entry_metric em JOIN metric m USING (metric_id) WHERE em.entry_id=fe.entry_id), '{}') AS m
+    FROM field_entry fe LEFT JOIN place p ON p.place_id=fe.place_id LEFT JOIN pillar pl ON pl.pillar_id=p.pillar_id LEFT JOIN pillar epl ON epl.pillar_id=fe.pillar_id
+    LEFT JOIN consent c ON c.entry_id=fe.entry_id
+    WHERE fe.recorded_by=$1 AND fe.entry_type<>'baseline' ORDER BY COALESCE(fe.updated_at, fe.created_at) DESC LIMIT 30`, [req.session.staff.id]);
+  res.json(rows.map(r => ({ cid: r.cid, ref: r.ref, placeLabel: r.place_label, pillar: r.pillar, activities: r.activities || [], type: r.type, date: r.date,
+    lat: r.lat, lng: r.lng, note: r.note || '', status: r.status, story: r.type === 'story', consentBy: r.given_by || '', child: !!r.is_child, guardian: r.guardian_name || '',
+    photoCount: r.photo_count, m: r.m })));
 }));
 
 // Background photo upload for a report that already synced (lets photos resume after a dropout).
