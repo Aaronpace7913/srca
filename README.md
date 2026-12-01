@@ -10,7 +10,8 @@ Website, staff admin and offline field app for **Solomon Rise & Care**, a non-pr
 | --- | --- |
 | `index.html` | The whole prototype: public site, staff admin and field app in one file. No build step. |
 | `img/` | Photos from SR&C's deck, cropped and compressed to about 100 KB each. |
-| `manifest.json`, `sw.js`, `icon-*.png` | Make the field app installable on Android ("Add to Home screen") and able to open with no signal. |
+| `brand/` | Logo and brand kit: guide (`brand/index.html`, PDF), logos in SVG/PNG/PDF, editable source. See `brand/README.md`. |
+| `manifest.json`, `sw.js`, `icon-*.png`, `favicon.ico` | Make the field app installable on Android ("Add to Home screen") and able to open with no signal. |
 
 ## Try it
 
@@ -29,7 +30,7 @@ Website, staff admin and offline field app for **Solomon Rise & Care**, a non-pr
 
 ## Still to build (team)
 
-Node/Express + PostgreSQL backend (IS 402/403) · real login, MFA and sessions (cookies) · IndexedDB + background photo upload · real email (SPF/DKIM/DMARC) · AI API · AWS Beanstalk deployment (IS 404) · logo and brand kit · handoff docs.
+Node/Express + PostgreSQL backend (IS 402/403) · real login, MFA and sessions (cookies) · IndexedDB + background photo upload · real email (SPF/DKIM/DMARC) · AI API · AWS Beanstalk deployment (IS 404) · handoff docs.
 
 ## Working together
 
