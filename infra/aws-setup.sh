@@ -99,7 +99,7 @@ aws elasticbeanstalk describe-applications --application-names $APP --query 'App
   aws elasticbeanstalk create-application --application-name $APP >/dev/null
 BUCKET=$(aws elasticbeanstalk create-storage-location --query S3Bucket --output text)
 VER="v$(date +%Y%m%d-%H%M%S)-$(git rev-parse --short HEAD)"
-rm -f /tmp/srca.zip && zip -qr /tmp/srca.zip . -x '.git/*' 'node_modules/*' 'server/test/*' 'docs/*' '*.zip'
+rm -f /tmp/srca.zip && zip -qr /tmp/srca.zip . -x '.git/*' 'node_modules/*' 'server/test/*' 'docs/*' '.env' '.env.*' '*.zip'
 aws s3 cp /tmp/srca.zip s3://$BUCKET/$APP/$VER.zip >/dev/null
 aws elasticbeanstalk create-application-version --application-name $APP --version-label $VER --source-bundle S3Bucket=$BUCKET,S3Key=$APP/$VER.zip >/dev/null
 echo "Uploaded $VER"

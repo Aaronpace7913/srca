@@ -762,6 +762,7 @@ const api=async(method,url,body)=>{const r=await fetch(url,{method,headers:{'con
 const STAFF_IDS={};
 async function loadPublic(){
   const [entries,site]=await Promise.all([api('GET','/api/public/entries'),api('GET','/api/public/site')]);
+  MAP.data=site.map?{...site.map,entries}:null;
   S.entries=entries;S.consents=[];
   if(site.mission)S.page.mission.live=site.mission;
   S.site={contacts:site.contacts,board:site.board,docs:site.docs,spend:site.spend,spendNote:''};
@@ -933,7 +934,7 @@ async function boot(){
   api('GET','/api/public/rates').then(r=>{if(r.sbdPerUsd){U.fx=r.sbdPerUsd;if(currentScreen()==='involved')render()}}).catch(()=>{});
   setInterval(()=>{if(S.queue.length&&online())apiSync()},15000);
   addEventListener('online',async ()=>{
-    try{if(!U.user)await restoreStaff();await apiSync()}catch{}
+    try{if(!U.user)await restoreStaff();if(!MAP.data){await loadPublic();if(currentScreen()==='map')render()}await apiSync()}catch{}
   });
   render();
 }
