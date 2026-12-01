@@ -51,8 +51,12 @@ Express renders the EJS shell and its screen partials for each website route, in
 | --- | --- |
 | `NODE_ENV` | `production` (turns on secure cookies and HTTPS redirect) |
 | `SESSION_SECRET` | long random string |
-| `RDS_HOSTNAME`, `RDS_PORT`, `RDS_DB_NAME` | from the RDS database |
-| `RDS_USERNAME`, `RDS_PASSWORD` | referenced from **AWS Secrets Manager** (never typed into code) |
+| `AWS_REGION` | region containing the original RDS database and its secret |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` | connection details for the original RDS database |
+| `DB_SECRET_ARN` | ARN of the RDS-managed secret; the instance role reads its password at runtime |
+
+If the `DB_*` settings are present, they take priority over `DATABASE_URL` and the legacy
+`RDS_HOSTNAME` / `RDS_PORT` / `RDS_DB_NAME` / `RDS_USERNAME` / `RDS_PASSWORD` configuration.
 
 ## Staff chatbot
 
