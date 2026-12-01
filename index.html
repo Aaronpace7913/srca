@@ -147,6 +147,7 @@ pre{white-space:pre-wrap;background:var(--sand);padding:14px;border-radius:12px;
 .thumb{width:72px;height:54px;object-fit:cover;border-radius:8px}
 [hidden]{display:none!important}
 body.fieldmode>header{position:static;border:0}
+.demo-note{background:var(--straw);padding:10px max(5vw,18px);font-size:15px;text-align:center}
 .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:14px}
 .gallery figure{margin:0;background:var(--bg);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
 .gallery img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;background:var(--sand)}
@@ -920,12 +921,12 @@ function siteEditors(){const dis=can('editor')?'':'disabled';return Object.keys(
 const TABS=[['today','Today'],['inbox','Inquiries'],['review','Field reports'],['content','Site content'],['consent','Consent'],['university','University'],['ai','AI tools'],['audit','Audit log']];
 const counts=()=>({today:todo().length,inbox:S.inquiries.filter(q=>q.status==='New'||lastFrom(q).from==='donor'&&q.status!=='Closed').length,review:S.entries.filter(e=>e.status==='pending'||e.conflict).length});
 V.admin=()=>{
-  if(!U.user)return `<section class="band"><div class="wrap form" style="max-width:440px"><h1>Staff login</h1><p class="muted">For SR&amp;C staff and board. Donors don’t need an account.</p>
+  if(!U.user)return `<div class="demo-note"><b>Demo.</b> Any email and password work here, and the data is sample data kept in this browser. The real Staff admin is at <a href="https://srcasolomon.org/#admin">srcasolomon.org</a>.</div><section class="band"><div class="wrap form" style="max-width:440px"><h1>Staff login</h1><p class="muted">For SR&amp;C staff and board. Donors don’t need an account.</p>
   ${!U.mfa?`<form data-form="login"><label for="l-e">Work email</label><input id="l-e" name="email" type="email" value="staff@srca.example" required autocomplete="username"><label for="l-p">Password</label><input id="l-p" name="pw" type="password" value="demo-password" required autocomplete="current-password">
   <label for="l-r">Role (prototype only)</label><select id="l-r" name="role"><option value="admin">Admin — everything, incl. exports</option><option value="editor">Editor — approve and publish</option><option value="viewer">Viewer — read only</option></select><button style="margin-top:16px;width:100%">Continue</button></form>`
   :`<form data-form="mfa"><p>Enter the 6-digit code from your authenticator app.</p><label for="l-c">Code</label><input id="l-c" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required><p class="muted">Prototype code: 482913</p><button style="width:100%">Verify</button></form>`}</div></section>`;
   const c=counts();
-  return `<section class="band"><div class="wrap side"><nav aria-label="Admin">${TABS.map(([k,v])=>`<button data-act="tab" data-tab="${k}" class="${U.tab===k?'on':''}">${v}${c[k]?`<span class="count">${c[k]}</span>`:''}</button>`).join('')}<button class="ghost" data-act="logout">Log out</button></nav><div>${A[U.tab]()}</div></div></section>`;
+  return `${U.api?'':`<div class="demo-note"><b>Demo with sample data.</b> Changes here stay in this browser only. The real Staff admin, with SR&amp;C’s database, is at <a href="https://srcasolomon.org/#admin">srcasolomon.org</a>.</div>`}<section class="band"><div class="wrap side"><nav aria-label="Admin">${TABS.map(([k,v])=>`<button data-act="tab" data-tab="${k}" class="${U.tab===k?'on':''}">${v}${c[k]?`<span class="count">${c[k]}</span>`:''}</button>`).join('')}<button class="ghost" data-act="logout">Log out</button></nav><div>${A[U.tab]()}</div></div></section>`;
 };
 const A={};
 /* "Today" = one list of things that need a human, each with its action button. Replaces a dashboard. */
@@ -980,7 +981,7 @@ A.consent=()=>`<h1>Consent</h1><p>Every story and photo records who agreed and w
  <table><thead><tr><th>Item</th><th>Agreed by</th><th>Date</th><th>Status</th><th></th></tr></thead><tbody>${S.consents.map(c=>{const e=S.entries.find(x=>x.id===c.entry)||{};return `<tr><td>${c.entry} · ${esc(pname(e))}${c.child?' · child':''}</td><td>${esc(c.who)}${c.guardian?'<br><span class="muted">Guardian: '+esc(c.guardian)+'</span>':''}</td><td>${c.date}</td>
  <td>${c.withdrawn?'<span class="tag bad">Withdrawn</span>':c.child&&!c.guardian?'<span class="tag warn">Hidden: needs guardian</span>':'<span class="tag ok">On site</span>'}</td><td>${c.withdrawn?'':`<button class="sm ghost" data-act="withdraw" data-id="${c.id}" ${can('editor')?'':'disabled'}>Withdraw</button>`}</td></tr>`}).join('')}</tbody></table>`;
 A.university=()=>`<h1>University applications</h1><p>Score each application 1–5 on four questions. 14+ out of 20 is approved and gets milestone funding.</p>
- ${S.apps.map(a=>{const u=S.problems.find(p=>p.id===a.problem);return `<div class="card" style="margin:12px 0"><h3>${esc(a.team)} → ${esc(u.title)}</h3><p>${esc(a.pitch)}</p><span class="tag">${a.status}</span>
+ ${S.apps.length?"":`<div class="card"><p>No applications yet. They arrive here from the University project board.</p></div>`}${S.apps.map(a=>{const u=S.problems.find(p=>p.id===a.problem)||{title:"(problem closed)",milestones:MS};return `<div class="card" style="margin:12px 0"><h3>${esc(a.team)} → ${esc(u.title)}</h3><p>${esc(a.pitch)}</p><span class="tag">${a.status}</span>
  ${a.status==='Submitted'?`<form data-form="score" data-id="${a.id}" class="row" style="margin-top:8px">${['Impact','Feasibility','Team fit','Local fit'].map(k=>`<label style="margin:0">${k} <select name="${k}" style="width:auto">${[1,2,3,4,5].map(n=>`<option>${n}</option>`).join('')}</select></label>`).join('')}<label style="margin:0">Funding if approved ($) <input name="amount" type="number" min="0" style="width:120px" required></label><button class="sm" ${can('editor')?'':'disabled'}>Score</button></form>`
  :`<p>Score ${a.score}/20</p>${a.milestones.map((m,i)=>`<div class="row" style="margin:6px 0"><span>${esc(m.name)} — $${fmt(m.amt)}</span>${m.paid?'<span class="tag ok">Report in · funds released</span>':`<button class="sm ghost" data-act="release" data-id="${a.id}" data-i="${i}" ${can('admin')?'':'disabled'}>Log report + release funds</button>`}</div>`).join('')}`}</div>`}).join('')}`;
 A.ai=()=>{const acc=S.overrides.length?Math.round(S.overrides.filter(o=>o.same).length/S.overrides.length*100)+'% of '+S.overrides.length+' decisions':'no decisions yet';
@@ -1372,10 +1373,15 @@ async function loadPublic(){
   if(site.mission)S.page.mission.live=site.mission;
   S.site={contacts:site.contacts,board:site.board,docs:site.docs,spend:site.spend,spendNote:''};
   S.problems=site.problems.map(p=>({...p,milestones:MS}));
+  S.apps=site.funded||[]; /* approved university teams, shown on the project board */
 }
 async function loadAdmin(){
   const [pending,inq,staff,recent]=await Promise.all([api('GET','/api/admin/entries?status=pending'),api('GET','/api/admin/inquiries'),api('GET','/api/admin/staff'),api('GET','/api/admin/entries?status=recent')]);
   S.reviewed=recent.reverse();
+  /* Everything Staff admin shows comes from the database, so the live site never shows the demo's sample data. */
+  const [cons,apps,mission]=await Promise.all([api('GET','/api/admin/consents'),api('GET','/api/admin/applications'),api('GET','/api/admin/content/mission')]);
+  S.consents=cons;S.apps=apps;S.page.mission={live:mission.live||S.page.mission.live,draft:mission.draft,history:mission.history};
+  S.overrides=S.overrides||[];
   S.entries=S.entries.filter(e=>e.status==='approved').concat(pending);
   S.inquiries=inq.map(q=>({...q,owner:q.owner||''}));
   STAFF.length=0;staff.forEach(s=>{STAFF.push(s.name);STAFF_IDS[s.name]=s.id});
@@ -1420,7 +1426,7 @@ async function loadMine(force){if(!U.api||!U.user)return;if(!force&&Date.now()-(
     if(!same&&location.hash==='#field'&&!U.rp&&!U.tally)render()}catch{}}
 
 document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target,kind=f.dataset.form;
-  const mine=['login','mfa','inquiry','donorReply','site','apply'];if(!mine.includes(kind))return;
+  const mine=['login','mfa','inquiry','donorReply','site','apply','score'];if(!mine.includes(kind))return;
   ev.preventDefault();ev.stopImmediatePropagation();const fd=new FormData(f);
   try{
     if(kind==='login'){const r=await api('POST','/api/auth/login',{email:fd.get('email'),password:fd.get('pw')});U.step=r.next;U.qr=null;render();
@@ -1431,6 +1437,7 @@ document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target
       U.token=r.token;U.conv=null;U.lastOwner='';U.lastReply=`Your private conversation link:\n${location.origin}/?c=${r.token}#conversation`;U.prefill='';location.hash='thanks'}
     if(kind==='donorReply'){await api('POST','/api/public/conversation/'+encodeURIComponent(U.token),{text:fd.get('text')});toast('Sent');loadConv()}
     if(kind==='site'){const k=f.dataset.k,b={};[...fd.keys()].forEach(x=>b[x]=fd.get(x));if(k==='contacts')b.for=fd.getAll('for');await api('POST','/api/admin/site/'+k,b);toast('Saved — now on the public site');await refresh()}
+    if(kind==='score'){const b={};['Impact','Feasibility','Team fit','Local fit','amount'].forEach(k=>b[k]=fd.get(k));const r=await api('POST',`/api/admin/applications/${f.dataset.id}/score`,b);toast(`Scored ${r.total}/20 — ${r.status}`);await refresh()}
     if(kind==='apply'){await api('POST','/api/public/applications',{problem:f.dataset.id,team:fd.get('team'),contact:fd.get('contact'),pitch:fd.get('pitch')});toast('Application received');f.reset()}
   }catch(e){const err=f.querySelector('#ferr');if(err)err.textContent=e.message;else fail(e)}
 },true);
@@ -1442,6 +1449,11 @@ document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.
     send:()=>{const t=$('#reply').value.trim();return t&&api('POST',`/api/admin/inquiries/${i}/reply`,{text:t}).then(()=>toast('Reply saved and sent'))},
     note:()=>{const t=$('#note').value.trim();return t&&api('POST',`/api/admin/inquiries/${i}/notes`,{text:t})},
     spam:()=>api('PATCH',`/api/admin/inquiries/${i}`,{status:'Closed',spam:true}),
+    accept:()=>{const x=S.inquiries.find(z=>z.id===i),t=triage(x);return api('PATCH',`/api/admin/inquiries/${i}`,{type:t.type,...(STAFF_IDS[t.owner]?{owner:STAFF_IDS[t.owner]}:{}),...(t.spam?{status:'Closed',spam:true}:{})}).then(()=>toast('AI suggestion used'))},
+    siterm:()=>{const it=S.site[b.dataset.k][+b.dataset.i];return it&&api('DELETE',`/api/admin/site/${b.dataset.k}/${it.id}`).then(()=>toast('Removed from the public site'))},
+    restore:()=>{S.page.mission.draft=S.page.mission.history[+b.dataset.i].text;render();toast('Copied into the draft — save or publish it')},
+    withdraw:()=>api('POST',`/api/admin/consent/${i}/withdraw`).then(()=>toast('Consent withdrawn — removed from the public site')),
+    release:()=>{const ap=S.apps.find(x=>x.id===i),m=ap.milestones[+b.dataset.i];return api('POST',`/api/admin/applications/${i}/milestones/${m.seq}/release`).then(()=>toast('Report logged and funds released'))},
     csv:()=>{location.href='/api/admin/inquiries.csv'},
     draft:()=>api('PUT','/api/admin/content/mission',{body:$('#mission').value,publish:false}).then(()=>toast('Draft saved')),
     publish:()=>api('PUT','/api/admin/content/mission',{body:$('#mission').value,publish:true}).then(()=>toast('Published')),
@@ -1451,7 +1463,7 @@ document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.
   };
   if(!H[a]||(a==='tab'&&b.dataset.tab!=='audit'))return;
   ev.preventDefault();ev.stopImmediatePropagation();
-  try{await H[a]();if(!['csv','sync'].includes(a)){if(a!=='tab')await refresh();else render()}}catch(e){fail(e)}
+  try{await H[a]();if(!['csv','sync','restore'].includes(a)){if(a!=='tab')await refresh();else render()}}catch(e){fail(e)}
 },true);
 
 document.addEventListener('change',async ev=>{if(!U.api)return;const t=ev.target,a=t.dataset.act;

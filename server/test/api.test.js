@@ -99,6 +99,25 @@ const ok = m => console.log('  ✓', m);
   r = await admin('GET', '/api/admin/entries?status=pending'); assert.ok(r.body.some(e => e.cid === sc));
   ok('review status can be set to pending, approved or rejected, and changed later');
 
+  // Staff admin on the live site saves everything to the database (no browser-only changes).
+  r = await admin('GET', '/api/admin/consents'); assert.ok(r.body.some(c => c.who.includes('Mary K.'))); ok('Consent tab lists real consent records');
+  r = await admin('POST', '/api/admin/site/board', { name: 'Test Member', role: 'Chair' });
+  r = await pub('GET', '/api/public/site'); const bm = r.body.board.find(b => b.name === 'Test Member'); assert.ok(bm && bm.id);
+  r = await admin('DELETE', `/api/admin/site/board/${bm.id}`); assert.equal(r.status, 200);
+  r = await pub('GET', '/api/public/site'); assert.ok(!r.body.board.some(b => b.name === 'Test Member')); ok('site lists: add and remove are saved');
+  await admin('PUT', '/api/admin/content/mission', { body: 'Mission v2', publish: true });
+  r = await admin('GET', '/api/admin/content/mission'); assert.equal(r.body.live, 'Mission v2'); assert.ok(r.body.history.length >= 1); ok('mission versions are kept for restore');
+  r = await pub('GET', '/api/public/site'); const prob = r.body.problems[0].id;
+  r = await pub('POST', '/api/public/applications', { problem: prob, team: 'BYU IS team', contact: 'team@byu.edu', pitch: 'Offline PWA' });
+  r = await admin('GET', '/api/admin/applications'); const ap = r.body.find(a => a.team === 'BYU IS team'); assert.ok(ap && ap.status === 'Submitted');
+  r = await viewer('POST', `/api/admin/applications/${ap.id}/score`, { Impact: 5, Feasibility: 4, 'Team fit': 4, 'Local fit': 4, amount: 3000 }); assert.equal(r.status, 403);
+  r = await admin('POST', `/api/admin/applications/${ap.id}/score`, { Impact: 5, Feasibility: 4, 'Team fit': 4, 'Local fit': 4, amount: 3000 });
+  assert.equal(r.body.status, 'Approved'); assert.equal(r.body.total, 17);
+  r = await admin('POST', `/api/admin/applications/${ap.id}/milestones/1/release`); assert.equal(r.status, 200);
+  r = await pub('GET', '/api/public/site'); const ft = r.body.funded.find(a => a.team === 'BYU IS team');
+  assert.ok(ft && ft.milestones.length === 3 && ft.milestones[0].paid && !ft.milestones[1].paid && !('contact' in ft));
+  ok('university application: scored 17/20 → approved, milestone 1 funds released, shown on the public board');
+
   // Consent rules.
   r = await admin('POST', '/api/field/entries', { entries: [{ cid: crypto.randomUUID(), ref: 'school', type: 'story', date: '2026-12-01', note: 'A story', child: true, consentBy: 'Parent' }] });
   assert.equal(r.body.rejected.length, 1); ok('a story showing a child without a guardian name is rejected');

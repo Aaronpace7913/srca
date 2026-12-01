@@ -51,10 +51,14 @@ router.get('/site', wrap(async (req, res) => {
   const [mission] = await q(`SELECT live_body FROM page_content WHERE content_key='mission'`);
   res.json({
     mission: mission?.live_body,
-    contacts: await q('SELECT full_name AS name, role, email, handles AS "for" FROM site_contact ORDER BY site_contact_id'),
-    board: await q('SELECT full_name AS name, role FROM board_member ORDER BY board_member_id'),
-    docs: await q('SELECT title, doc_year AS year, url FROM document ORDER BY document_id'),
-    spend: await q('SELECT label, amount::float AS amount FROM spending_line ORDER BY spending_line_id'),
+    contacts: await q('SELECT site_contact_id AS id, full_name AS name, role, email, handles AS "for" FROM site_contact ORDER BY site_contact_id'),
+    board: await q('SELECT board_member_id AS id, full_name AS name, role FROM board_member ORDER BY board_member_id'),
+    docs: await q('SELECT document_id AS id, title, doc_year AS year, url FROM document ORDER BY document_id'),
+    spend: await q('SELECT spending_line_id AS id, label, amount::float AS amount FROM spending_line ORDER BY spending_line_id'),
+    // Approved university teams and their milestone progress (no emails or scores).
+    funded: await q(`SELECT 'A-'||a.application_id AS id, 'u'||a.problem_id AS problem, a.team_name AS team, 'Approved' AS status,
+      COALESCE((SELECT json_agg(json_build_object('name',m.name,'amt',m.amount::float,'paid',m.funds_released_at IS NOT NULL) ORDER BY m.seq) FROM milestone m WHERE m.application_id=a.application_id),'[]') AS milestones
+      FROM university_application a WHERE a.status='Approved' ORDER BY a.created_at`),
     problems: await q(`SELECT 'u'||problem_id AS id, title, why, pl.code AS pillar FROM university_problem up JOIN pillar pl USING (pillar_id) WHERE is_open ORDER BY problem_id`),
   });
 }));
