@@ -177,7 +177,6 @@ pre{white-space:pre-wrap;background:var(--sand);padding:14px;border-radius:12px;
  .mpin .drop{animation:drop .6s cubic-bezier(.3,1.5,.5,1) both;animation-delay:var(--d,0s);transform-box:fill-box;transform-origin:center bottom}
  .clu .drop{animation:pop .45s cubic-bezier(.3,1.5,.5,1) both;transform-box:fill-box;transform-origin:center}
  .mappanel>*{animation:fadeUp .35s ease both}
- .acc-pane{animation:fadeUp .35s ease both}
 }
 .waves-deco{overflow:hidden;height:34px;margin-top:-34px;position:relative;pointer-events:none}
 .waves-deco svg{display:block;width:200%;height:34px}
@@ -338,6 +337,32 @@ footer{padding:18px max(5vw,18px) 20px}
 .pchip{flex:none;min-height:42px;padding:6px 14px;border-radius:99px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-weight:600;font-size:14.5px;scroll-snap-align:center}
 .pchip.on{border-color:var(--teal);background:var(--blush)}
 @media(max-width:700px){.mapstage{aspect-ratio:4/5;max-height:none}.placecard{position:static;width:auto;max-width:none!important;max-height:none;margin-top:12px;box-shadow:var(--shadow)}.placecard:not(.open){display:none}.mapwrap-note{display:none}.inset{display:none}}
+.acc-pane,.srcs{transition:opacity .16s ease}
+.tabs button{transition:color .2s,border-color .25s}
+.mtiles button{transition:border-color .2s,box-shadow .2s,transform .2s}.mtiles button:hover{transform:translateY(-2px)}
+/* ---------- map: tropical chart ---------- */
+.mapstage{background:radial-gradient(ellipse 55% 45% at 22% 16%,#c9f4f1 0%,#ffffff00 70%),radial-gradient(ellipse at 50% 55%,#5cc0d6 0%,#3a9fc6 40%,#2583b4 72%,#1d6c9c 100%)}
+.mapstage::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px #0b3d5a55;border-radius:inherit}
+.mapstage .land{fill:url(#land);stroke:none}
+.clouds{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.clouds i{position:absolute;left:0;width:calc(240px*var(--s,1));height:calc(80px*var(--s,1));border-radius:50%;background:radial-gradient(ellipse at 50% 55%,#ffffffcc 0,#ffffff80 35%,#ffffff00 70%);transform:translateX(-300px)}
+.clouds i::after{content:"";position:absolute;left:30px;top:60px;width:100%;height:60%;border-radius:50%;background:radial-gradient(ellipse,#0b3d5a26 0,#0b3d5a00 70%)}
+@keyframes cloud{from{transform:translateX(-300px)}to{transform:translateX(1500px)}}
+@keyframes surf{0%,100%{opacity:.85}50%{opacity:.45}}
+@media(prefers-reduced-motion:no-preference){.clouds i{animation:cloud var(--t) linear infinite;animation-delay:var(--d)}.surf{animation:surf 5s ease-in-out infinite}}
+@media(prefers-reduced-motion:reduce){.clouds i{transform:translateX(200px)}}
+.mapstage>.compass{position:absolute;left:14px;bottom:14px;width:54px;height:54px;filter:drop-shadow(0 2px 6px #0003);pointer-events:none}
+@media(max-width:700px){.compass{display:none}}
+.prov{fill:#ffffff;font-weight:700;letter-spacing:.08em;stroke:#2a7aa3;stroke-width:3.2px}
+/* hero: numbers sit in the first screen so the count-up is seen on arrival */
+.hero .wrap.herostats{display:block;margin-top:22px}
+.herostats .statrow a{padding:12px 16px;font-size:14.5px;line-height:1.35}
+.herostats .statrow b{font-size:clamp(26px,3.2vw,38px)}
+.herostats .src{margin-top:8px}
+.hero .photo-img,.hero .ph{aspect-ratio:16/10!important;max-height:300px}
+.hero h1{font-size:clamp(30px,3.8vw,44px)}
+.hero{padding-top:clamp(20px,3vw,40px)}
+.hero .lead{font-size:clamp(17px,1.6vw,19px)}
 </style>
 </head>
 <body>
@@ -481,16 +506,13 @@ V.home=()=>`
  <h1>Bridging the gap between need and opportunity</h1>
  <p class="lead">${esc(S.page.mission.live)}</p>
  <div class="row" style="margin-top:20px"><a class="btn" href="#involved">Get involved</a><a class="btn ghost" href="#work">See our work</a></div></div>
- ${ph('hero','Our local team in Honiara')}</div>${waves('#E3F4F2','hero-waves')}</section>
-<section class="band lagoon" style="padding-top:clamp(16px,2.5vw,32px)"><div class="wrap">
- <p class="eyebrow">Solomon Rise &amp; Care at a glance</p>
- <div class="statrow">
+ ${ph('hero','Our local team in Honiara')}</div><div class="wrap herostats"> <div class="statrow">
   ${statLink('#work-needs',total('wash'),'WASH stations built: water, toilets, showers and sinks for '+fmt(total('washPeople'))+'+ people')}
   ${statLink('#work-education',total('children'),'children kept in school through school fees')}
   ${statLink('#work-jobs',total('employees'),'local employees, all members of the Church')}
   ${statLink('#work-needs',total('food'),'widows and single mothers receiving food support')}
   ${statLink('#businesses',total('loans'),'microloans provided to start small businesses','+')}
- </div><p class="src">Added up from approved reports · SR&amp;C program data, as of ${asOf()} · <a href="#accountability">How we count</a></p></div></section>
+ </div><p class="src">Added up from approved reports · SR&amp;C program data, as of ${asOf()} · <a href="#accountability">How we count</a></p></div>${waves('#FFF6DE','hero-waves')}</section>
 <section class="band alt"><div class="wrap"><div class="center" style="margin-bottom:28px"><p class="eyebrow">How needs are found</p><h2>Three focus areas</h2><p class="lead">Local Church leaders, Relief Society sisters and ministering visits identify the families most in need.</p></div>
  <div class="grid">
   <a class="pcard" href="#work-education">${ph('education','Education','3/2')}<div class="in"><h3>Education</h3><p>In the Solomon Islands, families pay school fees. Without help, many children simply can’t attend.</p><span class="more">Learn more →</span></div></a>
@@ -639,15 +661,24 @@ V.map=()=>`<section class="band" style="padding-top:clamp(18px,2.5vw,28px);paddi
  <button class="sm" data-tour>${MAP.tour?'⏸ Stop tour':'▶ Take the tour'}</button></div></div>
  <div class="mapbox"><div class="mapstage" id="mapstage">
   <svg id="mapsvg" viewBox="0 0 1000 740" role="img" aria-label="Interactive map of the Solomon Islands showing SR&C programs and businesses">
-   <defs><linearGradient id="land" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd19e"/><stop offset="1" stop-color="#4f9e66"/></linearGradient>
-   <filter id="lsh" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0b4f6c" flood-opacity=".35"/></filter>
+   <defs><linearGradient id="land" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#b8e59c"/><stop offset=".55" stop-color="#7cc47c"/><stop offset="1" stop-color="#559f63"/></linearGradient>
+   <filter id="terrain" x="-5%" y="-5%" width="110%" height="115%"><feMorphology in="SourceAlpha" operator="erode" radius="3" result="e1"/><feGaussianBlur in="e1" stdDeviation="4" result="b1"/><feFlood flood-color="#3d8a55" flood-opacity=".75"/><feComposite in2="b1" operator="in" result="hill"/>
+    <feMorphology in="SourceAlpha" operator="erode" radius="7.5" result="e2"/><feGaussianBlur in="e2" stdDeviation="4.5" result="b2"/><feFlood flood-color="#2a6c43" flood-opacity=".7"/><feComposite in2="b2" operator="in" result="peak"/>
+    <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="hill"/><feMergeNode in="peak"/></feMerge></filter>
+   <filter id="lsh" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0b4f6c" flood-opacity=".3"/></filter>
    <filter id="psh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="2" stdDeviation="1.6" flood-color="#000" flood-opacity=".35"/></filter>
-   <pattern id="wv" width="60" height="22" patternUnits="userSpaceOnUse"><path d="M0 11q15-8 30 0t30 0" stroke="#ffffff22" stroke-width="1.2" fill="none"/></pattern></defs>
+   <pattern id="wv" width="70" height="26" patternUnits="userSpaceOnUse"><path d="M0 13q17.5-9 35 0t35 0" stroke="#ffffff2e" stroke-width="1.3" fill="none"/><path d="M8 24q9-4 18 0" stroke="#ffffff1c" stroke-width="1" fill="none"/></pattern>
+   <g id="canoe"><path d="M-16 6 L16 6 L-8 18" fill="none"/><path d="M-1 -1 L-1 -17" stroke="#5b3a21" stroke-width="1.3"/><path d="M-1 -18 Q11 -10 10 0 L-1 0Z" fill="#FFF6DE" stroke="#C8323E" stroke-width="1"/><path d="M-14 1 Q0 6 14 1 L12 4 Q0 8.5 -12 4Z" fill="#8a5a33"/><path d="M-6 3 L-6 10 M5 3 L5 10" stroke="#5b3a21" stroke-width="1"/><path d="M-10 10.5 L9 10.5" stroke="#8a5a33" stroke-width="2.2" stroke-linecap="round"/><path d="M-15 4 l-9 -1 M-15 6 l-10 2" stroke="#ffffffaa" stroke-width="1" stroke-linecap="round"/></g></defs>
    <rect x="-1500" y="-1500" width="4000" height="4000" fill="url(#wv)"/>
-   <path class="reef" d="${GEO.main}"/><path class="land" d="${GEO.main}" filter="url(#lsh)"/>
+   <g id="reefs" fill="none" stroke-linejoin="round"><path d="${GEO.main}" stroke="#7fdcd2" stroke-width="16" opacity=".32"/><path d="${GEO.main}" stroke="#bff1e9" stroke-width="9" opacity=".6"/><path class="surf" d="${GEO.main}" stroke="#ffffff" stroke-width="3.2" opacity=".85"/></g>
+   <g filter="url(#lsh)"><path d="${GEO.main}" fill="#f3e2b2" stroke="#f3e2b2" stroke-width="2.4" stroke-linejoin="round"/></g>
+   <path class="land" d="${GEO.main}" filter="url(#terrain)"/>
+   ${motionOK()?`<g class="canoes"><g><animateMotion dur="95s" repeatCount="indefinite" path="M-80,640 C 220,600 480,690 1080,625"/><use href="#canoe" class="canoe-s"/></g><g><animateMotion dur="130s" begin="-40s" repeatCount="indefinite" path="M1080,120 C 820,150 560,95 -80,135"/><g transform="scale(-1 1)"><use href="#canoe" class="canoe-s"/></g></g></g>`:''}
    <g id="provs">${PROV.map(([n,lg,lt])=>{const[x,y]=xy(lg,lt);return `<text class="prov" x="${x}" y="${y}" text-anchor="middle">${n}</text>`}).join('')}</g>
    <g id="pins"></g>
   </svg>
+  <div class="clouds" aria-hidden="true"><i style="top:12%;--t:110s;--d:-20s"></i><i style="top:46%;--t:140s;--d:-90s;--s:1.4"></i><i style="top:74%;--t:125s;--d:-55s;--s:.8"></i></div>
+  <svg class="compass" viewBox="-30 -30 60 60" aria-hidden="true"><circle r="27" fill="#ffffffd9"/><path d="M0-22 5 0 0 22-5 0z" fill="#1A5E7A"/><path d="M0-22 5 0H-5z" fill="#C8323E"/><path d="M-22 0 0-4 22 0 0 4z" fill="#1A5E7A" opacity=".45"/><circle r="3" fill="#fff"/></svg>
   <div class="maphint" id="maphint">Tap a pin · drag to explore · scroll or pinch to zoom</div>
   <div class="inset" aria-hidden="true"><svg viewBox="0 0 290 230"><path d="${GEO.ins}" fill="#6cbf88" stroke="#d4f0dc" stroke-width=".7"/></svg>Temotu Province</div>
   <div class="mapctl"><button data-mz="1" aria-label="Zoom in">+</button><button data-mz="-1" aria-label="Zoom out">−</button><button data-mz="0" aria-label="Show all islands" style="font-size:17px">⤢</button></div>
@@ -674,7 +705,7 @@ const pinSVG=(p,sel)=>{const c=PCOL[p.pillar];return `<g class="pinbody"><ellips
 function drawMap(){
  const svg=$('#mapsvg');if(!svg)return;const v=MAP.vb;svg.setAttribute('viewBox',`${v.x} ${v.y} ${v.w} ${v.h}`);
  const k=v.w/(svg.clientWidth||900);
- $('#provs').setAttribute('font-size',Math.min(15,12+(1000/v.w)*0.6)*k);$('#provs').style.opacity=v.w<260?.3:1;
+ $('#provs').setAttribute('font-size',Math.min(15,12+(1000/v.w)*0.6)*k);const rf=Math.sqrt(v.w/1000);[...document.querySelectorAll('#reefs path')].forEach((p,i)=>p.setAttribute('stroke-width',[16,9,3.2][i]*rf));document.querySelectorAll('.canoe-s').forEach(c=>c.setAttribute('transform',`scale(${(k*1.15).toFixed(3)})`));$('#provs').style.opacity=v.w<260?.3:1;
  let out='';
  /* field-report pins (small dots) */
  out+=reportPins().map(e=>{const[x,y]=xy(e.lng,e.lat);return `<circle cx="${x}" cy="${y}" r="${4.5*k}" fill="${PCOL[e.pillar]}" stroke="#fff" stroke-width="${1.5*k}"><title>${esc(place(e.ref).name)} · ${e.date}</title></circle>`}).join('');
@@ -682,14 +713,14 @@ function drawMap(){
  Object.entries(HUBS).forEach(([hid,h])=>{const items=mapPlaces().filter(p=>p.hub===hid);if(!items.length)return;const[hx,hy]=xy(h.lng,h.lat);
   const open=items.length===1||MAP.open===hid||items.some(p=>p.id===MAP.sel);
   if(!open){const cols=[...new Set(items.map(p=>PCOL[p.pillar]))];
-   out+=`<g class="clu" data-hub="${hid}" transform="translate(${hx} ${hy}) scale(${k})" tabindex="0" role="button" aria-label="${esc(h.name)}: ${items.length} places. Open"><g class="drop"><circle r="27" fill="#ffffff55" class="halo"/>
+   out+=`<g class="clu" data-hub="${hid}" transform="translate(${hx} ${hy}) scale(${k})" tabindex="0" role="button" aria-label="${esc(h.name)}: ${items.length} places. Open"><g class="${MAP.first?'drop':''}"><circle r="27" fill="#ffffff55" class="halo"/>
    ${cols.map((col,i)=>`<circle r="21" fill="none" stroke="${col}" stroke-width="6" stroke-dasharray="${(132/cols.length).toFixed(1)} 200" stroke-dashoffset="${(-132/cols.length*i).toFixed(1)}" transform="rotate(-90)"/>`).join('')}
    <circle r="17" fill="#fff"/><text text-anchor="middle" dy="5.5" font-size="16" font-weight="800" fill="#1A5E7A">${items.length}</text>
    <text text-anchor="middle" y="44" font-size="13" font-weight="700" fill="#fff" paint-order="stroke" stroke="#1d5f80" stroke-width="3.5">${esc(h.name)}</text></g></g>`;return}
   const n=items.length,R=n>1?(n>5?92:70):0;
   if(n>1)out+=`<g transform="translate(${hx} ${hy}) scale(${k})"><circle r="${R+18}" fill="#ffffff26" stroke="#ffffff70" stroke-dasharray="4 5"/>${items.map((p,i)=>{const a=-Math.PI/2+i*2*Math.PI/n;return `<line x1="0" y1="0" x2="${(Math.cos(a)*R).toFixed(1)}" y2="${(Math.sin(a)*R).toFixed(1)}" stroke="#ffffffb0" stroke-width="1.5"/>`}).join('')}<circle r="5" fill="#fff" stroke="#1d5f80" stroke-width="2"/></g>`;
   items.forEach((p,i)=>{const a=-Math.PI/2+i*2*Math.PI/n,px=hx+Math.cos(a)*R*k,py=hy+Math.sin(a)*R*k+(n>1?10*k:0),sel=MAP.sel===p.id;
-   out+=`<g class="mpin ${sel?'sel':''}" data-pin="${p.id}" transform="translate(${px.toFixed(2)} ${py.toFixed(2)}) scale(${k*(sel?1.7:1.35)})" tabindex="0" role="button" aria-label="${esc(p.name)}"><g class="drop" style="--d:${MAP.first?i*0.06:0}s">${pinSVG(p,sel)}</g></g>`});
+   out+=`<g class="mpin ${sel?'sel':''}" data-pin="${p.id}" transform="translate(${px.toFixed(2)} ${py.toFixed(2)}) scale(${k*(sel?1.7:1.35)})" tabindex="0" role="button" aria-label="${esc(p.name)}"><g class="${MAP.first?'drop':''}" style="--d:${i*0.06}s">${pinSVG(p,sel)}</g></g>`});
  });
  $('#pins').innerHTML=out;MAP.first=false;
 }
@@ -747,12 +778,15 @@ V.accountability=()=>{const tab=U.acc||'results';
  <section class="band" style="padding-top:16px"><div class="wrap"><div class="tabs" role="tablist">${[['results','Results'],['money','Where the money goes'],['docs','Reports & documents'],['gov','Governance']].map(([k,v])=>`<button role="tab" aria-selected="${tab===k}" class="${tab===k?'on':''}" data-act="acctab" data-t="${k}">${v}</button>`).join('')}</div>
  <div class="acc-pane" role="tabpanel">${ACC[tab]()}</div></div></section>`};
 const askBtn=(label)=>`<button data-act="prefill" data-type="funder">${label}</button>`;
+const srcsHTML=sel=>{const es=approved().filter(e=>e.m[sel]).sort((a,b)=>b.date.localeCompare(a.date));return `<h3 style="font-size:19px;margin:0">${fmt(total(sel))} ${METRIC[sel]}</h3><p class="muted" style="margin:4px 0 0">is the sum of these approved reports:</p>
+  ${es.map(e=>`<div class="srcrow"><b class="v">${fmt(e.m[sel])}</b><span><b>${esc(place(e.ref).name)}</b> \u00b7 ${e.date}</span><span class="muted">${esc(e.by)} \u00b7 ${e.type==='baseline'?'program record':'field report'} ${e.id}</span></div>`).join('')}`};
+/* swap only the part that changes, with a short crossfade (no full-page redraw) */
+const swap=(el,html)=>{if(!el)return;const reduce=!window.matchMedia||matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce){el.innerHTML=html;return}el.style.opacity=0;setTimeout(()=>{el.innerHTML=html;el.style.opacity=1},140)};
 const ACC={
- results:()=>{const ks=ACC_K.filter(k=>total(k));const sel=ks.includes(U.accm)?U.accm:ks[0],es=approved().filter(e=>e.m[sel]).sort((a,b)=>b.date.localeCompare(a.date));
+ results:()=>{const ks=ACC_K.filter(k=>total(k));const sel=ks.includes(U.accm)?U.accm:ks[0];
   return `<div class="acc-grid"><div><div class="mtiles">${ks.map(k=>{const n=approved().filter(e=>e.m[k]).length;return `<button class="${k===sel?'on':''}" data-act="accm" data-k="${k}"><b>${fmt(total(k))}${k==='loans'?'+':''}</b>${METRIC[k]}<br><small>${n} report${n===1?'':'s'} ›</small></button>`}).join('')}</div>
   <p class="src">Opening figures come from SR&amp;C program data (November 2026); new results come from approved field reports.</p></div>
-  <div class="srcs"><h3 style="font-size:19px;margin:0">${fmt(total(sel))} ${METRIC[sel]}</h3><p class="muted" style="margin:4px 0 0">is the sum of these approved reports:</p>
-  ${es.map(e=>`<div class="srcrow"><b class="v">${fmt(e.m[sel])}</b><span><b>${esc(place(e.ref).name)}</b> · ${e.date}</span><span class="muted">${esc(e.by)} · ${e.type==='baseline'?'program record':'field report'} ${e.id}</span></div>`).join('')}</div></div>`},
+  <div class="srcs">${srcsHTML(sel)}</div></div>`},
  money:()=>{const sp=S.site.spend.filter(r=>+r.amount>0),tot=sp.reduce((s,r)=>s+ +r.amount,0);
   return `<div class="grid"><div class="card"><h3>Who funds us</h3><p>Funded mainly by <b>Orchard Charities</b> to date, with plans to expand donor base over time and generate revenue.</p></div>
   <div class="card"><h3>Where the money goes</h3>${sp.length?`<div class="bars">${sp.map(r=>`<div>${esc(r.label)} — ${Math.round(r.amount/tot*100)}%<span style="width:${(r.amount/tot*100).toFixed(1)}%"></span></div>`).join('')}</div><p class="src">${esc(S.site.spendNote||'')}</p>`:`<p>Ask us for our latest financial figures and we’ll send them to you.</p>${askBtn('Ask for our financials')}`}</div></div>`},
@@ -768,10 +802,11 @@ const ACC={
 const motionOK=()=>!!window.matchMedia&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver' in window;
 function countUp(el){const end=+el.dataset.count,t0=performance.now(),suf=el.dataset.suf||'';const f=now=>{const p=Math.min(1,(now-t0)/1300),v=Math.round(end*(1-(1-p)**3));el.textContent=v.toLocaleString()+suf;if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 function animate(entered){const m=$('#main');if(!motionOK()||!entered)return;
- if(entered){m.classList.remove('enter');void m.offsetWidth;m.classList.add('enter')}
- const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;e.target.classList.add('in');e.target.querySelectorAll?.('[data-count]').forEach(countUp);if(e.target.dataset.count)countUp(e.target);io.unobserve(e.target)}),{threshold:.01,rootMargin:'0px 0px 10% 0px'});
- m.querySelectorAll('main>section:not(:first-child) .wrap>*,.grid>*,.statrow,.cta').forEach(el=>{if(el.closest('.mapwrap,.side,.phone'))return;const sib=el.parentElement.classList.contains('grid')?[...el.parentElement.children].indexOf(el):0;el.classList.add('rv');el.style.setProperty('--d',(sib*0.05)+'s');io.observe(el)});
- if(entered)m.querySelectorAll('main>section:first-child [data-count]').forEach(countUp);
+ if(entered){m.classList.remove('enter');void m.offsetWidth;m.classList.add('enter');clearTimeout(animate.t);animate.t=setTimeout(()=>m.classList.remove('enter'),900)}
+ const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;e.target.classList.add('in');io.unobserve(e.target)}),{threshold:.01,rootMargin:'0px 0px 10% 0px'});
+ const cio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){countUp(e.target);cio.unobserve(e.target)}}),{threshold:.6});m.querySelectorAll('main>section:not(:first-child) [data-count]').forEach(el=>cio.observe(el));
+ m.querySelectorAll('main>section:not(:first-child) .wrap>*,.grid>*,.cta').forEach(el=>{if(el.closest('.mapwrap,.side,.phone'))return;const sib=el.parentElement.classList.contains('grid')?[...el.parentElement.children].indexOf(el):0;el.classList.add('rv');el.style.setProperty('--d',(sib*0.05)+'s');io.observe(el)});
+ if(entered)setTimeout(()=>m.querySelectorAll('main>section:first-child [data-count]').forEach(countUp),350);
 }
 
 /* ============ STAFF ADMIN ============ */
@@ -956,9 +991,9 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-ac
   const q=()=>S.inquiries.find(x=>x.id===i),e=()=>S.entries.find(x=>x.id===i);
   const act={
    prefill(){U.prefill=b.dataset.type;location.hash='contact'},
-   acctab(){U.acc=b.dataset.t;render()},
+   acctab(){U.acc=b.dataset.t;document.querySelectorAll('[data-act=acctab]').forEach(t=>{const on=t===b;t.classList.toggle('on',on);t.setAttribute('aria-selected',on)});swap(document.querySelector('.acc-pane'),ACC[U.acc]())},
    siterm(){const k=b.dataset.k;const r=S.site[k].splice(+b.dataset.i,1)[0];log(`Removed from ${k}: ${Object.values(r)[0]}`);render()},
-   accm(){U.accm=b.dataset.k;render()},
+   accm(){U.accm=b.dataset.k;document.querySelectorAll('[data-act=accm]').forEach(t=>t.classList.toggle('on',t===b));swap(document.querySelector('.srcs'),srcsHTML(U.accm))},
    focus(){ev.preventDefault();U.focus=i;location.hash='map'},
    tab(){U.tab=b.dataset.tab;U.open=null;render()},
    back(){U.open=null;render()},
