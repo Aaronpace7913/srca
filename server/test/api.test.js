@@ -159,6 +159,11 @@ const ok = m => console.log('  ✓', m);
   r = await pub('GET', '/index.html'); assert.equal(r.status, 200);
   r = await pub('GET', '/server/db.js'); assert.notEqual(r.status, 200); ok('website served; server code is not');
 
-  console.log('\nAll API tests passed.');
+    // No SESSION_SECRET is set in these tests: the app made its own and stored it once.
+  const secrets = await require('../db').q(`SELECT setting_value FROM app_setting WHERE setting_key='session_secret'`);
+  assert.equal(secrets.length, 1); assert.ok(secrets[0].setting_value.length >= 64);
+  assert.equal(await require('../secrets').sessionSecret(), secrets[0].setting_value);
+  ok('session secret made automatically, stored once in the database, reused on restart');
+console.log('\nAll API tests passed.');
   server.close(); process.exit(0);
 })().catch(e => { console.error('✗', e); server.close(); process.exit(1); });
