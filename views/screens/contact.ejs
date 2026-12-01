@@ -1,0 +1,27 @@
+/* ============ CONTACT ============ */
+const contactPeople=()=>S.site.contacts.filter(c=>c.name);
+V.contact=()=>{const t=U.prefill||'donor',cs=contactPeople();return `<section class="band contact"><div class="wrap" style="max-width:680px">
+ <p class="eyebrow">Contact</p><h1>Contact us</h1><p class="lead">Send a message and someone from our team in Honiara replies within 2 business days.</p>
+ <form class="formcard" data-form="inquiry" novalidate>
+  <fieldset><legend>I’m a…</legend><div class="cchips seg">${[['donor','Donor'],['funder','Foundation'],['university','University'],['business','Business'],['other','Other']].map(([v,l])=>`<label><input type="radio" name="type" value="${v}" ${v===t?'checked':''}><span>${l}</span></label>`).join('')}</div></fieldset>
+  <div class="two"><div><label for="f-name">Name</label><input id="f-name" name="name" required autocomplete="name"></div><div><label for="f-email">Email</label><input id="f-email" name="email" type="email" required autocomplete="email"></div></div>
+  <label for="f-msg">Message</label><textarea id="f-msg" name="message" rows="4" required></textarea>
+  <details class="more"><summary>Add more details (optional)</summary>
+   <fieldset><legend>Areas you care about</legend><div class="cchips">${Object.entries(P).map(([k,v])=>`<label><input type="checkbox" name="pillars" value="${k}" checked><span>${v}</span></label>`).join('')}</div></fieldset>
+   <fieldset><legend>Type of support</legend><div class="cchips">${['funding','student projects','mentoring','expertise','in-kind'].map(v=>`<label><input type="checkbox" name="support" value="${v}" ${v==='funding'?'checked':''}><span>${v}</span></label>`).join('')}</div></fieldset>
+   <div class="two"><div><label for="f-phone">Phone</label><input id="f-phone" name="phone" autocomplete="tel"></div><div><label for="f-org">Organization and role</label><input id="f-org" name="org"></div></div>
+   <div class="two"><div><label for="f-country">Country / state</label><select id="f-country" name="country"><option>USA – Utah</option><option>USA – other state</option><option>Solomon Islands</option><option>Australia</option><option>New Zealand</option><option>Other</option></select></div>
+   <div id="giving"><label for="f-giving">Giving range</label><select id="f-giving" name="giving"><option value="">Prefer not to say</option><option>Under $1k</option><option>$1k–5k</option><option>$5k–25k</option><option>$25k+</option></select></div>
+   <div id="univ"><label for="f-univ">University and program</label><input id="f-univ" name="university"></div></div>
+  </details>
+  <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <label class="chk" style="font-weight:400"><input type="checkbox" name="consent">SR&amp;C may contact me about this (<a href="#privacy">privacy</a>)</label>
+  <p id="ferr" role="alert" style="color:var(--red);font-weight:600;margin:4px 0"></p>
+  <button style="width:100%;min-height:54px">Send message</button>
+ </form>
+ <div class="card office" style="margin-top:20px"><h3 style="margin-top:0;font-size:18px">Our office</h3>
+  <p style="margin:0">Unit F, ACE Compound, Kukum Highway, Honiara, Solomon Islands<br>PO Box 739, Honiara</p>
+  <p style="margin:8px 0 0"><a href="tel:+6777150132">+677 715 0132</a> · <a href="tel:+6777566868">+677 756 6868</a><br><a href="mailto:solomonriseandcare@gmail.com">solomonriseandcare@gmail.com</a></p></div>
+ ${cs.length?`<h3 style="margin-top:24px;font-size:18px">Who you’ll hear from</h3><div id="contactcards">${contactCards(t)}</div>`:''}
+</div></section>`};
+const contactCards=t=>contactPeople().map(c=>`<div class="person ${(c.for||[]).includes(t)?'hl':''}" data-ctype="${esc((c.for||[]).join(' '))}"><div class="avatar" aria-hidden="true">${esc(c.name.split(' ').map(w=>w[0]).join('').slice(0,2))}</div><div><b>${esc(c.name)}</b> · ${esc(c.role)}${c.email?`<br><a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`:''}</div></div>`).join('');

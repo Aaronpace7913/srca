@@ -64,15 +64,13 @@ app.use('/api/field', require('./server/routes/field'));
 app.use('/api/admin', require('./server/routes/admin'));
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
-// ---------- website ----------
-// Only these files and folders are public. The server code and database scripts are never served.
-const root = __dirname;
-const pub = ['sw.js', 'manifest.json', 'favicon.ico', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
-pub.forEach(f => app.get('/' + f, (req, res) => res.sendFile(path.join(root, f), { maxAge: f === 'sw.js' ? 0 : '7d' })));
-app.use('/img', express.static(path.join(root, 'img'), { maxAge: '30d' }));
-app.use('/fonts', express.static(path.join(root, 'fonts'), { maxAge: '365d', immutable: true }));
-app.use('/brand', express.static(path.join(root, 'brand'), { maxAge: '7d', index: 'index.html' }));
-app.get(['/', '/index.html'], (req, res) => res.render('index'));
+app.use(require('./server/routes/screens'));
+app.use(express.static(path.join(__dirname, 'public'), {
+  maxAge: '7d',
+  setHeaders(res, file) {
+    if (path.basename(file) === 'sw.js') res.setHeader('Cache-Control', 'no-cache');
+  },
+}));
 
 // Errors: log the details for us, show a plain message to the visitor.
 app.use((err, req, res, next) => {

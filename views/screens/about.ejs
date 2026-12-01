@@ -1,0 +1,32 @@
+/* ============ ABOUT ============ */
+const HISTORY=[
+ ['2025','Founded','Founded by Corey and Janis Lindley, with local Solomon Islanders, after serving a mission in the Solomon Islands.'],
+ ['Microloans','600+ microloans','Loans went to members who had taken the Church’s Starting and Growing a Business class.'],
+ ['What we learned','A job first','Most of the businesses didn’t succeed. Most borrowers had never held a job, and business money often went to family needs. Our new model: a job first, then a business.'],
+ ['2026','What’s next','110 local employees, 977 children in school, 105 WASH stations, and two 6-month pilots to build businesses SR&C owns.']];
+V.about=()=>pageHead('About us','Solomon Rise &amp; Care','Uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.')+`
+<section class="band"><div class="wrap split" style="align-items:start"><div class="rowsbox">
+<dl class="rows"><div><dt>Who we serve</dt><dd>Members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands, and others in the community when Church leaders direct.</dd></div>
+<div><dt>How needs are found</dt><dd>Local Church leaders, Relief Society sisters and ministering visits identify the families most in need.</dd></div>
+<div><dt>How it’s run</dt><dd>A local team based in Honiara. Decisions are guided by a committee in consultation with donors and partners. Active members of the Church are employed on projects, so the work provides both a livelihood and service.</dd></div>
+<div><dt>Funding</dt><dd>Mainly the charitable generosity of the Lindley family of the United States, with Orchard Charities and other donors, and potential Church grants. Plans include sustainable funding for long-term impact.</dd></div>
+<div><dt>Reporting</dt><dd>Cash-based accounting, with monthly reports to donors and authorities. All spending is reviewed and approved.</dd></div>
+<div><dt>Legal status</dt><dd>Registered under the Charitable Trust Act (CT 134 of 2026), Solomon Islands. Founded in 2025.</dd></div></dl><p class="src">Source: SR&amp;C company profile and program data, 2026</p></div>
+${ph('about','Our team in Honiara')}</div></section>
+<section class="band alt"><div class="wrap split" style="align-items:center"><div><p class="eyebrow">Our founders</p><h2>Corey and Janis Lindley</h2>
+<p>Corey and Janis have spent decades helping families around the world build lives of dignity and self-reliance. With local Solomon Islanders, they founded and continue to fund SR&amp;C, to answer the needs they saw while serving an 18-month mission for The Church of Jesus Christ of Latter-day Saints in the Solomon Islands.</p>
+<p>Corey was CFO of Nu Skin Enterprises and CFO and CEO of dōTERRA International. Janis founded and supports several charities, including Bridle Up Hope Mapleton, which helps girls and women through equine therapy. They have 8 children and 31 grandchildren.</p>
+<p class="quote" style="text-align:left;margin:0">“They love the people in the Solomon Islands and know that God loves them too.”</p></div>
+${ph('founders','Corey and Janis Lindley')}</div></section>
+<section class="band"><div class="wrap"><p class="eyebrow">What guides us</p><h2>“Rising Together, Caring Forever”</h2>
+<div class="grid values">${[['Faith in action','Every effort is rooted in gospel-centred service.'],['Compassion','We listen with empathy and act with respect.'],['Integrity','Honesty and accountability guide all decisions.'],['Self-reliance','We build capacity for families to sustain their own progress.'],['Family-centred support','Strong families are the foundation of strong communities.']].map(([t,d])=>`<div class="card"><h3>${t}</h3><p>${d}</p></div>`).join('')}</div></div></section>
+<section class="band alt blush"><div class="wrap"><p class="eyebrow">Our history</p><h2>How we got here</h2>
+<ol class="timeline">${HISTORY.map(([when,t,d])=>`<li><span class="when">${when}</span><h3>${t}</h3><p>${d}</p></li>`).join('')}</ol></div></section>
+<section class="band"><div class="wrap grid">
+${S.site.board.length?`<div class="card"><p class="eyebrow">Board &amp; leadership</p>${S.site.board.map(b=>`<div class="person" style="margin-top:10px;background:var(--bg)"><div class="avatar" aria-hidden="true">${esc(b.name.split(' ').map(w=>w[0]).join('').slice(0,2))}</div><div><b>${esc(b.name)}</b><br><span class="muted">${esc(b.role)}</span></div></div>`).join('')}</div>`:''}
+<div class="card"><p class="eyebrow">Current partners</p><div class="person" style="background:var(--bg)"><div class="avatar" aria-hidden="true" style="background:var(--green)">OC</div><div><b>Orchard Charities</b><br><span class="muted">Funding partner</span></div></div>
+<div class="person" style="background:var(--bg);margin-top:10px"><div class="avatar" aria-hidden="true" style="background:var(--teal)">CJ</div><div><b>The Lindley family</b><br><span class="muted">Founders and main funders</span></div></div>
+<div class="person" style="background:var(--bg);margin-top:10px"><div class="avatar" aria-hidden="true" style="background:var(--navy)">WV</div><div><b>World Vision</b><br><span class="muted">HER Project, possible pilot</span></div></div>
+${S.inquiries.filter(q=>q.status==='Partner/Donor'&&q.org).map(q=>`<div class="person" style="background:var(--bg);margin-top:10px"><div class="avatar" aria-hidden="true">${esc(q.org[0])}</div><div><b>${esc(q.org.split('–')[0])}</b><br><span class="muted">${esc(q.type)}</span></div></div>`).join('')}</div>
+<div class="card"><p class="eyebrow">Work with us</p><h3>Become a partner</h3><p>Universities, other non-profits and businesses can partner with SR&amp;C.</p><a class="btn" href="#involved">Get involved</a></div>
+</div></section>`;

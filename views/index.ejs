@@ -6,19 +6,19 @@
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#FFF6DE">
 <meta name="description" content="Solomon Rise & Care uplifts families in the Solomon Islands through education, clean water and shelter, and job creation.">
-<link rel="manifest" href="manifest.json">
-<link rel="icon" href="favicon.ico" sizes="any">
-<link rel="icon" href="brand/logo/svg/srca-icon-color.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preload" href="fonts/source-sans-3-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/brand/logo/svg/srca-icon-color.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/source-sans-3-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <title><%= siteTitle %></title>
 <style>
 /* Fonts are hosted with the site (about 90 KB in all, cached after the first visit). Text shows straight away in a system font while they load. */
-@font-face{font-family:'Lora';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/lora-latin-600-normal.woff2) format('woff2')}
-@font-face{font-family:'Lora';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/lora-latin-700-normal.woff2) format('woff2')}
-@font-face{font-family:'Source Sans 3';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/source-sans-3-latin-400-normal.woff2) format('woff2')}
-@font-face{font-family:'Source Sans 3';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/source-sans-3-latin-600-normal.woff2) format('woff2')}
-@font-face{font-family:'Source Sans 3';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/source-sans-3-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Lora';font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/lora-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Lora';font-style:normal;font-weight:700;font-display:swap;src:url(/fonts/lora-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Source Sans 3';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/source-sans-3-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Source Sans 3';font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/source-sans-3-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Source Sans 3';font-style:normal;font-weight:700;font-display:swap;src:url(/fonts/source-sans-3-latin-700-normal.woff2) format('woff2')}
 
 /* DESIGN SYSTEM (prototype)
    Feel: calm, warm, trustworthy, like a well-run family foundation.
@@ -62,7 +62,7 @@ header{position:sticky;top:0;z-index:5;background:light-dark(rgb(255 255 255/.96
 @media(max-width:860px){.top{flex-wrap:wrap}.pnav{margin-left:0;width:100%}.pnav a.cta{order:-1;margin:0 6px 0 0}}
 /* ---- hero ---- */
 .hero{background:linear-gradient(135deg,var(--sand) 0%,var(--sand) 45%,var(--blush) 100%);position:relative;overflow:hidden}
-.hero::before{content:"";position:absolute;width:min(620px,80vw);aspect-ratio:1;right:-140px;top:-160px;background:url(brand/logo/svg/srca-icon-color.svg) center/contain no-repeat;opacity:.13;pointer-events:none}
+.hero::before{content:"";position:absolute;width:min(620px,80vw);aspect-ratio:1;right:-140px;top:-160px;background:url(/brand/logo/svg/srca-icon-color.svg) center/contain no-repeat;opacity:.13;pointer-events:none}
 .hero .wrap{position:relative}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:center}
 @media(max-width:820px){.hero .wrap{grid-template-columns:1fr}}
@@ -440,22 +440,22 @@ footer{padding:18px max(5vw,18px) 20px}
 .prov{fill:#ffffff;font-weight:700;letter-spacing:.08em;stroke:#2a7aa3;stroke-width:3.2px}
 </style>
 </head>
-<body>
+<body<% if (screen === "field") { %> class="fieldmode"<% } %>>
 <header>
   <div class="proto" aria-label="Prototype sections"><span>Prototype:</span>
     <a href="#home" data-m="public">Public site</a><a href="#admin" data-m="admin">Staff admin</a><a href="#field" data-m="field">Field app</a><a href="#checklist" data-m="checklist">Requirements map</a>
   </div>
   <div class="top" id="topbar">
-    <a class="brand" href="#home"><img src="brand/logo/svg/srca-logo-full-color.svg" alt="Solomon Rise &amp; Care — home" width="147" height="46"></a>
+    <a class="brand" href="#home"><img src="/brand/logo/svg/srca-logo-full-color.svg" alt="Solomon Rise &amp; Care — home" width="147" height="46"></a>
     <nav class="pnav" id="pnav" aria-label="Main"></nav>
   </div>
 </header>
 <main id="main" tabindex="-1"></main>
 <div id="shore" aria-hidden="true"><svg viewBox="0 0 2400 90" preserveAspectRatio="none"><path class="w1" d="M0,90 L0,34.0 L20,38.1 L40,41.4 L60,43.5 L80,43.9 L100,42.7 L120,39.9 L140,36.1 L160,31.9 L180,28.1 L200,25.3 L220,24.1 L240,24.5 L260,26.6 L280,29.9 L300,34.0 L320,38.1 L340,41.4 L360,43.5 L380,43.9 L400,42.7 L420,39.9 L440,36.1 L460,31.9 L480,28.1 L500,25.3 L520,24.1 L540,24.5 L560,26.6 L580,29.9 L600,34.0 L620,38.1 L640,41.4 L660,43.5 L680,43.9 L700,42.7 L720,39.9 L740,36.1 L760,31.9 L780,28.1 L800,25.3 L820,24.1 L840,24.5 L860,26.6 L880,29.9 L900,34.0 L920,38.1 L940,41.4 L960,43.5 L980,43.9 L1000,42.7 L1020,39.9 L1040,36.1 L1060,31.9 L1080,28.1 L1100,25.3 L1120,24.1 L1140,24.5 L1160,26.6 L1180,29.9 L1200,34.0 L1220,38.1 L1240,41.4 L1260,43.5 L1280,43.9 L1300,42.7 L1320,39.9 L1340,36.1 L1360,31.9 L1380,28.1 L1400,25.3 L1420,24.1 L1440,24.5 L1460,26.6 L1480,29.9 L1500,34.0 L1520,38.1 L1540,41.4 L1560,43.5 L1580,43.9 L1600,42.7 L1620,39.9 L1640,36.1 L1660,31.9 L1680,28.1 L1700,25.3 L1720,24.1 L1740,24.5 L1760,26.6 L1780,29.9 L1800,34.0 L1820,38.1 L1840,41.4 L1860,43.5 L1880,43.9 L1900,42.7 L1920,39.9 L1940,36.1 L1960,31.9 L1980,28.1 L2000,25.3 L2020,24.1 L2040,24.5 L2060,26.6 L2080,29.9 L2100,34.0 L2120,38.1 L2140,41.4 L2160,43.5 L2180,43.9 L2200,42.7 L2220,39.9 L2240,36.1 L2260,31.9 L2280,28.1 L2300,25.3 L2320,24.1 L2340,24.5 L2360,26.6 L2380,29.9 L2400,34.0 L2400,90 Z" fill="#7FCFCB"/><path class="w2" d="M0,90 L0,56.9 L20,55.1 L40,51.5 L60,46.8 L80,42.5 L100,39.7 L120,39.1 L140,40.9 L160,44.5 L180,49.2 L200,53.5 L220,56.3 L240,56.9 L260,55.1 L280,51.5 L300,46.8 L320,42.5 L340,39.7 L360,39.1 L380,40.9 L400,44.5 L420,49.2 L440,53.5 L460,56.3 L480,56.9 L500,55.1 L520,51.5 L540,46.8 L560,42.5 L580,39.7 L600,39.1 L620,40.9 L640,44.5 L660,49.2 L680,53.5 L700,56.3 L720,56.9 L740,55.1 L760,51.5 L780,46.8 L800,42.5 L820,39.7 L840,39.1 L860,40.9 L880,44.5 L900,49.2 L920,53.5 L940,56.3 L960,56.9 L980,55.1 L1000,51.5 L1020,46.8 L1040,42.5 L1060,39.7 L1080,39.1 L1100,40.9 L1120,44.5 L1140,49.2 L1160,53.5 L1180,56.3 L1200,56.9 L1220,55.1 L1240,51.5 L1260,46.8 L1280,42.5 L1300,39.7 L1320,39.1 L1340,40.9 L1360,44.5 L1380,49.2 L1400,53.5 L1420,56.3 L1440,56.9 L1460,55.1 L1480,51.5 L1500,46.8 L1520,42.5 L1540,39.7 L1560,39.1 L1580,40.9 L1600,44.5 L1620,49.2 L1640,53.5 L1660,56.3 L1680,56.9 L1700,55.1 L1720,51.5 L1740,46.8 L1760,42.5 L1780,39.7 L1800,39.1 L1820,40.9 L1840,44.5 L1860,49.2 L1880,53.5 L1900,56.3 L1920,56.9 L1940,55.1 L1960,51.5 L1980,46.8 L2000,42.5 L2020,39.7 L2040,39.1 L2060,40.9 L2080,44.5 L2100,49.2 L2120,53.5 L2140,56.3 L2160,56.9 L2180,55.1 L2200,51.5 L2220,46.8 L2240,42.5 L2260,39.7 L2280,39.1 L2300,40.9 L2320,44.5 L2340,49.2 L2360,53.5 L2380,56.3 L2400,56.9 L2400,90 Z" fill="#BFE6E3"/><path class="w3" d="M0,90 L0,62.3 L20,60.1 L40,58.1 L60,56.5 L80,55.4 L100,55.0 L120,55.3 L140,56.2 L160,57.7 L180,59.6 L200,61.7 L220,63.9 L240,65.9 L260,67.5 L280,68.6 L300,69.0 L320,68.7 L340,67.8 L360,66.3 L380,64.4 L400,62.3 L420,60.1 L440,58.1 L460,56.5 L480,55.4 L500,55.0 L520,55.3 L540,56.2 L560,57.7 L580,59.6 L600,61.7 L620,63.9 L640,65.9 L660,67.5 L680,68.6 L700,69.0 L720,68.7 L740,67.8 L760,66.3 L780,64.4 L800,62.3 L820,60.1 L840,58.1 L860,56.5 L880,55.4 L900,55.0 L920,55.3 L940,56.2 L960,57.7 L980,59.6 L1000,61.7 L1020,63.9 L1040,65.9 L1060,67.5 L1080,68.6 L1100,69.0 L1120,68.7 L1140,67.8 L1160,66.3 L1180,64.4 L1200,62.3 L1220,60.1 L1240,58.1 L1260,56.5 L1280,55.4 L1300,55.0 L1320,55.3 L1340,56.2 L1360,57.7 L1380,59.6 L1400,61.7 L1420,63.9 L1440,65.9 L1460,67.5 L1480,68.6 L1500,69.0 L1520,68.7 L1540,67.8 L1560,66.3 L1580,64.4 L1600,62.3 L1620,60.1 L1640,58.1 L1660,56.5 L1680,55.4 L1700,55.0 L1720,55.3 L1740,56.2 L1760,57.7 L1780,59.6 L1800,61.7 L1820,63.9 L1840,65.9 L1860,67.5 L1880,68.6 L1900,69.0 L1920,68.7 L1940,67.8 L1960,66.3 L1980,64.4 L2000,62.3 L2020,60.1 L2040,58.1 L2060,56.5 L2080,55.4 L2100,55.0 L2120,55.3 L2140,56.2 L2160,57.7 L2180,59.6 L2200,61.7 L2220,63.9 L2240,65.9 L2260,67.5 L2280,68.6 L2300,69.0 L2320,68.7 L2340,67.8 L2360,66.3 L2380,64.4 L2400,62.3 L2400,90 Z" fill="#FCE7B0"/></svg></div>
 <footer id="foot"><div class="wrap fbar">
-  <a href="#home"><img src="brand/logo/svg/srca-logo-full-color.svg" alt="Solomon Rise &amp; Care home" width="128" height="40"></a>
+  <a href="#home"><img src="/brand/logo/svg/srca-logo-full-color.svg" alt="Solomon Rise &amp; Care home" width="128" height="40"></a>
   <nav aria-label="Footer"><a href="#about">About</a><a href="#work">Our work</a><a href="#businesses">Businesses</a><a href="#map">Impact map</a><a href="#accountability">Accountability</a><a href="#projects">University projects</a><a href="#contact">Contact</a></nav>
-  <small><a href="#privacy">Privacy</a> · <a href="brand/">Brand guide</a> · <a href="#admin">Staff login</a> · © Solomon Rise &amp; Care</small>
+  <small><a href="#privacy">Privacy</a> · <a href="/brand/">Brand guide</a> · <a href="#admin">Staff login</a> · © Solomon Rise &amp; Care</small>
 </div></footer>
 <div id="toast" class="toast" role="status" hidden></div>
 
@@ -567,8 +567,8 @@ const GEO={"main":"M689.3,700.3L697.2,704.9L699.6,707.7L696.8,709.9L694.9,709.9L
 const pillarOf=r=>r.startsWith('work-')?'work':r;
 /* PHOTOS: SR&C's own photos (shared with consent for this website, December 2026), resized on our side to
    720 px (hero 880 px) and ~60% JPEG so each is 40-90 KB. Below-the-fold photos load lazily. */
-const PHOTOS={hero:'img/team-office.jpg',about:'img/crew-wash.jpg',founders:'img/founders.jpg',needs:'img/water-tank.jpg',wash:'img/wash-station.jpg',homes:'img/home-after.jpg',food:'img/home-visit.jpg',
- jobs:'img/crew-building.jpg',team:'img/field-officers.jpg',story:'img/hibiscus-story.jpg',cafe:'img/cafe.jpg',education:'img/education.jpg',school:'img/education.jpg',farm:null,her:null};
+const PHOTOS={hero:'/img/team-office.jpg',about:'/img/crew-wash.jpg',founders:'/img/founders.jpg',needs:'/img/water-tank.jpg',wash:'/img/wash-station.jpg',homes:'/img/home-after.jpg',food:'/img/home-visit.jpg',
+ jobs:'/img/crew-building.jpg',team:'/img/field-officers.jpg',story:'/img/hibiscus-story.jpg',cafe:'/img/cafe.jpg',education:'/img/education.jpg',school:'/img/education.jpg',farm:null,her:null};
 const ALT={hero:'The SR&C office team in Honiara',about:'An SR&C crew beside a newly built bathroom and water tank',founders:'Corey and Janis Lindley with a community on the beach',
  needs:'Children and a mother beside a new water tank',wash:'A new WASH station: water tank, sink and washroom',homes:'A home after repair: raised floor, new walls and roof',food:'A woman at home with her dogs on the porch',
  jobs:'SR&C crew members laying concrete for a WASH station',team:'Two SR&C field officers',story:'A woman smiling beside red hibiscus flowers',cafe:'The SR&C women\u2019s team',education:'Children in an SR&C-supported classroom',school:'Children in an SR&C-supported classroom'};
@@ -576,328 +576,14 @@ const ALT={hero:'The SR&C office team in Honiara',about:'An SR&C crew beside a n
 const GALLERY={education:[['education-2','Students and teachers at a supported school'],['children','Children in a community SR&C serves'],['village','A village on the water']],
  needs:[['home-before','A home before repair'],['home-after','The same home after repair'],['home-frame','A new home going up'],['sink','A finished outdoor sink'],['bathroom','Inside a new bathroom'],['water-tank-2','A new water tank']],
  jobs:[['crew-wash','A local SR&C crew at a finished WASH station'],['field-officers','SR&C field officers'],['business-class','A small business class']]};
-const gallery=k=>GALLERY[k]?`<h2 style="margin-top:36px">From the field</h2><div class="gallery">${GALLERY[k].map(([f,c])=>`<figure><img src="img/${f}.jpg" alt="${esc(c)}" loading="lazy" decoding="async" width="360" height="270"><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div>`:'';
+const gallery=k=>GALLERY[k]?`<h2 style="margin-top:36px">From the field</h2><div class="gallery">${GALLERY[k].map(([f,c])=>`<figure><img src="/img/${f}.jpg" alt="${esc(c)}" loading="lazy" decoding="async" width="360" height="270"><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div>`:'';
 const ph=(key,label,ratio='4/3')=>PHOTOS[key]?`<img class="photo-img" src="${PHOTOS[key]}" alt="${esc(ALT[key]||label)}" ${key==='hero'?'fetchpriority="high"':'loading="lazy"'} decoding="async" style="aspect-ratio:${ratio}">`
-  :`<div class="ph" style="aspect-ratio:${ratio}" aria-hidden="true"><img src="brand/logo/svg/srca-icon-color.svg" alt="" style="width:34%;opacity:.55"></div>`;
+  :`<div class="ph" style="aspect-ratio:${ratio}" aria-hidden="true"><img src="/brand/logo/svg/srca-icon-color.svg" alt="" style="width:34%;opacity:.55"></div>`;
 const pageHead=(eyebrow,title,lead)=>`<section class="band alt phead" style="padding:clamp(22px,3vw,36px) max(5vw,18px) 0"><div class="wrap" style="padding-bottom:clamp(14px,2vw,24px)">${eyebrow?`<p class="eyebrow">${eyebrow}</p>`:''}<h1>${title}</h1>${lead?`<p class="lead">${lead}</p>`:''}</div>${waves('#ffffff','small')}</section>`;
 const statLink=(href,n,label,suf='')=>`<a href="${href}"><b data-count="${n}" data-suf="${suf}">${fmt(n)}${suf}</b>${label}</a>`;
 const SRC='<p class="src">Source: SR&amp;C program data, November 2026</p>';
 const V={};
-V.home=()=>`
-<section class="band hero"><div class="wrap"><div>
- <p class="eyebrow">Honiara, Solomon Islands</p>
- <h1>Bridging the gap between need and opportunity</h1>
- <p class="lead">${esc(S.page.mission.live)}</p>
- <div class="row" style="margin-top:20px"><a class="btn" href="#involved">Get involved</a><a class="btn ghost" href="#work">See our work</a></div></div>
- ${ph('hero','Our office team in Honiara')}</div>${waves('#E3F4F2','hero-waves')}</section>
-<section class="band lagoon" style="padding-top:clamp(16px,2.5vw,32px)"><div class="wrap">
- <p class="eyebrow">Solomon Rise &amp; Care at a glance</p>
- <div class="statrow">
-  ${statLink('#work-needs',total('wash'),'WASH stations built: water, toilets, showers and sinks for '+fmt(total('washPeople'))+'+ people')}
-  ${statLink('#work-education',total('children'),'children kept in school through school fees')}
-  ${statLink('#work-jobs',total('employees'),'local employees, all members of the Church')}
-  ${statLink('#work-needs',total('food'),'widows and single mothers receiving food support')}
-  ${statLink('#businesses',total('loans'),'microloans provided to start small businesses','+')}
- </div><p class="src">Added up from approved reports · SR&amp;C program data, as of ${asOf()} · <a href="#accountability">How we count</a></p></div></section>
-<section class="band alt"><div class="wrap"><div class="center" style="margin-bottom:28px"><p class="eyebrow">How needs are found</p><h2>Three focus areas</h2><p class="lead">Local Church leaders, Relief Society sisters and ministering visits identify the families most in need.</p></div>
- <div class="grid">
-  <a class="pcard" href="#work-education">${ph('education','Education','3/2')}<div class="in"><h3>Education</h3><p>In the Solomon Islands, families pay school fees. Without help, many children simply can’t attend.</p><span class="more">Learn more →</span></div></a>
-  <a class="pcard" href="#work-needs">${ph('needs','Clean water and shelter','3/2')}<div class="in"><h3>Clean water &amp; shelter</h3><p>Local SR&amp;C crews do the building, so this work also creates jobs.</p><span class="more">Learn more →</span></div></a>
-  <a class="pcard" href="#work-jobs">${ph('jobs','Job creation','3/2')}<div class="in"><h3>Job creation</h3><p>Our new model: a job first, then a business.</p><span class="more">Learn more →</span></div></a>
- </div></div></section>
-<section class="band blush"><div class="wrap split"><div><p class="eyebrow">Anyone, anywhere</p><h2>Who’s the next Hamilton in Honiara?</h2>
- <p class="quote" style="margin:0 0 8px;text-align:left">“Anyone, anywhere, has the possibility to become anything.”</p><p class="muted">Elder Gerrit W. Gong, <i>Faith, Dignity, and Human Flourishing: Hearing God’s Voice in an Age of Artificial Intelligence</i> (2026)</p>
- <p>~9,000 young Solomon Islanders enter the job market each year, but only ~2,100 formal jobs are created.</p><a class="btn ghost" href="#businesses">Our new businesses</a></div>
- ${ph('story','A woman SR&C serves')}</div></section>
-<section class="band" style="padding-top:clamp(24px,3vw,40px)"><div class="wrap"><div class="cta"><div><h2>Help us reach the next family</h2><p>A real person replies within 2 business days.</p></div>
- <div class="row"><a class="btn" href="#involved">Get involved</a><a class="btn" style="background:#fff;border-color:#fff;color:#1F2A30" href="#contact">Contact us</a></div></div></div></section>`;
-V.work=()=>pageHead('Our work','Three focus areas','Uplift families in the Solomon Islands by bridging the gap between need and opportunity.')+`<section class="band"><div class="wrap grid">
-${[['education','In the Solomon Islands, families pay school fees. Without help, many children simply can’t attend.'],['needs','WASH stations, home repairs and food support. Local SR&C crews do the building, so this work also creates jobs.'],['jobs','Our new model: a job first, then a business.']].map(([k,t])=>`<a class="pcard" href="#work-${k}">${ph(k,P[k],'3/2')}<div class="in"><h3>${P[k]}</h3><p>${t}</p><span class="more">Learn more →</span></div></a>`).join('')}</div></section>`;
-/* Each pillar uses the wording from SR&C's deck (slides 4–6). */
-const PILLAR={
- education:{num:()=>`<b>${fmt(total('children'))}</b> children and youth in school this year`,intro:'In the Solomon Islands, families pay school fees. Without help, many children simply can’t attend.',
-  rows:[['School fees','Nursery through Form 7, the local equivalent of K–12'],['Church funds','An authorized provider of Church P-13 education funds'],['Essentials','Uniforms, books and supplies for families with no income'],['Mentoring','Encouraging both academic and spiritual growth']]},
- needs:{num:()=>`<b>${fmt(total('wash'))}</b> WASH stations built at members’ homes`,intro:'Local SR&C crews do the building, so this work also creates jobs.',
-  rows:[['Clean water',`${fmt(total('wash'))} WASH stations built at members’ homes: a water tank, toilet, shower and sink. Serving ${fmt(total('washPeople'))}+ people with safe water and sanitation.`],['Safe homes','Fixing and rebuilding homes for widows, the elderly and single parents. Reinforcing homes against cyclones and other disasters.'],['Food support',`${fmt(total('food'))} widows and single mothers receiving food. For those with no way to earn a living and no family to help.`]]},
- jobs:{num:()=>`<b>${fmt(total('employees'))}</b> local employees, all members of the Church, including many local priesthood leaders`,intro:'~9,000 young Solomon Islanders enter the job market each year, but only ~2,100 formal jobs are created.',
-  rows:[['What we learned from 600+ microloans','Loans went to members who had taken the Church’s Starting and Growing a Business class, but most of the businesses didn’t succeed. Most borrowers had never held a job, and business money often went to family needs.'],['Our new model','A job first, then a business.'],['What’s next','Two 6-month pilots to build businesses SR&C owns.']]}};
-const pillar=k=>{const d=PILLAR[k],ps=PLACES.filter(p=>p.pillar===k),st=publicStories().filter(e=>e.pillar===k);
- return `<section class="band alt"><div class="wrap split"><div><p class="eyebrow"><a href="#work" style="color:inherit">Our work</a> › Focus area</p><h1>${P[k]}</h1><p class="big-quote">${d.num()}</p><p>${esc(d.intro)}</p></div>${ph(k,P[k])}</div></section>
- <section class="band"><div class="wrap"><h2>What we do</h2><dl class="rows">${d.rows.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>${SRC}
- ${k==='jobs'?`<p style="margin-top:18px"><a class="btn ghost" href="#businesses">See our businesses →</a></p>`:''}
- ${ps.filter(p=>p.kind!=='business').length?`<h2 style="margin-top:36px">Programs</h2><div class="grid" style="margin-top:14px">${ps.filter(p=>p.kind!=='business').map(p=>`<div class="card"><h3>${esc(p.name)}</h3><p>${esc(p.blurb)}</p><a class="more" href="#map" data-act="focus" data-id="${p.id}">See on the map →</a></div>`).join('')}</div>`:''}
- ${gallery(k)}
- ${st.length?`<h2 style="margin-top:36px">Stories</h2>${st.map(e=>`<blockquote class="card" style="margin:0 0 14px;font:italic 19px/1.5 Lora,Georgia,serif">${esc(e.note)}<div class="muted" style="font:14px system-ui">${esc(pname(e))} · ${e.date} · shared with consent</div></blockquote>`).join('')}`:''}</div></section>`};
-V['work-education']=()=>pillar('education');V['work-needs']=()=>pillar('needs');V['work-jobs']=()=>pillar('jobs');
-
-/* ============ GET INVOLVED: three paths, each ends at the form with the type filled in ============ */
-const ICO={give:'<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-4.4-9.3-9A5 5 0 0 1 12 6a5 5 0 0 1 9.3 6c-2.3 4.6-9.3 9-9.3 9z"/></svg>',
- uni:'<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg>',
- biz:'<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9h18l-1.5-5h-15zM4 9v11h16V9M9 20v-6h6v6"/></svg>'};
-V.involved=()=>pageHead('Get involved','Choose how you’d like to help','Pick one. Each path ends with a short form, and a real person replies within 2 business days.')+`<section class="band"><div class="wrap">
-<div class="paths">
- <div class="path"><div class="pico">${ICO.give}</div><h2>Donors &amp; foundations</h2><p>Help keep children in school, build WASH stations, repair homes, and support widows and single mothers.</p>
-  <ul class="ticks"><li>977 children kept in school through school fees</li><li>105 WASH stations built for 450+ people</li><li>65 widows and single mothers receiving food support</li></ul>
-  ${U.fx?`<p class="muted" style="margin:0 0 10px">Live rate: US$100 \u2248 SBD ${fmt(Math.round(100*U.fx))}</p>`:''}<button data-act="prefill" data-type="donor">Talk to us about giving</button></div>
- <div class="path"><div class="pico">${ICO.uni}</div><h2>Universities</h2><p>Student teams take on real problems from our project board. Approved teams receive funding at each milestone.</p>
-  <ul class="ticks">${S.problems.slice(0,3).map(u=>`<li>${esc(u.title)}</li>`).join('')}</ul>
-  <div class="row"><button data-act="prefill" data-type="university">Contact us</button><a class="btn ghost" href="#projects">See all problems</a></div></div>
- <div class="path"><div class="pico">${ICO.biz}</div><h2>Businesses</h2><p>Help our first SR&amp;C-owned businesses get started: a job first, then a business.</p>
-  <ul class="ticks">${PLACES.filter(p=>p.kind==='business').map(p=>`<li>${esc(p.name)}</li>`).join('')}</ul>
-  <button data-act="prefill" data-type="business">Talk to us about partnering</button></div>
-</div></div></section>`;
-
-/* ============ UNIVERSITY PROJECT BOARD ============ */
-V.projects=()=>pageHead('For universities','University project board','Open problems for university student teams. Reviewers score each application, and approved teams receive funding at each milestone after a progress report.')+`<section class="band"><div class="wrap">
-<div class="grid">${S.problems.map(u=>`<details class="card prob"><summary><span class="tag">${P[u.pillar]}</span><h3>${esc(u.title)}</h3><p class="muted" style="margin:0">${esc(u.why)}</p><span class="more">Apply →</span></summary>
-<form data-form="apply" data-id="${u.id}"><label for="t${u.id}">Team and university</label><input id="t${u.id}" name="team" required><label for="c${u.id}">Contact email</label><input id="c${u.id}" name="contact" type="email" required><label for="p${u.id}">Your approach in two sentences</label><textarea id="p${u.id}" name="pitch" rows="2" required></textarea><button style="margin-top:10px">Send application</button></form></details>`).join('')}</div>
-${fundedTeams()}</div></section>`;
-const fundedTeams=()=>{const a=S.apps.filter(x=>x.status==='Approved');return `<div class="steps" style="margin-top:32px">${[['Apply','Pick a problem and tell us your approach.'],['Scored','Reviewers score impact, feasibility, team fit and local fit.'],['Funded at milestones','Each milestone ends with a progress report, then the next payment is released.']].map(([t,d],i)=>`<div><p class="eyebrow">Step ${i+1}</p><h3>${t}</h3><p>${d}</p></div>`).join('')}</div>
-${a.length?`<h2 style="margin-top:32px">Funded teams</h2><div class="grid">${a.map(x=>{const u=S.problems.find(p=>p.id===x.problem);return `<div class="card"><h3>${esc(x.team)}</h3><p class="muted">${esc(u.title)}</p><ol class="stages">${x.milestones.map(m=>`<li class="${m.paid?'done':''}"><span></span>${esc(m.name)} · $${fmt(m.amt)}${m.paid?' — report in, funds released':''}</li>`).join('')}</ol></div>`}).join('')}</div>`:''}`};
-
-V.conversation=()=>{const q=S.inquiries.find(x=>x.id===U.me);if(!q)return `<section class="band"><div class="wrap form"><h1>Your conversation</h1><p>Open the private link we emailed you to see your conversation with SR&amp;C.</p><a class="btn" href="#contact">Send a message</a></div></section>`;
- return `<section class="band"><div class="wrap form"><h1>Your conversation with SR&amp;C</h1><p class="muted">Private link for ${esc(q.email)} · ${q.owner?esc(q.owner)+' is looking after you':'A team member will reply within 2 business days'}</p>
- <div class="thread">${q.thread.map(m=>`<div class="msg" style="${m.from==='staff'?'align-self:flex-start':'align-self:flex-end;background:var(--teal);color:#fff'}">${esc(m.text)}<small>${m.from==='staff'?esc(m.by):'You'} · ${m.date}</small></div>`).join('')}</div>
- <form data-form="donorReply"><label for="dr">Reply</label><textarea id="dr" name="text" rows="3" required></textarea><button style="margin-top:10px">Send reply</button></form></div></section>`};
-V.privacy=()=>pageHead('','Privacy','We collect only what we need to answer you.')+`<section class="band"><div class="wrap"><p>We collect your name, email and message, plus anything optional you choose to add. We never sell data. We never send the names or photos of the families we serve to AI services, and photos only appear with recorded consent (a guardian’s consent for children). Contact us to see or delete your data.</p></div></section>`;
-V.thanks=()=>`<section class="band"><div class="wrap form"><h1>Thank you!</h1><p>${esc(U.lastOwner||'Someone from our team in Honiara')} will reply within 2 business days. We’ve emailed you a private link to this conversation.</p><a class="btn" href="#conversation">Open my conversation</a><h3 style="margin-top:24px">Email preview</h3><pre>${esc(U.lastReply||'')}</pre></div></section>`;
-
-/* ============ CONTACT ============ */
-const contactPeople=()=>S.site.contacts.filter(c=>c.name);
-V.contact=()=>{const t=U.prefill||'donor',cs=contactPeople();return `<section class="band contact"><div class="wrap" style="max-width:680px">
- <p class="eyebrow">Contact</p><h1>Contact us</h1><p class="lead">Send a message and someone from our team in Honiara replies within 2 business days.</p>
- <form class="formcard" data-form="inquiry" novalidate>
-  <fieldset><legend>I’m a…</legend><div class="cchips seg">${[['donor','Donor'],['funder','Foundation'],['university','University'],['business','Business'],['other','Other']].map(([v,l])=>`<label><input type="radio" name="type" value="${v}" ${v===t?'checked':''}><span>${l}</span></label>`).join('')}</div></fieldset>
-  <div class="two"><div><label for="f-name">Name</label><input id="f-name" name="name" required autocomplete="name"></div><div><label for="f-email">Email</label><input id="f-email" name="email" type="email" required autocomplete="email"></div></div>
-  <label for="f-msg">Message</label><textarea id="f-msg" name="message" rows="4" required></textarea>
-  <details class="more"><summary>Add more details (optional)</summary>
-   <fieldset><legend>Areas you care about</legend><div class="cchips">${Object.entries(P).map(([k,v])=>`<label><input type="checkbox" name="pillars" value="${k}" checked><span>${v}</span></label>`).join('')}</div></fieldset>
-   <fieldset><legend>Type of support</legend><div class="cchips">${['funding','student projects','mentoring','expertise','in-kind'].map(v=>`<label><input type="checkbox" name="support" value="${v}" ${v==='funding'?'checked':''}><span>${v}</span></label>`).join('')}</div></fieldset>
-   <div class="two"><div><label for="f-phone">Phone</label><input id="f-phone" name="phone" autocomplete="tel"></div><div><label for="f-org">Organization and role</label><input id="f-org" name="org"></div></div>
-   <div class="two"><div><label for="f-country">Country / state</label><select id="f-country" name="country"><option>USA – Utah</option><option>USA – other state</option><option>Solomon Islands</option><option>Australia</option><option>New Zealand</option><option>Other</option></select></div>
-   <div id="giving"><label for="f-giving">Giving range</label><select id="f-giving" name="giving"><option value="">Prefer not to say</option><option>Under $1k</option><option>$1k–5k</option><option>$5k–25k</option><option>$25k+</option></select></div>
-   <div id="univ"><label for="f-univ">University and program</label><input id="f-univ" name="university"></div></div>
-  </details>
-  <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-  <label class="chk" style="font-weight:400"><input type="checkbox" name="consent">SR&amp;C may contact me about this (<a href="#privacy">privacy</a>)</label>
-  <p id="ferr" role="alert" style="color:var(--red);font-weight:600;margin:4px 0"></p>
-  <button style="width:100%;min-height:54px">Send message</button>
- </form>
- <div class="card office" style="margin-top:20px"><h3 style="margin-top:0;font-size:18px">Our office</h3>
-  <p style="margin:0">Unit F, ACE Compound, Kukum Highway, Honiara, Solomon Islands<br>PO Box 739, Honiara</p>
-  <p style="margin:8px 0 0"><a href="tel:+6777150132">+677 715 0132</a> · <a href="tel:+6777566868">+677 756 6868</a><br><a href="mailto:solomonriseandcare@gmail.com">solomonriseandcare@gmail.com</a></p></div>
- ${cs.length?`<h3 style="margin-top:24px;font-size:18px">Who you’ll hear from</h3><div id="contactcards">${contactCards(t)}</div>`:''}
-</div></section>`};
-const contactCards=t=>contactPeople().map(c=>`<div class="person ${(c.for||[]).includes(t)?'hl':''}" data-ctype="${esc((c.for||[]).join(' '))}"><div class="avatar" aria-hidden="true">${esc(c.name.split(' ').map(w=>w[0]).join('').slice(0,2))}</div><div><b>${esc(c.name)}</b> · ${esc(c.role)}${c.email?`<br><a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`:''}</div></div>`).join('');
-
-/* ============ ABOUT ============ */
-const HISTORY=[
- ['2025','Founded','Founded by Corey and Janis Lindley, with local Solomon Islanders, after serving a mission in the Solomon Islands.'],
- ['Microloans','600+ microloans','Loans went to members who had taken the Church’s Starting and Growing a Business class.'],
- ['What we learned','A job first','Most of the businesses didn’t succeed. Most borrowers had never held a job, and business money often went to family needs. Our new model: a job first, then a business.'],
- ['2026','What’s next','110 local employees, 977 children in school, 105 WASH stations, and two 6-month pilots to build businesses SR&C owns.']];
-V.about=()=>pageHead('About us','Solomon Rise &amp; Care','Uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.')+`
-<section class="band"><div class="wrap split" style="align-items:start"><div class="rowsbox">
-<dl class="rows"><div><dt>Who we serve</dt><dd>Members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands, and others in the community when Church leaders direct.</dd></div>
-<div><dt>How needs are found</dt><dd>Local Church leaders, Relief Society sisters and ministering visits identify the families most in need.</dd></div>
-<div><dt>How it’s run</dt><dd>A local team based in Honiara. Decisions are guided by a committee in consultation with donors and partners. Active members of the Church are employed on projects, so the work provides both a livelihood and service.</dd></div>
-<div><dt>Funding</dt><dd>Mainly the charitable generosity of the Lindley family of the United States, with Orchard Charities and other donors, and potential Church grants. Plans include sustainable funding for long-term impact.</dd></div>
-<div><dt>Reporting</dt><dd>Cash-based accounting, with monthly reports to donors and authorities. All spending is reviewed and approved.</dd></div>
-<div><dt>Legal status</dt><dd>Registered under the Charitable Trust Act (CT 134 of 2026), Solomon Islands. Founded in 2025.</dd></div></dl><p class="src">Source: SR&amp;C company profile and program data, 2026</p></div>
-${ph('about','Our team in Honiara')}</div></section>
-<section class="band alt"><div class="wrap split" style="align-items:center"><div><p class="eyebrow">Our founders</p><h2>Corey and Janis Lindley</h2>
-<p>Corey and Janis have spent decades helping families around the world build lives of dignity and self-reliance. With local Solomon Islanders, they founded and continue to fund SR&amp;C, to answer the needs they saw while serving an 18-month mission for The Church of Jesus Christ of Latter-day Saints in the Solomon Islands.</p>
-<p>Corey was CFO of Nu Skin Enterprises and CFO and CEO of dōTERRA International. Janis founded and supports several charities, including Bridle Up Hope Mapleton, which helps girls and women through equine therapy. They have 8 children and 31 grandchildren.</p>
-<p class="quote" style="text-align:left;margin:0">“They love the people in the Solomon Islands and know that God loves them too.”</p></div>
-${ph('founders','Corey and Janis Lindley')}</div></section>
-<section class="band"><div class="wrap"><p class="eyebrow">What guides us</p><h2>“Rising Together, Caring Forever”</h2>
-<div class="grid values">${[['Faith in action','Every effort is rooted in gospel-centred service.'],['Compassion','We listen with empathy and act with respect.'],['Integrity','Honesty and accountability guide all decisions.'],['Self-reliance','We build capacity for families to sustain their own progress.'],['Family-centred support','Strong families are the foundation of strong communities.']].map(([t,d])=>`<div class="card"><h3>${t}</h3><p>${d}</p></div>`).join('')}</div></div></section>
-<section class="band alt blush"><div class="wrap"><p class="eyebrow">Our history</p><h2>How we got here</h2>
-<ol class="timeline">${HISTORY.map(([when,t,d])=>`<li><span class="when">${when}</span><h3>${t}</h3><p>${d}</p></li>`).join('')}</ol></div></section>
-<section class="band"><div class="wrap grid">
-${S.site.board.length?`<div class="card"><p class="eyebrow">Board &amp; leadership</p>${S.site.board.map(b=>`<div class="person" style="margin-top:10px;background:var(--bg)"><div class="avatar" aria-hidden="true">${esc(b.name.split(' ').map(w=>w[0]).join('').slice(0,2))}</div><div><b>${esc(b.name)}</b><br><span class="muted">${esc(b.role)}</span></div></div>`).join('')}</div>`:''}
-<div class="card"><p class="eyebrow">Current partners</p><div class="person" style="background:var(--bg)"><div class="avatar" aria-hidden="true" style="background:var(--green)">OC</div><div><b>Orchard Charities</b><br><span class="muted">Funding partner</span></div></div>
-<div class="person" style="background:var(--bg);margin-top:10px"><div class="avatar" aria-hidden="true" style="background:var(--teal)">CJ</div><div><b>The Lindley family</b><br><span class="muted">Founders and main funders</span></div></div>
-<div class="person" style="background:var(--bg);margin-top:10px"><div class="avatar" aria-hidden="true" style="background:var(--navy)">WV</div><div><b>World Vision</b><br><span class="muted">HER Project, possible pilot</span></div></div>
-${S.inquiries.filter(q=>q.status==='Partner/Donor'&&q.org).map(q=>`<div class="person" style="background:var(--bg);margin-top:10px"><div class="avatar" aria-hidden="true">${esc(q.org[0])}</div><div><b>${esc(q.org.split('–')[0])}</b><br><span class="muted">${esc(q.type)}</span></div></div>`).join('')}</div>
-<div class="card"><p class="eyebrow">Work with us</p><h3>Become a partner</h3><p>Universities, other non-profits and businesses can partner with SR&amp;C.</p><a class="btn" href="#involved">Get involved</a></div>
-</div></section>`;
-
-/* ============ OUR BUSINESSES (wording from SR&C deck, slide 7) ============ */
-const STAGES=['Planning','Open','Covers its costs','Self-sustaining'];
-const bizLatest=id=>approved().filter(e=>e.ref===id&&e.type==='business').sort((a,b)=>b.date.localeCompare(a.date))[0];
-V.businesses=()=>pageHead('What’s next','SR&amp;C-owned businesses','Two 6-month pilots to build businesses SR&amp;C owns. Our new model: a job first, then a business.')+`
-<section class="band"><div class="wrap"><div class="grid">${PLACES.filter(p=>p.kind==='business').map(p=>{const e=bizLatest(p.id),emp=e?.m.employees||0,rev=e?.m.revenue,st=p.stage||0,pct=p.costs&&rev?Math.min(100,Math.round(rev/p.costs*100)):null;
- return `<article class="pcard">${ph(p.id,p.name,'3/2')}<div class="in"><p><span class="tag warn">${esc(p.status)}</span></p><h3>${esc(p.name)}</h3><p>${esc(p.blurb)}</p>
- <dl class="facts"><div><dt>People employed</dt><dd>${emp?fmt(emp):'Not open yet'}</dd></div><div><dt>Start</dt><dd>${esc(p.startDate)}</dd></div></dl>
- <p class="muted" style="margin:14px 0 6px;font-weight:600">Progress toward self-sustaining</p>
- <ol class="stages" aria-label="Stage ${st+1} of 4: ${STAGES[st]}">${STAGES.map((s,i)=>`<li class="${i<st?'done':i===st?'now':''}"><span></span>${s}</li>`).join('')}</ol>
- ${pct!=null?`<p class="muted" style="margin-top:10px">Monthly revenue covers <b>${pct}%</b> of costs.</p>`:''}
- <a class="more" style="margin-top:12px" href="#map" data-act="focus" data-id="${p.id}">See on the map →</a></div></article>`}).join('')}</div>
- <p class="src">Sources: SR&amp;C program data; SI trip report, Nov 2026; World Vision HER Project concept note</p></div></section>`;
-
-/* ============ IMPACT MAP ============
-   Real coastlines (Natural Earth, public domain). Pins sit where SR&C's own materials place the work:
-   Honiara (home base for every program and both pilots) and Makira Province (HER Project).
-   Several places in one spot fan out when you open them. Approved field reports with GPS add their own pins. */
-const PCOL={education:'#2E6FB0',needs:'#0E8F94',jobs:'#C8323E'};
-const PICO={education:'<path d="M-5-3.5h4.2a1.8 1.8 0 0 1 1.8 1.8V5a1.4 1.4 0 0 0-1.4-1.4H-5zM5-3.5H.8A1.8 1.8 0 0 0-1-1.7V5a1.4 1.4 0 0 1 1.4-1.4H5z" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>',
- needs:'<path d="M0-5.5C-2-2.6-4-.6-4 1.6a4 4 0 0 0 8 0C4-.6 2-2.6 0-5.5z" fill="#fff"/>',
- jobs:'<path d="M-4.5-1.5h9v6h-9zM-2-1.5v-1.6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.6" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>',
- business:'<path d="M-5-2h10l-1-3h-8zM-4.2-2v6.5h8.4V-2M-1 4.5V1.5h2v3" fill="none" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/>'};
-const MP={lon0:155.2,lat0:-6.35,K:130};
-const xy=(lng,lat)=>[(lng-MP.lon0)*MP.K,(MP.lat0-lat)*MP.K];
-const PROV=[['Choiseul',157.05,-6.75],['Western',157.35,-8.85],['Isabel',159.35,-7.8],['Central',160.25,-8.8],['Guadalcanal',159.95,-9.98],['Malaita',161.55,-8.7],['Makira-Ulawa',162.05,-10.9],['Rennell & Bellona',160.15,-11.95]];
-const HUBS={honiara:{name:'Honiara',sub:'SR&C home base',lat:-9.43,lng:159.95},makira:{name:'Makira Province',sub:'HER Project area',lat:-10.6,lng:161.85}};
-const FULL={x:0,y:0,w:1000,h:740};
-const MAP={vb:{...FULL},filter:'',sel:null,open:null,tour:null,anim:null,ptrs:new Map(),moved:0,first:true};
-const total1=(ref,k)=>approved().filter(e=>e.ref===ref).reduce((s,e)=>s+(+e.m[k]||0),0);
-const mapPlaces=()=>PLACES.filter(p=>!MAP.filter||p.pillar===MAP.filter);
-const placeSummary=p=>p.metrics.filter(m=>total1(p.id,m)&&!['hours','revenue'].includes(m)).map(m=>fmt(total1(p.id,m))+' '+METRIC[m]).join(' · ')||(p.status||'');
-const reportPins=()=>approved().filter(e=>e.type!=='baseline'&&e.lat&&(!MAP.filter||e.pillar===MAP.filter));
-V.map=()=>`<section class="band" style="padding-top:clamp(18px,2.5vw,28px);padding-bottom:28px"><div class="wrap" style="max-width:1240px">
- <div class="maphead"><div><p class="eyebrow">Impact map</p><h1 style="font-size:clamp(28px,3.4vw,40px);margin:0">See where we work</h1></div>
- <div class="row"><div class="chips" role="group" aria-label="Filter by focus area" style="margin:0"><button class="chip ${MAP.filter?'':'on'}" data-mf="">All</button>${Object.entries(P).map(([k,v])=>`<button class="chip ${MAP.filter===k?'on':''}" data-mf="${k}"><i style="background:${PCOL[k]}"></i> ${v}</button>`).join('')}</div>
- <button class="sm" data-tour>${MAP.tour?'⏸ Stop tour':'▶ Take the tour'}</button></div></div>
- <div class="mapbox"><div class="mapstage" id="mapstage">
-  <svg id="mapsvg" viewBox="0 0 1000 740" role="img" aria-label="Interactive map of the Solomon Islands showing SR&C programs and businesses">
-   <defs><linearGradient id="land" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#b8e59c"/><stop offset=".55" stop-color="#7cc47c"/><stop offset="1" stop-color="#559f63"/></linearGradient>
-   <filter id="terrain" x="-5%" y="-5%" width="110%" height="115%"><feMorphology in="SourceAlpha" operator="erode" radius="3" result="e1"/><feGaussianBlur in="e1" stdDeviation="4" result="b1"/><feFlood flood-color="#3d8a55" flood-opacity=".75"/><feComposite in2="b1" operator="in" result="hill"/>
-    <feMorphology in="SourceAlpha" operator="erode" radius="7.5" result="e2"/><feGaussianBlur in="e2" stdDeviation="4.5" result="b2"/><feFlood flood-color="#2a6c43" flood-opacity=".7"/><feComposite in2="b2" operator="in" result="peak"/>
-    <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="hill"/><feMergeNode in="peak"/></feMerge></filter>
-   <filter id="lsh" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0b4f6c" flood-opacity=".3"/></filter>
-   <filter id="psh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="2" stdDeviation="1.6" flood-color="#000" flood-opacity=".35"/></filter>
-   <pattern id="wv" width="70" height="26" patternUnits="userSpaceOnUse"><path d="M0 13q17.5-9 35 0t35 0" stroke="#ffffff2e" stroke-width="1.3" fill="none"/><path d="M8 24q9-4 18 0" stroke="#ffffff1c" stroke-width="1" fill="none"/></pattern>
-   <g id="canoe"><path d="M-16 6 L16 6 L-8 18" fill="none"/><path d="M-1 -1 L-1 -17" stroke="#5b3a21" stroke-width="1.3"/><path d="M-1 -18 Q11 -10 10 0 L-1 0Z" fill="#FFF6DE" stroke="#C8323E" stroke-width="1"/><path d="M-14 1 Q0 6 14 1 L12 4 Q0 8.5 -12 4Z" fill="#8a5a33"/><path d="M-6 3 L-6 10 M5 3 L5 10" stroke="#5b3a21" stroke-width="1"/><path d="M-10 10.5 L9 10.5" stroke="#8a5a33" stroke-width="2.2" stroke-linecap="round"/><path d="M-15 4 l-9 -1 M-15 6 l-10 2" stroke="#ffffffaa" stroke-width="1" stroke-linecap="round"/></g></defs>
-   <rect x="-1500" y="-1500" width="4000" height="4000" fill="url(#wv)"/>
-   <g id="reefs" fill="none" stroke-linejoin="round"><path d="${GEO.main}" stroke="#7fdcd2" stroke-width="16" opacity=".32"/><path d="${GEO.main}" stroke="#bff1e9" stroke-width="9" opacity=".6"/><path class="surf" d="${GEO.main}" stroke="#ffffff" stroke-width="3.2" opacity=".85"/></g>
-   <g filter="url(#lsh)"><path d="${GEO.main}" fill="#f3e2b2" stroke="#f3e2b2" stroke-width="2.4" stroke-linejoin="round"/></g>
-   <path class="land" d="${GEO.main}" filter="url(#terrain)"/>
-   ${motionOK()?`<g class="canoes"><g><animateMotion dur="95s" repeatCount="indefinite" path="M-80,560 C 150,600 380,640 600,800"/><use href="#canoe" class="canoe-s"/></g><g><animateMotion dur="130s" begin="-40s" repeatCount="indefinite" path="M1080,60 C 950,95 820,70 700,-60"/><g transform="scale(-1 1)"><use href="#canoe" class="canoe-s"/></g></g></g>`:''}
-   <g id="provs">${PROV.map(([n,lg,lt])=>{const[x,y]=xy(lg,lt);return `<text class="prov" x="${x}" y="${y}" text-anchor="middle">${n}</text>`}).join('')}</g>
-   <g id="pins"></g>
-  </svg>
-  <svg class="compass" viewBox="-30 -30 60 60" aria-hidden="true"><circle r="27" fill="#ffffffd9"/><path d="M0-22 5 0 0 22-5 0z" fill="#1A5E7A"/><path d="M0-22 5 0H-5z" fill="#C8323E"/><path d="M-22 0 0-4 22 0 0 4z" fill="#1A5E7A" opacity=".45"/><circle r="3" fill="#fff"/></svg>
-  <div class="maphint" id="maphint">Tap a pin · drag to explore · scroll or pinch to zoom</div>
-  <div class="inset" aria-hidden="true"><svg viewBox="0 0 290 230"><path d="${GEO.ins}" fill="#6cbf88" stroke="#d4f0dc" stroke-width=".7"/></svg>Temotu Province</div>
-  <div class="mapctl"><button data-mz="1" aria-label="Zoom in">+</button><button data-mz="-1" aria-label="Zoom out">−</button><button data-mz="0" aria-label="Show all islands" style="font-size:17px">⤢</button></div>
-  <div class="maptip" id="maptip" hidden></div>
- </div><div class="placecard" id="placecard" aria-live="polite">${placeCard()}</div></div>
- <div class="pchips" id="pchips">${placeChips()}</div>
- <p class="src">Pins show where SR&amp;C’s own materials place the work: Honiara (home base for every program) and Makira Province (HER Project). Approved field reports with GPS add pins at the exact village.</p>
-</div></section>`;
-const placeChips=()=>mapPlaces().map(p=>`<button class="pchip ${MAP.sel===p.id?'on':''}" data-mlist="${p.id}"><span class="dot" style="background:${PCOL[p.pillar]}"></span>${esc(p.name)}</button>`).join('');
-function placeCard(){
- if(!MAP.sel)return `<div class="pc-empty"><img src="brand/logo/svg/srca-icon-color.svg" alt="" width="40"><div><b>${mapPlaces().length} places</b><br><span class="muted">Tap a pin or a name below</span></div></div>`;
- const list=mapPlaces(),p=place(MAP.sel),i=list.findIndex(x=>x.id===p.id),es=approved().filter(e=>e.ref===p.id&&e.type!=='baseline'&&!e.story).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3);
- const ms=p.metrics.filter(m=>total1(p.id,m)&&!['hours','revenue'].includes(m));
- return `<button class="pc-x" data-mback aria-label="Close">×</button>${ph(p.id,p.name,'16/9')}
- <div class="pc-in"><p style="margin:0 0 4px"><span class="tag" style="background:${PCOL[p.pillar]};color:#fff">${P[p.pillar]}</span>${p.status?`<span class="tag warn">${esc(p.status)}</span>`:''}</p>
- <h3>${esc(p.name)}</h3><p class="muted" style="margin:0 0 6px">📍 ${esc(HUBS[p.hub].name)}</p><p style="font-size:15.5px">${esc(p.blurb)}</p>
- ${ms.length?`<div class="mini">${ms.map(m=>`<div><b>${fmt(total1(p.id,m))}</b><span>${METRIC[m]}</span></div>`).join('')}</div>`:''}
- ${es.length?`<p style="font-weight:700;margin:8px 0 4px">Latest field reports</p>${es.map(e=>`<div class="muted" style="font-size:14px">${e.date} · ${mline(e.m)||esc(e.type)}${(e.photos||[]).map(s=>`<img class="thumb" src="${s}" alt="Photo from this field report (shared with consent)">`).join('')}</div>`).join('')}`:''}
- <div class="row" style="margin-top:12px;justify-content:space-between"><button class="sm ghost" data-mstep="-1">‹ Prev</button><span class="muted">${i+1} of ${list.length}</span><button class="sm" data-mstep="1">Next ›</button></div></div>`;
-}
-const pinSVG=(p,sel)=>{const c=PCOL[p.pillar];return `<g class="pinbody"><ellipse cx="0" cy="0" rx="6" ry="2.2" fill="#000" opacity=".25"/>
- <path d="M0 0C-1.6-4.6-12-11.5-12-21A12 12 0 1 1 12-21C12-11.5 1.6-4.6 0 0Z" fill="${c}" stroke="#fff" stroke-width="${sel?2.6:1.8}" filter="url(#psh)"/>
- <circle cx="0" cy="-21" r="8.2" fill="${c}" stroke="#ffffff66" stroke-width="1"/><g transform="translate(0 -21)">${p.kind==='business'?PICO.business:PICO[p.pillar]}</g></g>`};
-function drawMap(){
- const svg=$('#mapsvg');if(!svg)return;const v=MAP.vb;svg.setAttribute('viewBox',`${v.x} ${v.y} ${v.w} ${v.h}`);
- const k=v.w/(svg.clientWidth||900);
- $('#provs').setAttribute('font-size',Math.min(15,12+(1000/v.w)*0.6)*k);const rf=Math.sqrt(v.w/1000);[...document.querySelectorAll('#reefs path')].forEach((p,i)=>p.setAttribute('stroke-width',[16,9,3.2][i]*rf));document.querySelectorAll('.canoe-s').forEach(c=>c.setAttribute('transform',`scale(${(k*1.15).toFixed(3)})`));$('#provs').style.opacity=v.w<260?.3:1;
- let out='';
- /* field-report pins (small dots) */
- out+=reportPins().map(e=>{const[x,y]=xy(e.lng,e.lat);return `<circle cx="${x}" cy="${y}" r="${4.5*k}" fill="${PCOL[e.pillar]}" stroke="#fff" stroke-width="${1.5*k}"><title>${esc(pname(e))} · ${e.date}</title></circle>`}).join('');
- /* hubs */
- Object.entries(HUBS).forEach(([hid,h])=>{const items=mapPlaces().filter(p=>p.hub===hid);if(!items.length)return;const[hx,hy]=xy(h.lng,h.lat);
-  const open=items.length===1||MAP.open===hid||items.some(p=>p.id===MAP.sel);
-  if(!open){const cols=[...new Set(items.map(p=>PCOL[p.pillar]))];
-   out+=`<g class="clu" data-hub="${hid}" transform="translate(${hx} ${hy}) scale(${k})" tabindex="0" role="button" aria-label="${esc(h.name)}: ${items.length} places. Open"><g class="${MAP.first?'drop':''}"><circle r="27" fill="#ffffff55" class="halo"/>
-   ${cols.map((col,i)=>`<circle r="21" fill="none" stroke="${col}" stroke-width="6" stroke-dasharray="${(132/cols.length).toFixed(1)} 200" stroke-dashoffset="${(-132/cols.length*i).toFixed(1)}" transform="rotate(-90)"/>`).join('')}
-   <circle r="17" fill="#fff"/><text text-anchor="middle" dy="5.5" font-size="16" font-weight="800" fill="#1A5E7A">${items.length}</text>
-   <text text-anchor="middle" y="44" font-size="13" font-weight="700" fill="#fff" paint-order="stroke" stroke="#1d5f80" stroke-width="3.5">${esc(h.name)}</text></g></g>`;return}
-  const n=items.length,R=n>1?(n>5?92:70):0;
-  if(n>1)out+=`<g transform="translate(${hx} ${hy}) scale(${k})"><circle r="${R+18}" fill="#ffffff26" stroke="#ffffff70" stroke-dasharray="4 5"/>${items.map((p,i)=>{const a=-Math.PI/2+i*2*Math.PI/n;return `<line x1="0" y1="0" x2="${(Math.cos(a)*R).toFixed(1)}" y2="${(Math.sin(a)*R).toFixed(1)}" stroke="#ffffffb0" stroke-width="1.5"/>`}).join('')}<circle r="5" fill="#fff" stroke="#1d5f80" stroke-width="2"/></g>`;
-  items.forEach((p,i)=>{const a=-Math.PI/2+i*2*Math.PI/n,px=hx+Math.cos(a)*R*k,py=hy+Math.sin(a)*R*k+(n>1?10*k:0),sel=MAP.sel===p.id;
-   out+=`<g class="mpin ${sel?'sel':''}" data-pin="${p.id}" transform="translate(${px.toFixed(2)} ${py.toFixed(2)}) scale(${k*(sel?1.7:1.35)})" tabindex="0" role="button" aria-label="${esc(p.name)}"><g class="${MAP.first?'drop':''}" style="--d:${i*0.06}s">${pinSVG(p,sel)}</g></g>`});
- });
- $('#pins').innerHTML=out;MAP.first=false;
-}
-const ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
-function flyTo(t,ms=850){cancelAnimationFrame(MAP.anim);const a={...MAP.vb};t={...t,h:t.w*0.74};const t0=performance.now();
- if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)ms=1;
- const step=now=>{const e=ease(Math.min(1,(now-t0)/ms));['x','y','w','h'].forEach(k=>MAP.vb[k]=a[k]+(t[k]-a[k])*e);drawMap();if(e<1)MAP.anim=requestAnimationFrame(step)};MAP.anim=requestAnimationFrame(step)}
-function clampVB(v){v.w=Math.max(120,Math.min(1000,v.w));v.h=v.w*0.74;v.x=Math.max(-150,Math.min(1150-v.w,v.x));v.y=Math.max(-110,Math.min(850-v.h,v.y));return v}
-const centerOn=(x,y,w)=>flyTo(clampVB({x:x-w/2,y:y-w*0.37,w}));
-function zoomAt(px,py,f){const svg=$('#mapsvg'),r=svg.getBoundingClientRect(),v=MAP.vb;const fx=(px-r.left)/r.width,fy=(py-r.top)/r.height;
- const ux=v.x+fx*v.w,uy=v.y+fy*v.h;const w=Math.max(120,Math.min(1000,v.w/f));MAP.vb=clampVB({x:ux-fx*w,y:uy-fy*w*0.74,w});drawMap()}
-function refreshUI(){const c=$('#placecard');if(c){c.innerHTML=placeCard();c.classList.toggle('open',!!MAP.sel)}const pc=$('#pchips');if(pc)pc.innerHTML=placeChips();const ch=document.querySelector(`.pchip[data-mlist="${MAP.sel}"]`);if(ch&&pc)pc.scrollTo({left:ch.offsetLeft-pc.clientWidth/2+ch.offsetWidth/2,behavior:'smooth'})}
-function selectPlace(id){MAP.sel=id;const p=place(id);MAP.open=p.hub;refreshUI();const h=HUBS[p.hub],[x,y]=xy(h.lng,h.lat);centerOn(x+(innerWidth>700?60:0),y,p.hub==='makira'?380:300)}
-function stopTour(){if(MAP.tour){clearInterval(MAP.tour);MAP.tour=null;const b=document.querySelector('[data-tour]');if(b)b.textContent='▶ Take the tour'}}
-function stepPlace(d){const l=mapPlaces();if(!l.length)return;const i=l.findIndex(p=>p.id===MAP.sel);selectPlace(l[(i+d+l.length)%l.length].id)}
-function closePlace(){MAP.sel=null;MAP.open=null;refreshUI();flyTo(FULL)}
-function initMap(){
- const st=$('#mapstage'),svg=$('#mapsvg');if(!st)return;MAP.first=true;MAP.vb={...FULL};drawMap();refreshUI();
- if(U.focus){const id=U.focus;U.focus=null;setTimeout(()=>selectPlace(id),350)}
- setTimeout(()=>{const h=$('#maphint');if(h)h.style.opacity=0},4500);
- const tip=$('#maptip');
- st.addEventListener('pointerdown',e=>{if(e.target.closest('.placecard,.mapctl'))return;MAP.ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});MAP.moved=0;stopTour();cancelAnimationFrame(MAP.anim)});
- st.addEventListener('pointermove',e=>{
-  const pin=e.target.closest?.('[data-pin],[data-hub]');
-  if(pin&&!MAP.ptrs.size){const r=st.getBoundingClientRect(),b=pin.getBoundingClientRect();tip.hidden=false;tip.textContent=pin.dataset.pin?place(pin.dataset.pin).name:pin.getAttribute('aria-label');tip.style.left=(b.left+b.width/2-r.left)+'px';tip.style.top=(b.top-r.top)+'px'}else tip.hidden=true;
-  if(!MAP.ptrs.has(e.pointerId))return;const prev=MAP.ptrs.get(e.pointerId);const now={x:e.clientX,y:e.clientY};
-  if(MAP.ptrs.size===1){const k=MAP.vb.w/svg.getBoundingClientRect().width;MAP.moved+=Math.abs(now.x-prev.x)+Math.abs(now.y-prev.y);if(MAP.moved>5){st.classList.add('drag');try{if(!st.hasPointerCapture(e.pointerId))st.setPointerCapture(e.pointerId)}catch{}}MAP.vb=clampVB({x:MAP.vb.x-(now.x-prev.x)*k,y:MAP.vb.y-(now.y-prev.y)*k,w:MAP.vb.w});drawMap()}
-  else if(MAP.ptrs.size===2){const [o]=[...MAP.ptrs.entries()].filter(([id])=>id!==e.pointerId);const d0=Math.hypot(prev.x-o[1].x,prev.y-o[1].y),d1=Math.hypot(now.x-o[1].x,now.y-o[1].y);MAP.moved=99;if(d0>0)zoomAt((now.x+o[1].x)/2,(now.y+o[1].y)/2,d1/d0)}
-  MAP.ptrs.set(e.pointerId,now)});
- const up=e=>{MAP.ptrs.delete(e.pointerId);st.classList.remove('drag')};st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);st.addEventListener('pointerleave',()=>{tip.hidden=true});
- st.addEventListener('wheel',e=>{if(e.target.closest('.placecard'))return;e.preventDefault();stopTour();cancelAnimationFrame(MAP.anim);zoomAt(e.clientX,e.clientY,e.deltaY<0?1.2:1/1.2)},{passive:false});
- addEventListener('resize',drawMap);
-}
-document.addEventListener('click',e=>{if(!$('#mapstage'))return;const t=e.target.closest('[data-pin],[data-hub],[data-mz],[data-mf],[data-mlist],[data-mback],[data-mstep],[data-tour]');if(!t)return;
- if((t.dataset.pin||t.dataset.hub)&&MAP.moved>5)return;
- if(!t.hasAttribute('data-tour'))stopTour();
- if(t.dataset.pin)selectPlace(t.dataset.pin);
- else if(t.dataset.hub){const h=HUBS[t.dataset.hub],[x,y]=xy(h.lng,h.lat);MAP.open=t.dataset.hub;centerOn(x,y,300)}
- else if(t.dataset.mz!=null){const z=+t.dataset.mz;if(!z)closePlace();else{const v=MAP.vb;centerOn(v.x+v.w/2,v.y+v.h/2,v.w/(z>0?1.6:1/1.6))}}
- else if(t.dataset.mf!=null){MAP.filter=t.dataset.mf;MAP.sel=null;document.querySelectorAll('[data-mf]').forEach(b=>b.classList.toggle('on',b.dataset.mf===MAP.filter));refreshUI();drawMap()}
- else if(t.dataset.mlist)selectPlace(t.dataset.mlist);
- else if(t.hasAttribute('data-mback'))closePlace();
- else if(t.dataset.mstep)stepPlace(+t.dataset.mstep);
- else if(t.hasAttribute('data-tour')){if(MAP.tour){stopTour();return}stepPlace(1);MAP.tour=setInterval(()=>stepPlace(1),4200);t.textContent='⏸ Stop tour'}
-});
-document.addEventListener('keydown',e=>{const t=e.target;if((e.key==='Enter'||e.key===' ')&&t.closest?.('[data-pin],[data-hub]')){e.preventDefault();t.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
- if($('#mapstage')&&!/INPUT|TEXTAREA|SELECT/.test(t.tagName)){if(e.key==='Escape'&&MAP.sel)closePlace();if(e.key==='ArrowRight'&&MAP.sel)stepPlace(1);if(e.key==='ArrowLeft'&&MAP.sel)stepPlace(-1)}});
-
-/* ============ ACCOUNTABILITY ============ */
-const ACC_K=['children','wash','washPeople','food','employees','loans','homes'];
-const ICK='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>';
-V.accountability=()=>{const tab=U.acc||'results';
- return `<section class="band alt" style="padding:clamp(20px,3vw,32px) max(5vw,18px)"><div class="wrap"><p class="eyebrow">Accountability</p><h1 style="font-size:clamp(28px,3.6vw,40px)">Where every number comes from</h1>
- <div class="promises"><div>${ICK}<span><b>Every result is traced.</b><br>Each number adds up reports that a manager approved.</span></div><div>${ICK}<span><b>Consent comes first.</b><br>Photos and stories only appear with permission; a guardian’s for children.</span></div><div>${ICK}<span><b>Staff actions are logged.</b><br>Approvals, edits and exports are recorded.</span></div></div></div></section>
- <section class="band" style="padding-top:16px"><div class="wrap"><div class="tabs" role="tablist">${[['results','Results'],['money','Where the money goes'],['docs','Reports & documents'],['gov','Governance']].map(([k,v])=>`<button role="tab" aria-selected="${tab===k}" class="${tab===k?'on':''}" data-act="acctab" data-t="${k}">${v}</button>`).join('')}</div>
- <div class="acc-pane" role="tabpanel">${ACC[tab]()}</div></div></section>`};
-const askBtn=(label)=>`<button data-act="prefill" data-type="funder">${label}</button>`;
-const srcsHTML=sel=>{const es=approved().filter(e=>e.m[sel]).sort((a,b)=>b.date.localeCompare(a.date));return `<h3 style="font-size:19px;margin:0">${fmt(total(sel))} ${METRIC[sel]}</h3><p class="muted" style="margin:4px 0 0">is the sum of these approved reports:</p>
-  ${es.map(e=>`<div class="srcrow"><b class="v">${fmt(e.m[sel])}</b><span><b>${esc(pname(e))}</b> \u00b7 ${e.date}</span><span class="muted">${esc(e.by)} \u00b7 ${e.type==='baseline'?'program record':'field report'} ${e.id}</span></div>`).join('')}`};
-/* swap only the part that changes, with a short crossfade (no full-page redraw) */
-const swap=(el,html)=>{if(!el)return;const reduce=!window.matchMedia||matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce){el.innerHTML=html;return}el.style.opacity=0;setTimeout(()=>{el.innerHTML=html;el.style.opacity=1},140)};
-const ACC={
- results:()=>{const ks=ACC_K.filter(k=>total(k));const sel=ks.includes(U.accm)?U.accm:ks[0];
-  return `<div class="acc-grid"><div><div class="mtiles">${ks.map(k=>{const n=approved().filter(e=>e.m[k]).length;return `<button class="${k===sel?'on':''}" data-act="accm" data-k="${k}"><b>${fmt(total(k))}${k==='loans'?'+':''}</b>${METRIC[k]}<br><small>${n} report${n===1?'':'s'} ›</small></button>`}).join('')}</div>
-  <p class="src">Opening figures come from SR&amp;C program data (November 2026); new results come from approved field reports.</p></div>
-  <div class="srcs">${srcsHTML(sel)}</div></div>`},
- money:()=>{const sp=S.site.spend.filter(r=>+r.amount>0),tot=sp.reduce((s,r)=>s+ +r.amount,0);
-  return `<div class="grid"><div class="card"><h3>Who funds us</h3><p>Funded mainly by the charitable generosity of <b>the Lindley family</b>, SR&amp;C’s founders, with <b>Orchard Charities</b> and other donors. Plans include more donors and revenue from SR&amp;C-owned businesses.</p></div>
-  <div class="card"><h3>Where the money goes</h3>${sp.length?`<div class="bars">${sp.map(r=>`<div>${esc(r.label)} — ${Math.round(r.amount/tot*100)}%<span style="width:${(r.amount/tot*100).toFixed(1)}%"></span></div>`).join('')}</div><p class="src">${esc(S.site.spendNote||'')}</p>`:`<p>Ask us for our latest financial figures and we’ll send them to you.</p>${askBtn('Ask for our financials')}`}</div></div>`},
- docs:()=>S.site.docs.length?`<div>${S.site.docs.map(d=>`<div class="doc"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><div style="flex:1;min-width:200px"><b>${esc(d.title)}</b><br><span class="muted">${esc(d.year||'')}</span></div>${d.url?`<a class="btn sm ghost" href="${esc(d.url)}">Open</a>`:''}</div>`).join('')}</div>`
-  :`<div class="card"><h3>Annual reports and governance documents</h3><p>Foundations and donors can ask for our annual report and governance documents, and we’ll send them.</p>${askBtn('Request documents')}</div>`,
- gov:()=>`<div class="grid">${S.site.board.length?`<div class="card"><h3>Board &amp; leadership</h3>${S.site.board.map(b=>`<p style="margin:4px 0"><b>${esc(b.name)}</b> · ${esc(b.role)}</p>`).join('')}</div>`:''}
-  <div class="card"><h3>Legal status</h3><p>A non-profit charitable association in the Solomon Islands, established in 2025.</p></div>
-  <div class="card"><h3>How it’s run</h3><p>A local team based in Honiara. Local Church leaders, Relief Society sisters and ministering visits identify the families most in need.</p></div>
-  <div class="card"><h3>Checks on our data</h3><p>Field staff record what happens, and a manager approves each report before it reaches this site. Staff sign in with two-step verification, and every approval and export is logged.</p></div></div>`
-};
-
-/* ============ MOTION: page enter, scroll reveal, count-up ============ */
+<%- include('screens/home') %><%- include('screens/work') %><%- include('screens/involved') %><%- include('screens/projects') %><%- include('screens/conversation') %><%- include('screens/privacy') %><%- include('screens/thanks') %><%- include('screens/contact') %><%- include('screens/about') %><%- include('screens/businesses') %><%- include('screens/map') %><%- include('screens/accountability') %>/* ============ MOTION: page enter, scroll reveal, count-up ============ */
 const motionOK=()=>!!window.matchMedia&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver' in window;
 function countUp(el){const end=+el.dataset.count,t0=performance.now(),suf=el.dataset.suf||'';const f=now=>{const p=Math.min(1,(now-t0)/1300),v=Math.round(end*(1-(1-p)**3));el.textContent=v.toLocaleString()+suf;if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 function animate(entered){const m=$('#main');if(!motionOK()||!entered)return;
@@ -908,394 +594,42 @@ function animate(entered){const m=$('#main');if(!motionOK()||!entered)return;
  if(entered)setTimeout(()=>m.querySelectorAll('main>section:first-child [data-count]').forEach(countUp),350);
 }
 
-/* ============ STAFF ADMIN ============ */
-/* Site content editors: contact people, board, documents and spending appear on the public site
-   only once staff add them, so the public site never shows placeholder text. */
-const SITE_FORMS={contacts:[['name','Name'],['role','Role'],['email','Email']],board:[['name','Name'],['role','Role']],docs:[['title','Title'],['year','Year'],['url','Link to the file']],spend:[['label','Category'],['amount','Amount (USD)']]};
-const SITE_TITLES={contacts:'Contact people (shown on Contact)',board:'Board & leadership (shown on About)',docs:'Reports & documents (shown on Accountability)',spend:'Where the money goes (shown on Accountability)'};
-function siteEditors(){const dis=can('editor')?'':'disabled';return Object.keys(SITE_FORMS).map(k=>`<div class="card" style="margin:12px 0"><h3 style="font-size:18px">${SITE_TITLES[k]}</h3>
- ${S.site[k].map((r,i)=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${SITE_FORMS[k].map(([f])=>esc(r[f]||'')).filter(Boolean).join(' \u00b7 ')}${k==='contacts'?` <span class="muted">(${esc((r.for||[]).join(', '))})</span>`:''}</span><button class="sm ghost" data-act="siterm" data-k="${k}" data-i="${i}" ${dis}>Remove</button></div>`).join('')||'<p class="muted">None yet \u2014 nothing shows on the public site.</p>'}
- <form data-form="site" data-k="${k}" class="row" style="margin-top:8px">${SITE_FORMS[k].map(([f,l])=>`<input name="${f}" placeholder="${l}" aria-label="${l}" style="flex:1;min-width:140px" ${f==='name'||f==='title'||f==='label'?'required':''}>`).join('')}
- ${k==='contacts'?`<span class="row" style="gap:4px">${['donor','funder','university','business','other'].map(t=>`<label class="chk" style="margin:0;font-weight:400;font-size:14px"><input type="checkbox" name="for" value="${t}">${t}</label>`).join('')}</span>`:''}<button class="sm" ${dis}>Add</button></form></div>`).join('')}
-
-const TABS=[['today','Today'],['inbox','Inquiries'],['review','Field reports'],['content','Site content'],['consent','Consent'],['university','University'],['ai','AI tools'],['audit','Audit log']];
-const counts=()=>({today:todo().length,inbox:S.inquiries.filter(q=>q.status==='New'||lastFrom(q).from==='donor'&&q.status!=='Closed').length,review:S.entries.filter(e=>e.status==='pending'||e.conflict).length});
-V.admin=()=>{
-  if(!U.user)return `<div class="demo-note"><b>Demo.</b> Any email and password work here, and the data is sample data kept in this browser. The real Staff admin is at <a href="https://srcasolomon.org/#admin">srcasolomon.org</a>.</div><section class="band"><div class="wrap form" style="max-width:440px"><h1>Staff login</h1><p class="muted">For SR&amp;C staff and board. Donors don’t need an account.</p>
-  ${!U.mfa?`<form data-form="login"><label for="l-e">Work email</label><input id="l-e" name="email" type="email" value="staff@srca.example" required autocomplete="username"><label for="l-p">Password</label><input id="l-p" name="pw" type="password" value="demo-password" required autocomplete="current-password">
-  <label for="l-r">Role (prototype only)</label><select id="l-r" name="role"><option value="admin">Admin — everything, incl. exports</option><option value="editor">Editor — approve and publish</option><option value="viewer">Viewer — read only</option></select><button style="margin-top:16px;width:100%">Continue</button></form>`
-  :`<form data-form="mfa"><p>Enter the 6-digit code from your authenticator app.</p><label for="l-c">Code</label><input id="l-c" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required><p class="muted">Prototype code: 482913</p><button style="width:100%">Verify</button></form>`}</div></section>`;
-  const c=counts();
-  return `${U.api?'':`<div class="demo-note"><b>Demo with sample data.</b> Changes here stay in this browser only. The real Staff admin, with SR&amp;C’s database, is at <a href="https://srcasolomon.org/#admin">srcasolomon.org</a>.</div>`}<section class="band"><div class="wrap side"><nav aria-label="Admin">${TABS.map(([k,v])=>`<button data-act="tab" data-tab="${k}" class="${U.tab===k?'on':''}">${v}${c[k]?`<span class="count">${c[k]}</span>`:''}</button>`).join('')}<button class="ghost" data-act="tab" data-tab="account">Change password</button><button class="ghost" data-act="logout">Log out</button></nav><div>${A[U.tab]()}</div></div></section>`;
-};
-const A={};
-/* "Today" = one list of things that need a human, each with its action button. Replaces a dashboard. */
-function todo(){const T=[];
-  S.entries.filter(e=>e.conflict).forEach(e=>T.push({c:'var(--red)',t:`Two versions of ${e.id} (${esc(pname(e))}) — pick one`,b:`<button class="sm" data-act="tab" data-tab="review">Choose</button>`}));
-  S.entries.filter(e=>e.status==='pending'&&!e.conflict).forEach(e=>T.push({c:'var(--gold)',t:`Field report: ${esc(pname(e))} · ${mline(e.m)||e.type} <span class="muted">by ${esc(e.by)}</span>`,b:`<button class="sm ok" data-act="approve" data-id="${e.id}" ${can('editor')?'':'disabled'}>Approve</button><button class="sm ghost" data-act="tab" data-tab="review">Look first</button>`}));
-  S.inquiries.filter(late).forEach(q=>T.push({c:'var(--red)',t:`${esc(q.name)} has waited ${bdays(q.date)} business days`,b:`<button class="sm" data-act="open" data-id="${q.id}">Reply</button>`}));
-  S.inquiries.filter(q=>!late(q)&&q.status!=='Closed'&&lastFrom(q).from==='donor').forEach(q=>{const t=triage(q);T.push({c:'var(--blue)',t:`${t.spam?'Likely spam: ':'New message from '}${esc(q.name)}${q.owner||t.spam?'':` — suggest <b>${t.owner}</b>`}`,b:t.spam?`<button class="sm ghost" data-act="spam" data-id="${q.id}" ${can('editor')?'':'disabled'}>Close as spam</button>`:`<button class="sm" data-act="open" data-id="${q.id}">Open</button>`})});
-  S.consents.filter(c=>c.child&&!c.guardian&&!c.withdrawn).forEach(c=>T.push({c:'var(--gold)',t:`Child photo ${c.entry} needs a guardian’s consent`,b:`<button class="sm" data-act="tab" data-tab="consent">Fix</button>`}));
-  if(S.page.mission.draft!=null)T.push({c:'var(--gold)',t:'Unpublished edit to the home page',b:`<button class="sm" data-act="tab" data-tab="content">Review</button>`});
-  return T}
-A.today=()=>{const T=todo();return `<h1>Good ${new Date().getHours()<12?'morning':'afternoon'}</h1><p class="muted">${T.length?T.length+' things need you today.':'Nothing needs you right now.'}</p>
- ${T.map(x=>`<div class="todo"><div class="row" style="flex:1;min-width:220px"><span class="ic" style="background:${x.c}"></span><span>${x.t}</span></div><div class="row">${x.b}</div></div>`).join('')||'<div class="card" style="text-align:center;padding:40px"><h2>All caught up</h2><p class="muted">New field reports and messages will show up here.</p></div>'}
- <h3 style="margin-top:28px">This month at a glance</h3><div class="stats"><div class="stat"><b>${S.entries.filter(e=>e.type!=='baseline'&&e.date>=day(30)).length}</b>field reports</div><div class="stat"><b>${S.inquiries.filter(q=>q.date>=day(30)).length}</b>new inquiries</div><div class="stat"><b>${fmt(total('children'))}</b>children in school (public)</div></div>`};
-A.inbox=()=>{const f=U.f;const list=S.inquiries.filter(q=>(!f.type||q.type===f.type)&&(!f.status||q.status===f.status)&&(!f.pillar||q.pillars.includes(f.pillar))&&(!f.owner||q.owner===f.owner));
- const sel=(k,opts,lab)=>`<select data-act="filter" data-k="${k}" aria-label="Filter by ${lab}" style="width:auto"><option value="">All ${lab}</option>${opts.map(o=>`<option ${f[k]===o?'selected':''} value="${o}">${P[o]||o}</option>`).join('')}</select>`;
- if(U.open){const q=S.inquiries.find(x=>x.id===U.open);if(q)return qDetail(q)}
- return `<h1>Inquiries</h1><div class="row">${sel('type',['donor','funder','university','business','volunteer/mentor','other'],'types')}${sel('status',['New','Contacted','In conversation','Partner/Donor','Closed'],'statuses')}${sel('pillar',Object.keys(P),'areas')}${sel('owner',STAFF,'owners')}
- <button class="ghost sm" data-act="csv" ${can('admin')?'':'disabled title="Admins only"'}>Export CSV</button></div><div id="csvbox"></div>
- ${list.map(q=>{const l=lastFrom(q);return `<div class="todo" data-act="open" data-id="${q.id}" style="cursor:pointer"><div style="flex:1;min-width:220px"><b>${esc(q.name)}</b> <span class="tag">${esc(q.type)}</span><span class="tag ${q.status==='Partner/Donor'?'ok':''}">${q.status}</span>${late(q)?'<span class="tag bad">waiting 5+ days</span>':''}${l.from==='donor'&&q.status!=='Closed'?'<span class="tag warn">needs reply</span>':''}${q.repeat?`<span class="tag">${q.repeat} messages</span>`:''}
- <div class="muted">${esc(l.text||'').slice(0,90)}</div></div><span class="muted">${esc(q.owner||'Unassigned')}</span></div>`}).join('')||'<p class="muted">No inquiries match.</p>'}`};
-function qDetail(q){const t=triage(q),dis=can('editor')?'':'disabled';
- return `<button class="ghost sm" data-act="back">← All inquiries</button><h1 style="margin-top:12px">${esc(q.name)}</h1>
- <p class="muted">${esc(q.email)} ${q.org?'· '+esc(q.org):''} · ${esc(q.country)} · ${q.pillars.map(p=>P[p]).join(', ')} ${q.giving?'· '+esc(q.giving):''} · came from ${esc(q.source)}</p>
- <div class="row"><label style="margin:0">Status <select data-act="status" data-id="${q.id}" ${dis} style="width:auto">${['New','Contacted','In conversation','Partner/Donor','Closed'].map(s=>`<option ${q.status===s?'selected':''}>${s}</option>`).join('')}</select></label>
- <label style="margin:0">Owner <select data-act="owner" data-id="${q.id}" ${dis} style="width:auto"><option value="">Unassigned</option>${STAFF.map(s=>`<option ${q.owner===s?'selected':''}>${s}</option>`).join('')}</select></label></div>
- <div class="note"><b>AI suggests:</b> ${t.spam?'<b>spam</b>':`${t.type} · ${P[t.pillar]} · ${t.value} value · owner ${t.owner}`} <button class="sm ghost" data-act="accept" data-id="${q.id}" ${dis}>Use suggestion</button><br><span class="muted">Changes you make by hand are logged to measure AI accuracy.</span></div>
- <h3>Conversation</h3><div class="thread">${q.thread.map(m=>`<div class="msg ${m.from==='staff'?'staff':''}">${esc(m.text)}<small>${m.from==='staff'?esc(m.by):esc(q.name.split(' ')[0])} · ${m.date}</small></div>`).join('')}</div>
- <label for="reply">Your reply <span class="muted" style="font-weight:400">(AI draft — edit before sending; nothing sends automatically)</span></label><textarea id="reply" rows="5">${esc(draftReply(q))}</textarea>
- <div class="row" style="margin-top:10px"><button data-act="send" data-id="${q.id}" ${dis}>Send reply by email</button><span class="muted">Sends from SR&amp;C\u2019s email address; their reply comes back into this thread.</span></div>
- <h3 style="margin-top:22px">Private notes</h3>${(q.notes||[]).map(n=>`<div class="muted">• ${esc(n)}</div>`).join('')||'<p class="muted">None yet.</p>'}
- <div class="row"><input id="note" placeholder="Add a note or another contact person" aria-label="Note" style="flex:1"><button class="sm" data-act="note" data-id="${q.id}" ${dis}>Add</button></div>`}
-const RSTAT=[['pending','Pending'],['approved','Approved'],['rejected','Rejected']];
-const reviewCard=(e,dis)=>`<div class="card" style="margin:12px 0"><div class="row" style="justify-content:space-between;align-items:flex-start"><div style="flex:1;min-width:220px"><b>${esc(pname(e))}</b>${!e.ref&&e.placeLabel?' <span class="tag warn">New place</span>':''}${e.edited?' <span class="tag">Edited</span>':''} · ${esc(kindLabel(e.type))} · ${e.date}${e.pillar?' · '+esc(P[e.pillar]||e.pillar):''}<br>${mline(e.m)}${e.note?'<br>'+esc(e.note):''}
- <div class="muted">${e.id} · recorded by ${esc(e.by)} · ${e.lat!=null?`GPS ${(+e.lat).toFixed(3)}, ${(+e.lng).toFixed(3)}${e.approx?' (project location; phone GPS wasn’t available)':''}`:'no location'}</div>
- ${(e.people&&e.people.length)?`<div class="muted">Consent: ${e.people.map(p=>`${esc(p.name)} ${p.agreed?'✓ agreed':'✗ not agreed'}${p.child?` (under 18; guardian: ${esc(p.guardian||'—')})`:''}`).join(' · ')}</div>`:e.consentBy?`<div class="muted">Consent: ${esc(e.consentBy)}</div>`:''}</div>
- <label style="margin:0">Review status <select data-act="rstatus" data-id="${e.id}" ${dis} style="width:auto">${RSTAT.map(([v,l])=>`<option value="${v}" ${e.status===v?'selected':''}>${l}</option>`).join('')}</select></label></div>
- <div class="row" style="margin-top:8px">${(e.photos||[]).map(s=>`<img class="thumb" src="${s}" alt="Field photo">`).join('')}${e.voice?`<audio controls src="${e.voice}" style="max-width:260px"></audio>`:''}</div></div>`;
-A.review=()=>{const pend=S.entries.filter(e=>e.status==='pending'||e.conflict),dis=can('editor')?'':'disabled';
- const done=(U.api?(S.reviewed||[]):S.entries.filter(e=>e.status!=='pending'&&e.type!=='baseline'&&!e.conflict)).slice(-30).reverse();
- return `<h1>Field reports</h1><p>Only approved reports change the public site. Set each report’s review status: Pending, Approved or Rejected.</p>${pend.length?'':'<div class="card"><p>Nothing waiting. Reports from the field app land here after they sync.</p></div>'}
- ${pend.map(e=>e.conflict?`<div class="card" style="margin:12px 0"><h3>Two versions of ${e.id} — ${esc(pname(e))}</h3><p>Two people edited this report before syncing. Keep one; the other is saved in its history, never thrown away.</p>
- <div class="grid">${e.conflict.map((v,i)=>`<div class="card" style="background:var(--bg)"><b>${esc(v.by)}</b><p>${mline(v.m)}<br>${esc(v.note)}</p><button class="sm" data-act="keep" data-id="${e.id}" data-i="${i}" ${dis}>Keep this one</button></div>`).join('')}</div></div>`
- :reviewCard(e,dis)).join('')}
- ${done.length?`<h2 style="margin-top:28px">Already reviewed</h2><p class="muted">Change a decision here if needed. Every change is logged.</p>${done.map(e=>reviewCard(e,dis)).join('')}`:''}`};
-A.content=()=>{const m=S.page.mission;return `<h1>Site content</h1>${siteEditors()}<h2 style="margin-top:28px">Mission</h2><p>Change words on the public site. Edits wait as a draft until an editor or admin publishes.</p>
- <label for="mission">Mission (home and about pages)</label><textarea id="mission" rows="3">${esc(m.draft??m.live)}</textarea>
- <div class="row" style="margin-top:10px"><button class="ghost" data-act="draft">Save draft</button><button data-act="publish" ${can('editor')?'':'disabled'}>Publish</button>${m.draft!=null?'<span class="tag warn">Draft not published</span>':'<span class="tag ok">Live</span>'}</div>
- <h3 style="margin-top:22px">Earlier versions</h3>${m.history.length?`<table><tr><th>When</th><th>By</th><th>Text</th><th></th></tr>${m.history.map((h,i)=>`<tr><td>${h.when}</td><td>${esc(h.by)}</td><td>${esc(h.text)}</td><td><button class="sm ghost" data-act="restore" data-i="${i}" ${can('editor')?'':'disabled'}>Restore</button></td></tr>`).join('')}</table>`:'<p class="muted">None yet.</p>'}
- <p class="note">Next for the team: same draft → publish pattern for board list, documents, business profiles and photos.</p>`};
-A.consent=()=>`<h1>Consent</h1><p>Every story and photo records who agreed and when. Withdrawing takes it off the public site right away. Children need a guardian’s consent.</p>
- <table><thead><tr><th>Item</th><th>Agreed by</th><th>Date</th><th>Status</th><th></th></tr></thead><tbody>${S.consents.map(c=>{const e=S.entries.find(x=>x.id===c.entry)||{};return `<tr><td>${c.entry} · ${esc(pname(e))}${c.child?' · child':''}</td><td>${esc(c.who)}${c.guardian?'<br><span class="muted">Guardian: '+esc(c.guardian)+'</span>':''}</td><td>${c.date}</td>
- <td>${c.withdrawn?'<span class="tag bad">Withdrawn</span>':c.child&&!c.guardian?'<span class="tag warn">Hidden: needs guardian</span>':'<span class="tag ok">On site</span>'}</td><td>${c.withdrawn?'':`<button class="sm ghost" data-act="withdraw" data-id="${c.id}" ${can('editor')?'':'disabled'}>Withdraw</button>`}</td></tr>`}).join('')}</tbody></table>`;
-A.university=()=>`<h1>University applications</h1><p>Score each application 1–5 on four questions. 14+ out of 20 is approved and gets milestone funding.</p>
- ${S.apps.length?"":`<div class="card"><p>No applications yet. They arrive here from the University project board.</p></div>`}${S.apps.map(a=>{const u=S.problems.find(p=>p.id===a.problem)||{title:"(problem closed)",milestones:MS};return `<div class="card" style="margin:12px 0"><h3>${esc(a.team)} → ${esc(u.title)}</h3><p>${esc(a.pitch)}</p><span class="tag">${a.status}</span>
- ${a.status==='Submitted'?`<form data-form="score" data-id="${a.id}" class="row" style="margin-top:8px">${['Impact','Feasibility','Team fit','Local fit'].map(k=>`<label style="margin:0">${k} <select name="${k}" style="width:auto">${[1,2,3,4,5].map(n=>`<option>${n}</option>`).join('')}</select></label>`).join('')}<label style="margin:0">Funding if approved ($) <input name="amount" type="number" min="0" style="width:120px" required></label><button class="sm" ${can('editor')?'':'disabled'}>Score</button></form>`
- :`<p>Score ${a.score}/20</p>${a.milestones.map((m,i)=>`<div class="row" style="margin:6px 0"><span>${esc(m.name)} — $${fmt(m.amt)}</span>${m.paid?'<span class="tag ok">Report in · funds released</span>':`<button class="sm ghost" data-act="release" data-id="${a.id}" data-i="${i}" ${can('admin')?'':'disabled'}>Log report + release funds</button>`}</div>`).join('')}`}</div>`}).join('')}`;
-A.account=()=>`<h1>Change password</h1><p>Signed in as <b>${esc(U.user||'')}</b>. You’ll still use your authenticator app code each time you sign in.</p>
- <form class="formcard" data-form="password" style="max-width:440px"><label for="pw-c">Current password</label><input id="pw-c" name="current" type="password" required autocomplete="current-password">
- <label for="pw-n">New password <span class="muted" style="font-weight:400">(12+ characters)</span></label><input id="pw-n" name="next" type="password" required minlength="12" autocomplete="new-password">
- <label for="pw-r">New password again</label><input id="pw-r" name="again" type="password" required minlength="12" autocomplete="new-password">
- <p id="ferr" role="alert" style="color:var(--red);font-weight:600;margin:8px 0 0"></p><button style="margin-top:14px;width:100%">Change password</button>
- ${U.api?'':'<p class="muted">In this demo nothing is saved.</p>'}</form>`;
-A.ai=()=>{const acc=S.overrides.length?Math.round(S.overrides.filter(o=>o.same).length/S.overrides.length*100)+'% of '+S.overrides.length+' decisions':'no decisions yet';
- return `<h1>AI tools</h1>
- ${U.api?`<div class="card" style="margin-bottom:12px"><h3>Staff chatbot</h3>
- <p>Ask a writing or planning question. Your question is sent to OpenAI. Leave out personal details and private records.</p>
- <form data-form="staffChat"><label for="staff-chat-question">Your question</label>
- <textarea id="staff-chat-question" name="message" maxlength="2000" rows="3" required></textarea>
- <button type="submit">Ask chatbot</button>
- <p role="status" aria-live="polite" style="white-space:pre-wrap"></p></form></div>`:''}
- <div class="card"><h3>Inquiry sorting accuracy</h3><p>Suggestions kept unchanged: ${acc}. (Assignment: test on 30+ realistic inquiries.)</p></div>
- <div class="card" style="margin-top:12px"><h3>Draft a donor update</h3><p>Builds a newsletter draft from approved reports. Every number links to its report.</p><label for="per">Period</label><select id="per" style="width:auto"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select> <button data-act="donor">Draft update</button><div id="donorbox"></div></div>
- <p class="note">For handoff: name the AI service, what it receives (inquiry text and approved, consented results only), monthly cost, and what happens when it’s down (staff sort by hand; nothing breaks).</p>`};
-A.audit=()=>`<h1>Audit log</h1><p>Who changed, approved or exported what.</p><table><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>${S.audit.slice(0,200).map(a=>`<tr><td>${a.when}</td><td>${esc(a.who)}</td><td>${esc(a.what)}</td></tr>`).join('')||'<tr><td colspan="3">Nothing yet.</td></tr>'}</tbody></table>`;
-
-/* ============ FIELD APP ============
-   Built for a low-cost Android phone with patchy signal, then scaled up.
-   - One report screen with SR&C's required fields in plain words: where, what kind of report, date,
-     the numbers that kind of report needs, photos, who agreed to be shown, and a note.
-     Location and "recorded by" are filled in automatically. A manager sets the review status.
-   - Reports save on the phone first and send by themselves when SR&C's server can be reached.
-     Each report has an ID made on the phone, so a retry can never create a duplicate.
-   - The connection badge is live: it pings the server, not just the phone's "online" flag.
-   - No extra images or fonts; icons are inline SVG; photos are shrunk on the phone before sending. */
-const FL={en:{title:'SR&C Field',online:'Online',offline:'Offline',checking:'Checking…',sim:'Offline (test)',
-  allSent:'Everything is sent',waiting:'saved on this phone',autoSend:'They send by themselves when you’re back online.',sendNow:'Send now',
-  signIn:'Sign in to send',signInFirst:'Sign in once with your staff account to send them.',needsFixLong:'report needs a fix. Tap it below.',
-  start:'What do you want to report?',recent:'Your reports',tapEdit:'Tap a report to see or change it.',none:'No reports yet.',
-  where:'Where were you?',pickPlace:'Choose a project or place',recentPlaces:'Used recently',elsewhere:'Somewhere else (type the name)',placeName:'Name of the village or place',
-  area:'Focus area',areaSet:'Set by this project.',areaPick:'Choose one',
-  gpsOn:'Location saved automatically',gpsWait:'Getting your location…',gpsOff:'Couldn’t get your location.',gpsFallback:'We’ll use the project’s location instead.',gpsKept:'Location kept from when it was saved',tryAgain:'Try again',
-  kind:'What are you reporting?',date:'Date it happened',
-  nums:'Numbers',estimate:'Some of these numbers are guesses',tapCount:'Tap to count',
-  photos:'Photos',addPhoto:'Take or add a photo',addAnother:'Add another photo',photosSent:'photo(s) already sent',shrunk:'shrunk to save data',
-  story:'Their story',storyHint:'What happened? What changed for them? Use their words if you can.',voice:'Or record them telling it',record:'Record voice',stop:'Stop recording',recordAgain:'Record again',
-  people:'Who is in the photos or story?',peopleWhy:'Everyone shown or named must agree before it can go on the website.',personName:'Name',agreed:'They agreed to be shown',child:'Under 18',guardian:'Parent or guardian who agreed',addPerson:'+ Add another person',removePerson:'Remove',
-  note:'Note',noteHint:'Anything else the office should know',
-  recordedBy:'Recorded by',you:'you',reviewNote:'A manager checks every report before anything goes on the website.',
-  required:'Required',optional:'Optional',
-  save:'Save report',saveChanges:'Save changes',cancel:'Cancel',done:'Done',undo:'Undo',
-  editing:'Changing a report',editSent:'Saving sends your changes to a manager to check.',editApproved:'This report is on the website. Saving takes it off until a manager checks your changes.',
-  sent:'Sent',onSite:'On website',notApproved:'Not approved',waitingShort:'Not sent yet',needsFix:'Needs a fix',
-  errPlace:'Choose where you were.',errPlaceName:'Type the name of the place.',errArea:'Choose a focus area.',errKind:'Choose what you are reporting.',errDate:'Choose the date (it can’t be in the future).',
-  errNum:'Fill in the numbers marked Required. Use 0 if none.',errStory:'Write their story, or record it.',errPeople:'Add the name of each person shown, and tick that they agreed.',errGuardian:'Add the parent or guardian’s name for anyone under 18.',
-  savedOn:'Saved. Sending now…',savedOff:'Saved on this phone. It will send when you’re back online.',savedSignIn:'Saved on this phone. Sign in to send it.'},
- pij:{title:'SR&C Field',online:'Online',offline:'Nomoa signal',checking:'Lukim…',sim:'Nomoa signal (test)',
-  allSent:'Evri samting hem go finis',waiting:'stap long fon',autoSend:'Bae hem go seleva taem signal hem kam bak.',sendNow:'Sendim nao',
-  signIn:'Sain in fo sendim',signInFirst:'Sain in wanfala taem fo sendim olketa.',needsFixLong:'ripot nidim fiks. Tapim hem.',
-  start:'Wanem nao iu laek ripotim?',recent:'Olketa ripot blong iu',tapEdit:'Tapim ripot fo lukim o cheinjim.',none:'No eni ripot yet.',
-  where:'Iu stap long wea?',pickPlace:'Pikim projek o ples',recentPlaces:'Olketa ples iu go',elsewhere:'Narafala ples (raetem nem)',placeName:'Nem blong vilij o ples',
-  area:'Wanem wok',areaSet:'Projek nao hem setim.',areaPick:'Pikim wanfala',
-  gpsOn:'Lokeson hem seiv seleva',gpsWait:'Lukaotem lokeson…',gpsOff:'No save faendem lokeson.',gpsFallback:'Bae iumi iusim lokeson blong projek.',gpsKept:'Lokeson hem stap yet',tryAgain:'Traem moa',
-  kind:'Wanem kaen ripot?',date:'Deit wea hem happen',nums:'Namba',estimate:'Samfala namba hem gess nomoa',tapCount:'Tapim fo kaontem',
-  photos:'Foto',addPhoto:'Tekem foto',addAnother:'Narafala foto',story:'Stori blong olketa',storyHint:'Wanem nao happen? Wanem nao hem cheinj?',voice:'O rekodim olketa storim',record:'Rekodim voice',stop:'Stopem',recordAgain:'Rekodim moa',
-  people:'Hu nao stap long foto o stori?',peopleWhy:'Evriwan mas agri fastaem.',personName:'Nem',agreed:'Olketa agri',child:'Andanit 18',guardian:'Mami, dadi o gardian wea agri',addPerson:'+ Narafala man o mere',removePerson:'Tekemaot',
-  note:'Smol toktok',noteHint:'Eni samting moa ofis shud save',recordedBy:'Hu nao raetem',you:'iu',reviewNote:'Wanfala manija bae lukim evri ripot fastaem.',
-  required:'Mas putim',optional:'Sapos iu laek',save:'Seivim ripot',saveChanges:'Seivim cheinj',cancel:'Kansel',done:'Finis',undo:'Tekemaot',
-  editing:'Cheinjim ripot',sent:'Go finis',onSite:'Long websait',notApproved:'No aprovim',waitingShort:'No go yet',needsFix:'Nidim fiks',
-  savedOn:'Hem seiv. Sendim nao…',savedOff:'Hem seiv long fon. Bae hem go taem signal hem kam bak.',savedSignIn:'Hem seiv long fon. Sain in fo sendim.'}};
-const ft=k=>(FL[U.lang]||FL.en)[k]||FL.en[k]||k;
-const FICO={...ICON,
- food:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11h16a8 8 0 0 1-16 0zM8 7c0-2 2-2 2-4M12 7c0-2 2-2 2-4"/></svg>',
- school:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-5a2 2 0 0 0-2 2"/></svg>',
- training:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
- other:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>',
- camera:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
- count:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4v16M9 4v16M13 4v16M17 4v16M3 18 19 6"/></svg>',
- list:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
- pin:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>'};
-/* The four kinds of field report (SR&C requirement: visit, people served, business metrics, story). */
-const KINDS=[
- ['visit','visit','I visited a place','Checking on a family, home, school or project','Visitim wanfala ples','Lukim famili, haos, skul o projek'],
- ['served','served','We helped people','Count how many people got help','Iumi helpem pipol','Kaontem hamas pipol kasem help'],
- ['business','business','Business numbers','Workers, hours and money for the month','Namba blong bisnis','Wokman, aoa an selen long mans'],
- ['story','story','Someone’s story','What changed for a person, in their words','Stori blong wanfala','Wanem nao cheinj fo hem']];
-const kindLabel=k=>{const x=KINDS.find(z=>z[0]===k);return x?(U.lang==='pij'?x[4]:x[2]):({built:'Built or repaired',report:'Report',baseline:'Starting figures'}[k]||k)};
-const actLabel=kindLabel; /* used by the admin review list */
-/* Plain names for every number the app can record */
-const COUNTERS={served:'People helped',children:'Children helped with school',homes:'Homes fixed or built',wash:'Water stations built',washPeople:'People who got clean water',food:'Widows and single mothers given food',employees:'People who worked',hours:'Total hours worked',revenue:'Money made this month (SBD)'};
-/* Which numbers each kind of report asks for. [key, required?] */
-const numsFor=f=>{const p=f.ref?place(f.ref):null,extra=(p?.metrics||[]).filter(k=>!['employees','hours','revenue','served'].includes(k));
- if(f.type==='served')return [['served',true],...extra.map(k=>[k,false])];
- if(f.type==='business')return [['employees',true],['hours',true],['revenue',true]];
- if(f.type==='visit')return [['served',false],...extra.map(k=>[k,false])];
- return []};
-const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
-
-/* ---------- live connection status ---------- */
-U.net=navigator.onLine===false?'offline':'checking';
-async function checkNet(){
-  if(U.airplane){U.net='offline';return paintNet()}
-  if(navigator.onLine===false){U.net='offline';return paintNet()}
-  try{const r=await fetch((U.api?'/api/health':'manifest.json')+'?ping='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(6000):undefined});U.net=r.ok?'online':'offline'}catch{U.net='offline'}
-  paintNet();if(U.net==='online'){if(S.queue.length)sync();loadMine()}
-}
-function paintNet(){document.querySelectorAll('[data-net]').forEach(el=>{el.className='netbadge '+U.net;el.querySelector('b').textContent=U.airplane?ft('sim'):ft(U.net)});
-  const st=$('#fstatus');if(st)st.outerHTML=statusCard()}
-addEventListener('online',()=>{U.net='checking';paintNet();checkNet()});addEventListener('offline',()=>{U.net='offline';paintNet()});
-setInterval(checkNet,20000);setTimeout(checkNet,600);
-const online=()=>U.net==='online'||(U.net==='checking'&&navigator.onLine!==false&&!U.airplane);
-
-/* ---------- home ---------- */
-const netBadge=()=>`<button class="netbadge ${U.net}" data-net data-f="ping" aria-live="polite" title="Tap to check again"><i></i><b>${U.airplane?ft('sim'):ft(U.net)}</b></button>`;
-V.field=()=>`<div class="fapp"><header class="fhead"><a href="#field" data-f="home" class="fbrand"><img src="brand/logo/svg/srca-icon-color.svg" alt="" width="30" height="30"><span>${ft('title')}</span></a>
- <div class="row" style="gap:6px">${netBadge()}<button class="langbtn" data-f="lang" aria-label="Language">${U.lang==='en'?'Pijin':'English'}</button></div></header>
- <main class="fbody">${U.rp?composer(U.rp):fieldHome()}</main>${U.tally?tallyView():''}</div>`;
-function statusCard(){const n=S.queue.length,fix=S.queue.filter(q=>q.problem).length,mb=S.queue.reduce((s,q)=>s+(q.photos||[]).reduce((a,p)=>a+p.length*0.75,0)+(q.voice?q.voice.length*0.75:0),0)/1048576;
- const needSignIn=U.api&&!U.user;
- return `<div id="fstatus" class="fcard fstatus ${n?'wait':'ok'}"><div class="big">${n?`<b>${n}</b> ${ft('waiting')}`:`✓ ${ft('allSent')}`}</div>
- ${n?`<p class="muted" style="margin:4px 0 0">${needSignIn?ft('signInFirst'):ft('autoSend')}${mb>0.05?` (~${mb.toFixed(1)} MB)`:''}</p>`:S.lastSync?`<p class="muted" style="margin:4px 0 0">Last sent ${new Date(S.lastSync).toLocaleString()}</p>`:''}
- ${fix?`<p style="margin:6px 0 0;color:var(--red);font-weight:700">${fix} ${ft('needsFixLong')}</p>`:''}
- ${n&&(needSignIn||online())||U.airplane?`<div class="row" style="gap:8px;margin-top:10px">${needSignIn?`<button class="sm" data-f="signin">${ft('signIn')}</button>`:n&&online()?`<button class="sm" data-f="sendnow">${ft('sendNow')}</button>`:''}${U.airplane?`<button class="sm ghost" data-act="net">Go back online (end test)</button>`:''}</div>`:''}</div>`}
-/* my recent reports: the ones still on this phone, plus ones already sent */
-function myReports(){
- const sent=(U.api?(S.mineCache||[]):S.entries.filter(e=>e.type!=='baseline'&&e.mine)).filter(e=>!S.queue.some(q=>q.cid===e.cid));
- return [...S.queue.map(q=>({...q,_s:q.problem?'fix':'waiting'})),...sent.map(e=>({...e,_s:e.status}))].sort((a,b)=>(b.saved||0)-(a.saved||0)||String(b.date).localeCompare(String(a.date))).slice(0,12)}
-const kindCards=(cur,act)=>`<div class="kinds" role="radiogroup" aria-label="${ft('kind')}">${KINDS.map(([k,ic,l,d,lp,dp])=>`<button role="radio" aria-checked="${cur===k}" class="${cur===k?'on':''}" data-f="${act}" data-k="${k}">${FICO[ic]}<span><b>${U.lang==='pij'?lp:l}</b><small>${U.lang==='pij'?dp:d}</small></span></button>`).join('')}</div>`;
-function fieldHome(){
- const mine=myReports();
- const chip=s=>s==='fix'?`<span class="tag bad">${ft('needsFix')}</span>`:s==='waiting'?`<span class="tag warn">${ft('waitingShort')}</span>`:s==='approved'?`<span class="tag ok">${ft('onSite')}</span>`:s==='rejected'?`<span class="tag bad">${ft('notApproved')}</span>`:`<span class="tag">${ft('sent')}</span>`;
- const what=e=>[kindLabel(e.type),...Object.entries(e.m||{}).map(([k,v])=>`${fmt(v)} ${(COUNTERS[k]||k).toLowerCase()}`)].join(' · ');
- return `${statusCard()}
- <h2 class="fh2">${ft('start')}</h2>${kindCards('','new')}
- <h2 class="fh2">${ft('recent')}</h2>
- ${mine.length?`<p class="muted" style="margin:-4px 2px 10px">${ft('tapEdit')}</p><div class="flist">${mine.map(e=>`<button data-f="edit" data-k="${e.cid}"><span class="fl-main"><b>${esc(pname(e))}</b><span class="muted">${esc(what(e))}</span><span class="muted">${e.date}${(e.photos||[]).length||e.photoCount?` · ${(e.photos||[]).length+(e.photoCount||0)} photo`:''}</span></span><span class="fl-side">${chip(e._s)}<span class="pencil" aria-hidden="true">✎</span></span></button>`).join('')}</div>`:`<p class="muted">${ft('none')}</p>`}`}
-
-/* ---------- the report ---------- */
-const newReport=type=>({cid:uid(),ref:'',placeLabel:'',pillar:'',type:type||'',date:today(),m:{},est:false,photos:[],oldPhotos:0,voice:null,story:'',note:'',people:[],lat:null,lng:null,acc:null,gps:'wait',edit:null});
-function startReport(type){U.rp=newReport(type);const last=(S.myPlaces||[])[0];if(last){if(last.ref)U.rp.ref=last.ref;else{U.rp.ref='__other';U.rp.placeLabel=last.name;U.rp.pillar=last.pillar||''}}
- if(U.rp.ref&&U.rp.ref!=='__other')U.rp.pillar=place(U.rp.ref).pillar;render();scrollTo(0,0);locate()}
-/* open a saved report again: one still on this phone, or one already sent */
-function editReport(cid){const q=S.queue.find(x=>x.cid===cid),src=q||myReports().find(x=>x.cid===cid);if(!src)return;
- const f=newReport(['visit','served','business','story'].includes(src.type)?src.type:'');let note=String(src.note||'');
- const est=/\n?\n?\(Numbers are estimates\)$/.test(note);note=note.replace(/\n?\n?\(Numbers are estimates\)$/,'');
- let story='';if(src.type==='story'){const i=note.indexOf('\n\nNote: ');story=i<0?note:note.slice(0,i);note=i<0?'':note.slice(i+8)}
- const people=src.people&&src.people.length?src.people.map(p=>({...p})):src.consentBy?[{name:src.consentBy,agreed:true,child:!!src.child,guardian:src.guardian||''}]:[];
- Object.assign(f,{cid,ref:src.ref||(src.placeLabel?'__other':''),placeLabel:src.ref?'':(src.placeLabel||''),pillar:src.pillar||'',m:{...(src.m||{})},est,story,note,people,
-  lat:src.lat??null,lng:src.lng??null,approx:!!src.approx,gps:src.lat!=null?'kept':'off',date:src.date||today(),
-  photos:q?[...(q.photos||[])]:[],oldPhotos:q?(q.photoStart||0):(src.photoCount||(src.photos||[]).length||0),voice:q?q.voice||null:null,
-  edit:q?(q.edit?'sent':'queue'):'sent',wasStatus:q?null:src.status});
- U.rp=f;render();scrollTo(0,0)}
-function locate(){const f=U.rp;if(!f)return;f.gps='wait';paintGps();if(!navigator.geolocation){f.gps='off';return paintGps()}
- try{navigator.geolocation.getCurrentPosition(p=>{if(U.rp!==f)return;f.lat=+p.coords.latitude.toFixed(5);f.lng=+p.coords.longitude.toFixed(5);f.acc=Math.round(p.coords.accuracy);f.approx=false;f.gps='on';paintGps()},
-  ()=>{if(U.rp===f){f.gps='off';paintGps()}},{timeout:15000,maximumAge:300000,enableHighAccuracy:true})}catch{f.gps='off';paintGps()}}
-const gpsLine=f=>f.gps==='kept'?`<span class="gps on">${FICO.pin} ${ft('gpsKept')}</span>`
- :f.gps==='on'?`<span class="gps on">${FICO.pin} ${ft('gpsOn')}${f.acc?` (±${f.acc} m)`:''}</span>`
- :f.gps==='wait'?`<span class="gps">${FICO.pin} ${ft('gpsWait')}</span>`
- :`<span class="gps off">${FICO.pin} ${ft('gpsOff')} ${f.ref&&f.ref!=='__other'?ft('gpsFallback'):''} <button class="linkbtn" data-f="gps">${ft('tryAgain')}</button></span>`;
-function paintGps(){const g=$('#gpsline');if(g&&U.rp)g.innerHTML=gpsLine(U.rp)}
-const tag=req=>`<span class="reqtag ${req?'':'opt'}">${req?ft('required'):ft('optional')}</span>`;
-const step=(n,title,req,body,id)=>`<section class="fcard" id="${id}"><h2><span class="stepn">${n}</span>${title}${tag(req)}</h2>${body}</section>`;
-function placeSelect(f){
- const rec=(S.myPlaces||[]).slice(0,4),opt=(v,l,sel)=>`<option value="${esc(v)}" ${sel?'selected':''}>${esc(l)}</option>`;
- return `<label class="sr" for="f-place">${ft('where')}</label><select id="f-place" data-fsel="place" class="${f.ref?'':'empty'}">
-  <option value="" ${f.ref?'':'selected'} disabled>${ft('pickPlace')}</option>
-  ${rec.length?`<optgroup label="${ft('recentPlaces')}">${rec.map(p=>p.ref?opt(p.ref,place(p.ref).name,false):opt('mine:'+p.name,p.name,false)).join('')}</optgroup>`:''}
-  ${Object.entries(P).map(([k,v])=>`<optgroup label="${v}">${PLACES.filter(p=>p.pillar===k).map(p=>opt(p.id,p.name,f.ref===p.id)).join('')}</optgroup>`).join('')}
-  <optgroup label="—">${opt('__other',ft('elsewhere'),f.ref==='__other')}</optgroup></select>
-  ${f.ref==='__other'?`<label for="f-pl">${ft('placeName')}</label><input id="f-pl" data-fi="placeLabel" value="${esc(f.placeLabel)}" autocomplete="off" enterkeyhint="done">`:''}
-  <label for="f-area">${ft('area')} ${tag(true)}</label><select id="f-area" data-fsel="pillar" ${f.ref&&f.ref!=='__other'?'disabled':''}>
-   <option value="" disabled ${f.pillar?'':'selected'}>${ft('areaPick')}</option>${Object.entries(P).map(([k,v])=>`<option value="${k}" ${f.pillar===k?'selected':''}>${v}</option>`).join('')}</select>
-  ${f.ref&&f.ref!=='__other'?`<p class="hint">${ft('areaSet')}</p>`:''}
-  <div id="gpsline" class="gpswrap">${gpsLine(f)}</div>`}
-function counter(k,req){const f=U.rp;return `<div class="counter"><label for="c-${k}">${COUNTERS[k]||k} ${tag(req)}</label>
- <div class="crow"><button class="ghost" data-f="inc" data-k="${k}" data-d="-1" aria-label="Minus one">−</button><input id="c-${k}" data-fnum="${k}" type="number" inputmode="numeric" min="0" value="${f.m[k]??''}" placeholder="${req?'0':''}"><button data-f="inc" data-k="${k}" data-d="1" aria-label="Plus one">+1</button></div>
- ${k!=='revenue'&&k!=='hours'?`<div class="row" style="gap:6px;margin-top:8px">${[5,10].map(n=>`<button class="sm ghost" data-f="inc" data-k="${k}" data-d="${n}">+${n}</button>`).join('')}<button class="sm" data-f="tally" data-k="${k}">${FICO.count} ${ft('tapCount')}</button></div>`:''}</div>`}
-const needPeople=f=>f.photos.length||f.oldPhotos||f.voice||(f.type==='story');
-function composer(f){
- let n=0;const nums=numsFor(f),req=nums.some(x=>x[1]);
- if(needPeople(f)&&!f.people.length)f.people=[{name:'',agreed:false,child:false,guardian:''}];
- return `${f.edit?`<div class="editbar"><b>${ft('editing')}</b>${f.edit==='sent'?`<span>${f.wasStatus==='approved'?ft('editApproved'):ft('editSent')}</span>`:''}</div>`:''}
- ${step(++n,ft('where'),true,placeSelect(f),'sec-where')}
- ${step(++n,ft('kind'),true,kindCards(f.type,'type'),'sec-kind')}
- ${step(++n,ft('date'),true,`<label class="sr" for="f-date">${ft('date')}</label><input id="f-date" type="date" data-fi="date" value="${f.date}" max="${today()}">`,'sec-date')}
- ${nums.length?step(++n,ft('nums'),req,nums.map(([k,r])=>counter(k,r)).join('')+`<label class="chk"><input type="checkbox" data-fc="est" ${f.est?'checked':''}>${ft('estimate')}</label>`,'sec-nums'):''}
- ${f.type==='story'?step(++n,ft('story'),true,`<textarea data-fi="story" id="f-story" rows="5" placeholder="${ft('storyHint')}" aria-label="${ft('story')}">${esc(f.story)}</textarea>
-   <p class="hint" style="margin-top:12px">${ft('voice')}</p>${f.voice?`<audio controls src="${f.voice}" style="width:100%;margin-bottom:8px"></audio>`:''}
-   <button class="bigbtn ${U.rec?'rec':''}" data-f="rec">${FICO.story}<span>${U.rec?ft('stop'):f.voice?ft('recordAgain'):ft('record')}</span></button>`,'sec-story'):''}
- ${step(++n,ft('photos'),false,`${f.oldPhotos?`<p class="muted" style="margin:0 0 8px">${f.oldPhotos} ${ft('photosSent')}</p>`:''}
-   ${f.photos.length?`<div class="thumbs">${f.photos.map((p,i)=>`<span><img src="${p}" alt="Photo ${i+1}"><button data-f="rmphoto" data-k="${i}" aria-label="Remove photo">×</button></span>`).join('')}</div>`:''}
-   <label class="bigbtn" for="f-photo">${FICO.camera}<span>${f.photos.length?ft('addAnother'):ft('addPhoto')}</span></label><input id="f-photo" type="file" accept="image/*" capture="environment" multiple hidden>
-   ${f.psize?`<p class="muted" style="margin:0">${f.psize}</p>`:''}`,'sec-photo')}
- ${needPeople(f)?step(++n,ft('people'),true,`<p class="hint" style="margin-top:0">${ft('peopleWhy')}</p>${f.people.map((p,i)=>`<div class="person-row">
-   <label for="pp-${i}">${ft('personName')}</label><div class="row" style="gap:8px;flex-wrap:nowrap"><input id="pp-${i}" data-pp="${i}" data-pk="name" value="${esc(p.name)}" autocomplete="off">${f.people.length>1?`<button class="xbtn" data-f="rmperson" data-k="${i}" aria-label="${ft('removePerson')}">×</button>`:''}</div>
-   <label class="chk"><input type="checkbox" data-pp="${i}" data-pk="agreed" ${p.agreed?'checked':''}>${ft('agreed')}</label>
-   <label class="chk"><input type="checkbox" data-pp="${i}" data-pk="child" ${p.child?'checked':''}>${ft('child')}</label>
-   ${p.child?`<label for="pg-${i}">${ft('guardian')}</label><input id="pg-${i}" data-pp="${i}" data-pk="guardian" value="${esc(p.guardian)}">`:''}</div>`).join('')}
-   <button class="sm ghost" data-f="addperson">${ft('addPerson')}</button>`,'sec-people'):''}
- ${step(++n,ft('note'),false,`<textarea id="f-note" data-fi="note" rows="2" placeholder="${ft('noteHint')}" aria-label="${ft('note')}">${esc(f.note)}</textarea>`,'sec-note')}
- <p class="auto">${ft('recordedBy')}: <b>${esc(U.user||ft('you'))}</b><br>${ft('reviewNote')}</p>
- <p id="ferr2" role="alert" class="ferr"></p>
- <div class="savebar"><button class="ghost" data-f="cancel">${ft('cancel')}</button><button data-f="save">${f.edit?ft('saveChanges'):ft('save')}</button></div>`}
-const tallyView=()=>`<div class="tally" role="dialog" aria-label="${ft('tapCount')}"><p>${COUNTERS[U.tally.k]||U.tally.k}</p>
- <button class="tapper" data-f="tap" aria-label="Add one"><b>${U.tally.n}</b><span>${ft('tapCount')}</span></button>
- <div class="row" style="justify-content:center"><button class="ghost" data-f="tundo">${ft('undo')}</button><button data-f="tdone">${ft('done')}</button></div></div>`;
-function saveReport(){const f=U.rp,err=$('#ferr2'),bad=(m,id)=>{err.textContent=m;const s=document.getElementById(id);(s||err).scrollIntoView({behavior:'smooth',block:'start'});s?.classList.add('bad');setTimeout(()=>s?.classList.remove('bad'),2500)};
- if(!f.ref)return bad(ft('errPlace'),'sec-where');
- if(f.ref==='__other'&&!f.placeLabel.trim())return bad(ft('errPlaceName'),'sec-where');
- const p=f.ref!=='__other'?place(f.ref):null,pillar=p?p.pillar:f.pillar;
- if(!pillar)return bad(ft('errArea'),'sec-where');
- if(!f.type)return bad(ft('errKind'),'sec-kind');
- if(!f.date||f.date>today())return bad(ft('errDate'),'sec-date');
- const nums=numsFor(f),m={};
- for(const [k,r] of nums){const v=f.m[k];if(v===''||v==null){if(r)return bad(ft('errNum'),'sec-nums');continue}m[k]=Math.max(0,+v)}
- if(f.type==='story'&&!f.story.trim()&&!f.voice)return bad(ft('errStory'),'sec-story');
- const people=needPeople(f)?f.people.filter(x=>x.name.trim()||x.agreed):[];
- if(needPeople(f)&&(!people.length||people.some(x=>!x.name.trim()||!x.agreed)))return bad(ft('errPeople'),'sec-people');
- if(people.some(x=>x.child&&!String(x.guardian||'').trim()))return bad(ft('errGuardian'),'sec-people');
- /* Location is required and automatic: the phone's GPS, or the project's location if GPS isn't available. */
- let lat=f.lat,lng=f.lng,approx=!!f.approx;if(lat==null&&p){lat=p.lat;lng=p.lng;approx=true}
- const label=p?'':f.placeLabel.trim();
- const mp=p?{ref:p.id}:{name:label,pillar};S.myPlaces=[mp,...(S.myPlaces||[]).filter(x=>mp.ref?x.ref!==mp.ref:x.name!==mp.name)].slice(0,6);
- const story=f.story.trim(),note=[story,f.note.trim()?(story?'Note: ':'')+f.note.trim():'',f.est?'(Numbers are estimates)':''].filter(Boolean).join('\n\n');
- const ppl=people.map(x=>({name:x.name.trim(),agreed:!!x.agreed,child:!!x.child,guardian:x.child?String(x.guardian||'').trim():''}));
- const rec={form:2,cid:f.cid,ref:p?p.id:null,placeLabel:label,pillar,type:f.type,activities:[f.type,...(f.photos.length||f.oldPhotos?['photo']:[])],date:f.date,m,note,photos:f.photos,voice:f.voice,story:f.type==='story',
-  people:ppl,consentBy:ppl.map(x=>x.name).join(', '),child:ppl.some(x=>x.child),guardian:ppl.filter(x=>x.child).map(x=>x.guardian).join(', '),
-  by:U.user||'You (field app)',lat,lng,approx,mine:true,saved:Date.now()};
- if(f.edit==='sent'){rec.edit=true;rec.photoStart=f.oldPhotos;rec.oldPhotos=f.oldPhotos}
- const i=S.queue.findIndex(q=>q.cid===f.cid);if(i>=0)S.queue[i]=rec;else S.queue.push(rec);
- U.rp=null;save();toast(U.api&&!U.user?ft('savedSignIn'):online()?ft('savedOn'):ft('savedOff'));render();scrollTo(0,0);if(online())setTimeout(sync,400)}
-/* Photos are resized to 1024 px and saved as ~60% JPEG on the phone, before anything is sent. */
-async function compress(file){const img=await createImageBitmap(file);const k=Math.min(1,1024/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.6)}
-/* re-render the report without losing scroll position or the keyboard */
-function refreshF(){const y=scrollY,a=document.activeElement?.id;render();scrollTo(0,y);if(a)document.getElementById(a)?.focus()}
-
-document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-f]');if(!b)return;const a=b.dataset.f,k=b.dataset.k,f=U.rp;
- const F={
-  home(){ev.preventDefault();U.rp=null;render()},ping(){U.net='checking';paintNet();checkNet()},lang(){U.lang=U.lang==='en'?'pij':'en';f?refreshF():render()},
-  signin(){U.back='field';location.hash='admin'},sendnow(){sync(true)},edit(){editReport(k)},new(){startReport(k)},gps(){locate()},
-  type(){f.type=k;refreshF()},
-  inc(){f.m[k]=Math.max(0,(+f.m[k]||0)+(+b.dataset.d));const el=document.getElementById('c-'+k);if(el)el.value=f.m[k];else refreshF()},
-  tally(){U.tally={k,n:+f.m[k]||0};render()},
-  tap(){U.tally.n++;const t=b.querySelector('b');if(t)t.textContent=U.tally.n;try{navigator.vibrate?.(15)}catch{}},
-  tundo(){U.tally.n=Math.max(0,U.tally.n-1);render()},
-  tdone(){f.m[U.tally.k]=U.tally.n;U.tally=null;render();setTimeout(()=>document.getElementById('sec-nums')?.scrollIntoView({block:'start'}),30)},
-  rmphoto(){f.photos.splice(+k,1);refreshF()},
-  addperson(){f.people.push({name:'',agreed:false,child:false,guardian:''});refreshF();setTimeout(()=>document.getElementById('pp-'+(f.people.length-1))?.focus(),50)},
-  rmperson(){f.people.splice(+k,1);refreshF()},
-  async rec(){if(U.rec){U.rec.stop();return}
-   try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const r=new MediaRecorder(st,{audioBitsPerSecond:16000});const ch=[];r.ondataavailable=x=>ch.push(x.data);
-    r.onstop=()=>{st.getTracks().forEach(t=>t.stop());const fr=new FileReader();fr.onload=()=>{f.voice=fr.result;U.rec=null;refreshF()};fr.readAsDataURL(new Blob(ch,{type:r.mimeType}))};
-    r.start();U.rec=r;setTimeout(()=>{if(U.rec===r)r.stop()},90000);refreshF()}catch{toast('Microphone not available')}},
-  cancel(){U.rp=null;U.tally=null;render();scrollTo(0,0)},
-  save(){saveReport()},
- };
- if(F[a]){ev.preventDefault();await F[a]()}});
-document.addEventListener('input',ev=>{const t=ev.target,f=U.rp;if(!f)return;
- if(t.dataset.fi)f[t.dataset.fi]=t.value;
- if(t.dataset.fnum)f.m[t.dataset.fnum]=t.value===''?'':Math.max(0,+t.value);
- if(t.dataset.pp&&t.type!=='checkbox')f.people[+t.dataset.pp][t.dataset.pk]=t.value});
-document.addEventListener('change',async ev=>{const t=ev.target,f=U.rp;if(!f)return;
- if(t.dataset.fc){f[t.dataset.fc]=t.checked;refreshF()}
- if(t.dataset.pp&&t.type==='checkbox'){f.people[+t.dataset.pp][t.dataset.pk]=t.checked;if(t.dataset.pk==='child')refreshF()}
- if(t.dataset.fsel==='place'){const v=t.value;if(v.startsWith('mine:')){const mp=(S.myPlaces||[]).find(x=>x.name===v.slice(5));f.ref='__other';f.placeLabel=mp.name;f.pillar=mp.pillar||''}
-  else{f.ref=v;if(v!=='__other'){f.placeLabel='';f.pillar=place(v).pillar}else f.pillar=''}refreshF();if(v==='__other')setTimeout(()=>$('#f-pl')?.focus(),50)}
- if(t.dataset.fsel==='pillar'){f.pillar=t.value}
- if(t.id==='f-photo'){let before=0,after=0;for(const file of t.files){before+=file.size;try{const d=await compress(file);f.photos.push(d);after+=d.length*0.75}catch{}}
-  f.psize=`${(before/1024).toFixed(0)} KB → ${(after/1024).toFixed(0)} KB (${ft('shrunk')})`;refreshF()}});
-
-/* demo-mode sync (GitHub Pages, no server): move the queue into this browser's "database" */
-function sync(manual){if(U.api)return apiSync(manual);if(!online()||!S.queue.length)return;const n=S.queue.length;
- S.queue.forEach(q=>{const ex=S.entries.find(e=>e.cid===q.cid);
-  if(ex&&q.edit){const old=ex.photos||[];Object.assign(ex,q,{id:ex.id,photos:[...old,...(q.photos||[])],status:'pending',edited:true});delete ex.edit;
-   const c=S.consents.find(c=>c.entry===ex.id);if(q.consentBy){if(c)Object.assign(c,{who:q.consentBy,child:!!q.child,guardian:q.guardian||''});else S.consents.push({id:'C-'+(++S.nid),entry:ex.id,who:q.consentBy,date:q.date,child:!!q.child,guardian:q.guardian||'',withdrawn:false})}}
-  else if(!ex){S.entries.push(Object.assign({},q,{id:'E-'+(++S.nid),status:'pending'}));if(q.consentBy)S.consents.push({id:'C-'+(++S.nid),entry:'E-'+S.nid,who:q.consentBy,date:q.date,child:!!q.child,guardian:q.guardian||'',withdrawn:false})}});
- S.queue=[];S.lastSync=Date.now();save();if(location.hash==='#field')toast(`${n} report${n>1?'s':''} sent ✓`);if(location.hash==='#field'&&(U.rp||U.tally))paintNet();else if(location.hash==='#field')render()}
-setInterval(()=>{if(S.queue.length&&online())sync()},15000);
-
-/* ============ REQUIREMENTS MAP ============ */
-V.checklist=()=>{const R=[
-['Public','Home: mission, pillars, headline results, photos','#home','Content + photos from the SR&C deck. Child photo left out until consent is confirmed.'],
-['Public','About: history timeline, board, legal status, partners','#about','Board names and registration number are slots for SR&C to fill'],['Public','Our work: a page per pillar with goals, projects, photos, stories, results','#work-education',''],
-['Public','Impact map from approved reports','#map','SVG; swap for Leaflet + offline tiles later'],['Public','Our businesses: what it does, people employed, start date, progress to self-sustaining','#businesses','Café, farming, HER pilots'],
-['Public','Accountability: every number traced to its reports','#accountability','Our differentiator for funders (persona: John)'],
-['Public','Get involved → prefilled inquiry','#involved',''],['Public','University project board, with funded teams and milestones','#projects','Scoring + fund release in Staff admin'],
-['Public','Contact: named contact people + inquiry form','#contact','Staff add names in Admin \u203a Site content'],
-['Public','Donor conversation by private link (no password)','#conversation','Recommended instead of donor accounts'],
-['Admin','Separate staff login with MFA and 3 roles','#admin','Code 482913'],['Admin','Today screen (instead of a dashboard)','#admin','Could Have → built'],
-['Admin','Inquiries: thread, reply, notes, owner, status, filters, CSV','#admin',''],['Admin','5-business-day flag','#admin',''],
-['Admin','Drafts → publish → version history','#admin',''],['Admin','Consent + guardian rule + withdraw','#admin',''],['Admin','Audit log','#admin',''],
-['Field','Required fields: project or business, pillar, entry type (visit, people served, business metrics, story), date','#field','Dropdowns for project and pillar; four big buttons for the entry type'],['Field','Location (GPS) and recorded-by filled in automatically','#field','If GPS fails, the project’s location is used and marked as approximate'],['Field','Numbers asked for depend on the entry type','#field','People served: number of people. Business: employees, hours, monthly revenue'],['Field','Photos optional; consent recorded for each person shown (name + agreed, guardian for under 18)','#field','Checked on the phone and again on the server'],['Field','Review status: Pending, Approved or Rejected','#admin','Dropdown on each report in Staff admin › Field reports'],['Field','Unlisted places; tap-to-count for crowds; edit a report later','#field',''],['Field','Under 1 MB first load; main text in about 4 s on slow 3G','#field','Fonts hosted with the site; photos 40–90 KB and lazy-loaded; no video'],['Field','Clear “did my stuff send?”','#field',''],
-['Field','Works offline; queue saved on phone; live online/offline badge (pings the server)','#field','OKR 2 test under Demo tools below'],['Field','Photo shrink on phone + data estimate','#field',''],
-['Field','Voice note','#field','Uses the phone mic on the live site'],['Field','Real GPS (falls back to site location)','#field',''],['Field','Pijin / English toggle','#field','Pijin wording needs a native speaker to check'],
-['Field','Installable app (PWA)','#field','manifest.json + sw.js'],['Field','Conflict: see both, choose','#field',''],
-['AI','Sorting suggestions + override log','#admin',''],['AI','Draft replies, human sends','#admin',''],['AI','Donor update with linked figures','#admin',''],
-['Brand','Logo (full + icon; colour, black, white), palette, fonts, photo style','brand/','SVG, PNG, PDF + editable source in /brand'],
-['Later','PostgreSQL + Node backend, AWS, real email, docs','','Team deliverables']];
-return `<section class="band"><div class="wrap"><h1>Requirements map</h1><p>Where each requirement lives in this prototype. Data is saved in this browser only; use “Reset demo data” below to start over.</p>
-<table><thead><tr><th>Area</th><th>Requirement</th><th>Try it</th><th>Notes</th></tr></thead><tbody>${R.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]?`<a href="${r[2]}">Open</a>`:''}</td><td class="muted">${r[3]}</td></tr>`).join('')}</tbody></table>
-${U.api?'':`<div class="card" style="margin-top:24px"><h2 style="margin-top:0">Demo tools</h2><p class="muted">For testing in this browser only. They are not part of the field app staff use.</p><div class="row">
-<button class="sm ghost" data-act="ten">OKR 2 test: save 10 reports with no signal</button><button class="sm ghost" data-act="net">${U.airplane?'Go back online':'Pretend to be offline'}</button><button class="sm ghost" data-act="conflict">Make a sync conflict</button><button class="sm ghost" data-act="reset">Reset demo data</button></div></div>`}</div></section>`};
-
-/* ============ ROUTER ============ */
+<%- include('screens/admin') %><%- include('screens/field') %><%- include('screens/checklist') %>/* ============ ROUTER ============ */
 function render(){
-  let r=location.hash.slice(1)||'home';if(!V[r])r='home';
+  const r=currentScreen();
   const mode=r==='checklist'?'checklist':r==='admin'?'admin':r==='field'?'field':'public';
   document.querySelectorAll('.proto a').forEach(a=>a.classList.toggle('on',a.dataset.m===mode));
   $('#pnav').innerHTML=mode==='public'?NAV.map(([k,v])=>`<a href="#${k}" class="${pillarOf(r)===k?'on':''} ${k==='involved'?'cta':''}">${v}</a>`).join(''):'';
   $('#topbar').hidden=mode==='field';document.body.classList.toggle('fieldmode',mode==='field');$('#foot').hidden=$('#shore').hidden=mode!=='public';
   const entered=U.route!==r;U.route=r;if(r!=='map')stopTour();
   $('#main').innerHTML=V[r]();
+  document.querySelectorAll('a[href^="#"]').forEach(link=>{
+    const screen=link.getAttribute('href').slice(1);
+    if(Object.hasOwn(V,screen)){
+      link.dataset.screenLink=screen;
+      link.href=screenPath(screen);
+    }
+  });
   if(r==='contact')formToggle();
   if(r==='map')initMap();
   if(mode==='public')animate(entered);
   save();
 }
 function formToggle(){const t=document.querySelector('[name=type]:checked')?.value;document.querySelectorAll('[data-ctype]').forEach(c=>c.classList.toggle('hl',c.dataset.ctype.split(' ').includes(t)));if(!t)return;$('#giving').hidden=!['donor','funder'].includes(t);$('#univ').hidden=t!=='university'}
-addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+function currentScreen(){
+  const legacy=location.hash.slice(1);
+  const path=location.pathname.replace(/^\/|\/$/g,'');
+  return Object.hasOwn(V,legacy)?legacy:Object.hasOwn(V,path)?path:'home';
+}
+function screenPath(screen){return screen==='home'?'/':'/'+screen}
+function updateScreen(){render();scrollTo(0,0)}
+function navigate(screen){
+  const path=screenPath(screen)+(screen==='conversation'&&U.token?'?c='+encodeURIComponent(U.token):'');
+  if(location.pathname+location.search+location.hash!==path)history.pushState(null,'',path);
+  updateScreen();
+}
+addEventListener('popstate',updateScreen);
+addEventListener('hashchange',updateScreen);
 
 /* ============ EVENTS ============ */
 let submits=[];
@@ -1311,11 +645,11 @@ document.addEventListener('change',async ev=>{const t=ev.target;
 document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;const a=b.dataset.act,i=b.dataset.id;
   const q=()=>S.inquiries.find(x=>x.id===i),e=()=>S.entries.find(x=>x.id===i);
   const act={
-   prefill(){U.prefill=b.dataset.type;location.hash='contact'},
+   prefill(){U.prefill=b.dataset.type;navigate('contact')},
    acctab(){U.acc=b.dataset.t;document.querySelectorAll('[data-act=acctab]').forEach(t=>{const on=t===b;t.classList.toggle('on',on);t.setAttribute('aria-selected',on)});swap(document.querySelector('.acc-pane'),ACC[U.acc]())},
    siterm(){const k=b.dataset.k;const r=S.site[k].splice(+b.dataset.i,1)[0];log(`Removed from ${k}: ${Object.values(r)[0]}`);render()},
    accm(){U.accm=b.dataset.k;document.querySelectorAll('[data-act=accm]').forEach(t=>t.classList.toggle('on',t===b));swap(document.querySelector('.srcs'),srcsHTML(U.accm))},
-   focus(){ev.preventDefault();U.focus=i;location.hash='map'},
+   focus(){ev.preventDefault();U.focus=i;navigate('map')},
    tab(){U.tab=b.dataset.tab;U.open=null;render()},
    back(){U.open=null;render()},
    logout(){log('Logged out');U.user=null;U.mfa=false;render()},
@@ -1348,7 +682,7 @@ document.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target,fd
   if(kind==='login'){U.pr=fd.get('role');U.pu=fd.get('email');U.mfa=true;render()}
   if(kind==='mfa'){if(fd.get('code')!=='482913'){toast('That code didn’t match');return}U.user=U.pu;U.role=U.pr;U.tab='today';log('Logged in with MFA');render()}
   if(kind==='inquiry'){const err=$('#ferr');
-    if(fd.get('website')){location.hash='thanks';return} /* honeypot: bots fill the hidden field */
+    if(fd.get('website')){navigate('thanks');return} /* honeypot: bots fill the hidden field */
     const now=Date.now();submits=submits.filter(t=>now-t<60000);if(submits.length>=3){err.textContent='Please wait a minute before sending again.';return}
     const email=String(fd.get('email')||'').trim().toLowerCase();
     if(!String(fd.get('name')||'').trim()||!/^\S+@\S+\.\S+$/.test(email)||!String(fd.get('message')||'').trim()){err.textContent='Please add your name, a valid email and a message.';return}
@@ -1361,7 +695,7 @@ document.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target,fd
       const t=triage(q);q.owner=t.spam?'':t.owner;S.inquiries.push(q)}
     U.me=q.id;U.lastOwner=q.owner;log('Inquiry received from '+email);
     U.lastReply=`To: ${email}\nFrom: Solomon Rise & Care\nSubject: We got your message\n\nThank you, ${String(fd.get('name')).split(' ')[0]}. ${q.owner||'Our team'} will reply within 2 business days.\nYour private conversation link: https://…/#conversation (one-time sign-in link)`;
-    U.prefill='';location.hash='thanks'}
+    U.prefill='';navigate('thanks')}
   if(kind==='donorReply'){const q=S.inquiries.find(x=>x.id===U.me);q.thread.push({from:'donor',text:fd.get('text'),date:day(0)});if(q.status==='Closed')q.status='In conversation';toast('Sent — '+(q.owner||'the team')+' has been notified');render()}
   if(kind==='site'){const k=f.dataset.k,r={};SITE_FORMS[k].forEach(([x])=>r[x]=String(fd.get(x)||'').trim());if(k==='contacts')r.for=fd.getAll('for');if(k==='spend')r.amount=+r.amount||0;S.site[k].push(r);log(`Added to ${k}: ${Object.values(r)[0]}`);toast('Saved \u2014 now on the public site');render()}
   if(kind==='apply'){S.apps.push({id:'A-'+(++S.nid),problem:f.dataset.id,team:fd.get('team'),contact:fd.get('contact'),pitch:fd.get('pitch'),status:'Submitted',milestones:[]});toast('Application received');f.reset();save()}
@@ -1369,11 +703,11 @@ document.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target,fd
     if(ap.status==='Approved')ap.milestones=u.milestones.map(n=>({name:n,amt:Math.round(amt/u.milestones.length),paid:false}));log(`${ap.id} scored ${ap.score}/20 → ${ap.status}`);render()}
 });
 /* installable app + offline: only on the real (https) site */
-if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch{}}
+if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('/sw.js').catch(()=>{})}catch{}}
 /* =====================================================================
    API MODE
    When this page is served by our Node server (AWS or local), it talks to the real database.
-   On GitHub Pages (no server) it stays a self-contained demo that saves to this browser only.
+   Offline field reports stay in the local queue until the API can be reached.
    Handlers below run in the capture phase, so in API mode they take over before the demo
    handlers further up; in demo mode they do nothing.
    ===================================================================== */
@@ -1410,7 +744,7 @@ V.admin=()=>{if(!U.api||U.user)return _adminView();
   :U.step==='mfa'?`<form data-form="mfa"><p>Enter the 6-digit code from your authenticator app.</p><label for="l-c">Code</label><input id="l-c" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required><button style="width:100%;margin-top:12px">Verify</button></form>`
   :`<form data-form="login"><label for="l-e">Email or username</label><input id="l-e" name="email" type="text" required autocomplete="username" autocapitalize="off" spellcheck="false"><label for="l-p">Password</label><input id="l-p" name="pw" type="password" required autocomplete="current-password"><button style="margin-top:16px;width:100%">Continue</button></form>`}</div></section>`};
 
-/* donor's private conversation page: /?c=TOKEN#conversation */
+/* Private donor conversation. Older hash links are supported by the router. */
 const _convView=V.conversation;
 V.conversation=()=>{if(!U.api)return _convView();const c=U.conv;
   if(!c)return `<section class="band"><div class="wrap form"><h1>Your conversation</h1><p>${U.token?'Loading…':'Open the private link we emailed you to see your conversation with SR&amp;C.'}</p></div></section>`;
@@ -1424,19 +758,19 @@ async function apiSync(manual){
   /* Only staff can send reports. Until someone signs in, reports wait quietly on the phone:
      no messages pop up on the public site, and nothing re-draws the page. */
   if(!U.user||!online()||!S.queue.length||U.syncing)return;U.syncing=true;
-  const here=location.hash==='#field';
+  const here=currentScreen()==='field';
   try{const r=await api('POST','/api/field/entries',{entries:S.queue.map(({problem,...q})=>q)});
     const done=new Set([...r.saved,...r.duplicates]),bad=new Set(r.rejected);
     S.queue=S.queue.filter(x=>!done.has(x.cid));S.queue.forEach(x=>{x.problem=bad.has(x.cid)});S.lastSync=Date.now();save();
     if(here||manual)toast((r.saved.length?`${r.saved.length} report${r.saved.length===1?'':'s'} sent ✓`:'Nothing new to send')+(r.rejected.length?` · ${r.rejected.length} need${r.rejected.length===1?'s':''} a fix`:''));
-    await loadMine(true);if(location.hash==='#admin')await loadAdmin();
+    await loadMine(true);if(currentScreen()==='admin')await loadAdmin();
   }catch(e){if(e.status===401){U.user=null;U.role=null}else if(here||manual)toast('Not sent yet — will try again')}
   U.syncing=false;
-  if(location.hash==='#field'){if(U.rp||U.tally)paintNet();else render()}else if(location.hash==='#admin')render();
+  if(currentScreen()==='field'){if(U.rp||U.tally)paintNet();else render()}else if(currentScreen()==='admin')render();
 }
 async function loadMine(force){if(!U.api||!U.user)return;if(!force&&Date.now()-(U.mineAt||0)<60000)return;U.mineAt=Date.now();
   try{const r=await api('GET','/api/field/mine'),same=JSON.stringify(r)===JSON.stringify(S.mineCache);S.mineCache=r;save();
-    if(!same&&location.hash==='#field'&&!U.rp&&!U.tally)render()}catch{}}
+    if(!same&&currentScreen()==='field'&&!U.rp&&!U.tally)render()}catch{}}
 
 document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target,kind=f.dataset.form;
   const mine=['login','mfa','inquiry','donorReply','site','apply','score','password','staffChat'];if(!mine.includes(kind))return;
@@ -1453,10 +787,10 @@ document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target
   try{
     if(kind==='login'){const r=await api('POST','/api/auth/login',{email:fd.get('email'),password:fd.get('pw')});U.step=r.next;U.qr=null;render();
       if(r.next==='mfa-setup'){U.qr=(await api('POST','/api/auth/mfa/setup')).qr;render()}}
-    if(kind==='mfa'){const r=await api('POST','/api/auth/mfa',{code:fd.get('code')});U.user=r.staff.name;U.role=r.staff.role;U.step=null;U.tab='today';await loadAdmin();if(U.back){const g=U.back;U.back=null;location.hash=g}render();apiSync();loadMine(true)}
+    if(kind==='mfa'){const r=await api('POST','/api/auth/mfa',{code:fd.get('code')});U.user=r.staff.name;U.role=r.staff.role;U.step=null;U.tab='today';await loadAdmin();if(U.back){const g=U.back;U.back=null;navigate(g)}render();apiSync();loadMine(true)}
     if(kind==='inquiry'){const err=$('#ferr');if(!fd.get('consent')){err.textContent='Please tick the box so we can reply to you.';return}
       const r=await api('POST','/api/public/inquiries',{type:fd.get('type'),name:fd.get('name'),email:fd.get('email'),message:fd.get('message'),phone:fd.get('phone'),org:fd.get('org'),country:fd.get('country'),giving:fd.get('giving'),university:fd.get('university'),pillars:fd.getAll('pillars'),support:fd.getAll('support'),consent:true,website:fd.get('website'),source:U.prefill?'#involved':'#contact'});
-      U.token=r.token;U.conv=null;U.lastOwner='';U.lastReply=`Your private conversation link:\n${location.origin}/?c=${r.token}#conversation`;U.prefill='';location.hash='thanks'}
+      U.token=r.token;U.conv=null;U.lastOwner='';U.lastReply=`Your private conversation link:\n${location.origin}/conversation?c=${encodeURIComponent(r.token)}`;U.prefill='';navigate('thanks')}
     if(kind==='donorReply'){await api('POST','/api/public/conversation/'+encodeURIComponent(U.token),{text:fd.get('text')});toast('Sent');loadConv()}
     if(kind==='site'){const k=f.dataset.k,b={};[...fd.keys()].forEach(x=>b[x]=fd.get(x));if(k==='contacts')b.for=fd.getAll('for');await api('POST','/api/admin/site/'+k,b);toast('Saved — now on the public site');await refresh()}
     if(kind==='password'){const err=f.querySelector('#ferr');if(fd.get('next')!==fd.get('again')){err.textContent='The two new passwords don’t match.';return}
@@ -1495,18 +829,34 @@ document.addEventListener('change',async ev=>{if(!U.api)return;const t=ev.target
   if(a!=='status'&&a!=='owner')return;ev.stopImmediatePropagation();
   try{await api('PATCH',`/api/admin/inquiries/${t.dataset.id}`,a==='status'?{status:t.value}:{owner:STAFF_IDS[t.value]||null});await refresh()}catch(e){fail(e)}},true);
 
+async function restoreStaff(){
+  const me=await api('GET','/api/auth/me');
+  U.user=me.staff?.name||null;
+  U.role=me.staff?.role||null;
+}
 async function boot(){
-  try{if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname)){const h=await fetch('/api/health');U.api=h.ok&&(await h.json()).ok===true}}catch{U.api=false}
-  if(U.api){
-    U.token=new URLSearchParams(location.search).get('c');
-    try{const me=await api('GET','/api/auth/me');if(me.staff){U.user=me.staff.name;U.role=me.staff.role}
-      await loadPublic();if(U.user)await loadAdmin()}catch(e){fail(e)}
-    if(U.token)loadConv();
-    api('GET','/api/public/rates').then(r=>{if(r.sbdPerUsd){U.fx=r.sbdPerUsd;if(location.hash==='#involved')render()}}).catch(()=>{}); /* external API (IS 403) */
-    setInterval(()=>{if(S.queue.length&&online())apiSync()},15000);addEventListener('online',()=>setTimeout(apiSync,800));
-  }
+  U.api=true;
+  U.token=new URLSearchParams(location.search).get('c');
+  if(!navigator.onLine)render();
+  try{
+    await restoreStaff();
+    await loadPublic();
+    if(U.user)await loadAdmin();
+  }catch(e){if(navigator.onLine)fail(e)}
+  if(U.token)loadConv();
+  api('GET','/api/public/rates').then(r=>{if(r.sbdPerUsd){U.fx=r.sbdPerUsd;if(currentScreen()==='involved')render()}}).catch(()=>{});
+  setInterval(()=>{if(S.queue.length&&online())apiSync()},15000);
+  addEventListener('online',async ()=>{
+    try{if(!U.user)await restoreStaff();await apiSync()}catch{}
+  });
   render();
 }
+document.addEventListener('click',ev=>{
+  const link=ev.target.closest('a[data-screen-link]');
+  if(!link||ev.defaultPrevented||ev.button!==0||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return;
+  ev.preventDefault();
+  navigate(link.dataset.screenLink);
+});
 boot();
 
 }

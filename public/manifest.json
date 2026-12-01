@@ -2,7 +2,7 @@
   "name": "SR&C Field",
   "short_name": "SR&C Field",
   "description": "Record Solomon Rise & Care field reports, even with no signal.",
-  "start_url": "./#field",
+  "start_url": "./field",
   "scope": "./",
   "display": "standalone",
   "background_color": "#ffffff",

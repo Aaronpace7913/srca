@@ -11,8 +11,7 @@
     "start": "node index.js",
     "db:setup": "node server/scripts/db-setup.js",
     "create-admin": "node server/scripts/create-admin.js",
-    "test": "node server/test/api.test.js",
-    "build:demo": "node server/scripts/build-demo.js"
+    "test": "node server/test/api.test.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

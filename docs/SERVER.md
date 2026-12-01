@@ -5,7 +5,8 @@ One Express app serves the public website, the staff admin site, and the field a
 ```
 index.js                            ← Express entry point: EJS, sessions, static files, API
 views/index.ejs                     ← public, admin and field interface
-index.html                          ← generated GitHub Pages demo (npm run build:demo)
+views/screens/                      ← screen partials
+public/                             ← images, fonts, brand assets, service worker and manifest
 server/db.js                        ← Knex connection and PostgreSQL session pool
 server/routes/auth.js               ← staff sign-in: password + authenticator app (TOTP MFA)
 server/routes/public.js             ← approved results, inquiry form, donor conversation link, exchange rate
@@ -26,7 +27,7 @@ server/test/api.test.js             ← end-to-end test, incl. the 10-offline-re
    STAFF_EMAIL=you@example.org STAFF_NAME="Your Name" STAFF_ROLE=admin STAFF_PASSWORD='at-least-12-chars' npm run create-admin
    npm start                        # http://localhost:8080
    ```
-3. Open `http://localhost:8080/#admin`, sign in, and scan the QR code with Google or Microsoft Authenticator.
+3. Open `http://localhost:8080/admin`, sign in, and scan the QR code with Google or Microsoft Authenticator.
 
 ## Tests
 
@@ -38,7 +39,7 @@ DATABASE_URL=postgres://postgres:pw@localhost:5432/srca_test npm test
 
 ## How the page knows where it is
 
-Express renders `views/index.ejs` at both `/` and `/index.html`. The page detects `/api/health` and switches to **API mode**. On GitHub Pages, the generated `index.html` runs as a self-contained demo. After editing the view, run `npm run build:demo` and commit the generated HTML if it changes.
+Express renders the EJS shell and its screen partials for each website route, including `/`, `/work`, `/admin`, and `/field`. The browser switches screens without a full reload. The field route can open offline after the service worker installs.
 
 **In API mode today:** public results, the inquiry form, the donor conversation link, staff sign-in with MFA, the field app sync, report approval, the CRM (status, owner, replies, notes, CSV export), site-content lists, mission publishing, the audit log, university applications, and the live exchange rate.
 
