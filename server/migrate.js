@@ -27,6 +27,24 @@ const STEPS = [
     is_child      BOOLEAN NOT NULL DEFAULT FALSE,
     guardian_name TEXT,
     CHECK (NOT is_child OR guardian_name IS NOT NULL))`,
+  // 2026-12: sign-in that works for field staff with weak signal and no smartphone app of their own.
+  // A 'field' role (can only send field reports), one-time backup codes, and trusted phones.
+  `ALTER TABLE staff_user DROP CONSTRAINT IF EXISTS staff_user_role_check`,
+  `ALTER TABLE staff_user ADD CONSTRAINT staff_user_role_check CHECK (role IN ('admin','editor','viewer','field'))`,
+  `CREATE TABLE IF NOT EXISTS staff_backup_code (
+    code_id   INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    staff_id  INTEGER NOT NULL REFERENCES staff_user(staff_id) ON DELETE CASCADE,
+    code_hash TEXT NOT NULL,
+    used_at   TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
+  `CREATE TABLE IF NOT EXISTS trusted_device (
+    device_id  INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    staff_id   INTEGER NOT NULL REFERENCES staff_user(staff_id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL,
+    label      TEXT,
+    expires_at TIMESTAMPTZ NOT NULL,
+    last_used_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
 ];
 
 module.exports = async function migrate() {

@@ -11,26 +11,30 @@ execSync('node -e "require(\'./server/migrate\')().then(()=>require(\'./server/d
 execSync('node server/scripts/create-admin.js', { env: { ...env, STAFF_EMAIL: 'admin@test.local', STAFF_NAME: 'Test Admin', STAFF_ROLE: 'admin', STAFF_PASSWORD: 'correct-horse-battery' }, stdio: 'inherit' });
 execSync('node server/scripts/create-admin.js', { env: { ...env, STAFF_EMAIL: 'viewer@test.local', STAFF_NAME: 'Test Viewer', STAFF_ROLE: 'viewer', STAFF_PASSWORD: 'correct-horse-battery' }, stdio: 'inherit' });
 
+process.env.AUTH_RATE_LIMIT = '60'; // the tests sign in many times from one address
 const app = require('../../index');
 const server = app.listen(0);
 const base = `http://127.0.0.1:${server.address().port}`;
 
 // Tiny client that keeps the session cookie, like a browser.
 function client() {
-  let cookie = '';
+  const jar = {};
   return async (method, url, body) => {
+    const cookie = Object.entries(jar).map(([k, v]) => `${k}=${v}`).join('; ');
     const r = await fetch(base + url, { method, headers: { 'content-type': 'application/json', cookie }, body: body ? JSON.stringify(body) : undefined });
-    const sc = r.headers.get('set-cookie'); if (sc) cookie = sc.split(';')[0];
+    for (const sc of r.headers.getSetCookie()) { const [kv] = sc.split(';'); const i = kv.indexOf('='); jar[kv.slice(0, i)] = kv.slice(i + 1); }
     const type = r.headers.get('content-type') || '';
     return { status: r.status, body: type.includes('json') ? await r.json() : await r.text() };
   };
 }
-async function signIn(api, email) {
-  let r = await api('POST', '/api/auth/login', { email, password: 'correct-horse-battery' });
+const SECRETS = {}, CODES = {};
+async function signIn(api, email, password = 'correct-horse-battery') {
+  let r = await api('POST', '/api/auth/login', { email, password });
   assert.equal(r.status, 200); assert.equal(r.body.next, 'mfa-setup');
-  r = await api('POST', '/api/auth/mfa/setup'); assert.ok(r.body.qr.startsWith('data:image/png'));
+  r = await api('POST', '/api/auth/mfa/setup'); assert.ok(r.body.qr.startsWith('data:image/png')); SECRETS[email] = r.body.secret;
   r = await api('POST', '/api/auth/mfa', { code: authenticator.generate(r.body.secret) });
   assert.equal(r.status, 200, 'MFA code accepted');
+  assert.equal(r.body.backupCodes.length, 10); CODES[email] = r.body.backupCodes;
 }
 const ok = m => console.log('  ✓', m);
 
@@ -158,6 +162,32 @@ const ok = m => console.log('  ✓', m);
 
   r = await pub('GET', '/index.html'); assert.equal(r.status, 200);
   r = await pub('GET', '/server/db.js'); assert.notEqual(r.status, 200); ok('website served; server code is not');
+
+  // Weak-signal sign-in: backup codes, trusted phones, field-only accounts, admin reset.
+  let p = client();
+  await p('POST', '/api/auth/login', { email: 'admin@test.local', password: 'correct-horse-battery' });
+  r = await p('POST', '/api/auth/mfa', { code: CODES['admin@test.local'][0].toLowerCase() }); assert.equal(r.status, 200); assert.equal(r.body.backupLeft, 9);
+  ok('a paper backup code signs you in without the phone');
+  p = client(); await p('POST', '/api/auth/login', { email: 'admin@test.local', password: 'correct-horse-battery' });
+  r = await p('POST', '/api/auth/mfa', { code: CODES['admin@test.local'][0] }); assert.equal(r.status, 401); ok('each backup code works only once');
+  const phone = client();
+  await phone('POST', '/api/auth/login', { email: 'viewer@test.local', password: 'a-brand-new-password', remember: true });
+  r = await phone('POST', '/api/auth/mfa', { code: authenticator.generate(SECRETS['viewer@test.local']), trust: true }); assert.equal(r.status, 200);
+  await phone('POST', '/api/auth/logout');
+  r = await phone('POST', '/api/auth/login', { email: 'viewer@test.local', password: 'a-brand-new-password' }); assert.equal(r.body.next, 'done');
+  r = await phone('GET', '/api/admin/staff'); assert.equal(r.status, 200); ok('a trusted phone skips the code step');
+  r = await phone('POST', '/api/auth/login', { email: 'viewer@test.local', password: 'wrong' }); assert.equal(r.status, 401); ok('a trusted phone still needs the password');
+  r = await viewer('POST', '/api/admin/staff', { name: 'X', email: 'x1', role: 'field', password: 'long-enough-pass' }); assert.equal(r.status, 403);
+  r = await admin('POST', '/api/admin/staff', { name: 'Field Officer', email: 'fo.one', role: 'field', password: 'field-pass-12345' }); assert.equal(r.status, 200); const foId = r.body.id;
+  ok('only admins can add staff');
+  const fo = client(); await signIn(fo, 'fo.one', 'field-pass-12345');
+  r = await fo('GET', '/api/admin/entries?status=pending'); assert.equal(r.status, 403);
+  r = await fo('POST', '/api/field/entries', { entries: [{ cid: crypto.randomUUID(), ref: 'wash', type: 'built', date: '2026-12-03', m: { wash: 1, washPeople: 3 }, lat: -9.5, lng: 160.1 }] }); assert.equal(r.body.saved.length, 1);
+  ok('field-only account can send reports but not open Staff admin');
+  r = await admin('POST', `/api/admin/staff/${foId}/reset-mfa`); assert.equal(r.status, 200);
+  const fo2 = client(); r = await fo2('POST', '/api/auth/login', { email: 'fo.one', password: 'field-pass-12345' }); assert.equal(r.body.next, 'mfa-setup');
+  ok('admin can reset two-step sign-in for someone who lost their phone');
+  r = await admin('GET', '/api/admin/staff/all'); assert.ok(r.body.find(x => x.email === 'fo.one' && x.role === 'field'));
 
     // No SESSION_SECRET is set in these tests: the app made its own and stored it once.
   const secrets = await require('../db').q(`SELECT setting_value FROM app_setting WHERE setting_key='session_secret'`);

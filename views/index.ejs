@@ -129,7 +129,8 @@ footer h3{color:var(--navy);font-size:17px;margin-bottom:10px}
 .fcols{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr));gap:32px}
 .fcols ul{list-style:none;padding:0;margin:0;display:grid;gap:6px}
 @media(max-width:700px){.fcols{grid-template-columns:1fr}}
-.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navy);color:var(--bg);padding:12px 20px;border-radius:999px;z-index:9;max-width:92vw;font-weight:600;box-shadow:var(--shadow)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navy);color:var(--bg);padding:12px 20px;border-radius:999px;z-index:30;max-width:92vw;font-weight:600;box-shadow:var(--shadow)}
+body:has(.ftabs) .toast,body:has(.savebar) .toast{bottom:calc(88px + env(safe-area-inset-bottom))}
 pre{white-space:pre-wrap;background:var(--sand);padding:14px;border-radius:12px;font-size:14px;overflow-x:auto}
 /* ---- admin ---- */
 .side{display:grid;grid-template-columns:200px minmax(0,1fr);gap:28px}
@@ -148,6 +149,17 @@ pre{white-space:pre-wrap;background:var(--sand);padding:14px;border-radius:12px;
 [hidden]{display:none!important}
 body.fieldmode>header{position:static;border:0}
 .demo-note{background:var(--straw);padding:10px max(5vw,18px);font-size:15px;text-align:center}
+.bcodes{columns:2;gap:18px;padding-left:22px;margin:10px 0;font-size:18px;line-height:1.9}.bcodes code{font-weight:700;letter-spacing:.06em}
+label.check{display:flex;gap:10px;align-items:flex-start;font-weight:500}label.check input{width:22px;height:22px;flex:0 0 22px;margin-top:2px}
+@media print{body *{visibility:hidden}.bcodes,.bcodes *{visibility:visible}.bcodes{position:absolute;top:0;left:0}}
+.reel{position:relative;margin-top:18px}
+.reel-track{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:4px 2px 14px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.reel-item{flex:0 0 clamp(220px,30vw,300px);margin:0;scroll-snap-align:start;background:var(--bg);border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
+.reel-item img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;background:var(--sand)}
+.reel-item figcaption{padding:10px 12px;font-size:14.5px;color:var(--mute)}
+.reel-btn{position:absolute;top:42%;width:46px;height:46px;min-height:46px;padding:0;border-radius:50%;font-size:28px;line-height:1;box-shadow:var(--shadow);z-index:2}
+.reel-btn.prev{left:-8px}.reel-btn.next{right:-8px}
+@media(max-width:600px){.reel-btn{display:none}}
 .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:14px}
 .gallery figure{margin:0;background:var(--bg);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
 .gallery img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;background:var(--sand)}
@@ -208,6 +220,23 @@ label .reqtag{margin-left:6px;vertical-align:1px}
 .fstatus .big{font:700 19px/1.3 Lora,Georgia,serif}.fstatus.ok .big{color:var(--green)}.fstatus.wait{border-left:6px solid var(--gold)}.fstatus.ok{border-left:6px solid var(--green)}
 .fprimary{width:100%;min-height:64px;font-size:20px;border-radius:18px;margin:2px 0 6px}
 .fh2{font:700 17px/1.2 Lora,Georgia,serif;color:var(--navy);margin:18px 2px 10px}
+.fh1{font:700 23px/1.25 Lora,Georgia,serif;color:var(--navy);margin:16px 2px 10px}
+.fexplain{background:var(--bg);border-left:5px solid var(--reef);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:16.5px;line-height:1.5}
+.fempty{background:var(--bg);border-radius:16px;padding:18px;text-align:center;color:var(--green);font-weight:600;box-shadow:var(--shadow)}
+.flegend{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:8px;font-size:15px}.flegend li{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.kinds button .chev{margin-left:auto;font-size:28px;color:var(--reef);line-height:1}
+.ftabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;background:var(--bg);border-top:1px solid var(--line);padding:4px max(6px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));box-shadow:0 -4px 16px rgba(0,0,0,.06)}
+.ftabs button{flex:1;max-width:200px;position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:60px;padding:6px 4px;background:none;color:var(--mute);border:0;border-radius:12px;font-weight:600;font-size:14px;box-shadow:none}
+.ftabs button.on{color:var(--teal);background:var(--blush)}
+.fbadge{position:absolute;top:4px;left:calc(50% + 6px);min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--gold);color:#fff;font:700 13px/22px 'Source Sans 3',sans-serif;font-style:normal}.fbadge.bad{background:var(--red)}
+.fstatus[role=button]{cursor:pointer}
+.fprog{margin:6px 2px 10px;font-weight:600;color:var(--mute);font-size:15px}
+.fbar{display:flex;gap:4px;margin-top:8px}.fbar i{flex:1;height:7px;border-radius:4px;background:var(--line)}.fbar i.done{background:var(--reef)}.fbar i.now{background:var(--teal)}
+.fstep{min-height:50vh}.fstep-t{font:700 24px/1.25 Lora,Georgia,serif;color:var(--navy);margin:0 0 6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fstep textarea{font-size:17px}.chk.big{font-weight:700;font-size:17px}.chk input{width:24px;height:24px;margin-right:10px;flex:none}
+.summary{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:12px}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}.srow:last-child{border-bottom:0}
+.srow>div{display:flex;flex-direction:column;gap:2px;min-width:0}.srow .muted{font-size:13.5px}.srow b{font-weight:600;overflow-wrap:anywhere}
 .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .quick button,.agrid button{flex-direction:column;gap:6px;min-height:92px;padding:10px 6px;border-radius:16px;background:var(--bg);color:var(--navy);border:1.5px solid var(--line);font-size:14px;line-height:1.15;box-shadow:var(--shadow)}
 .quick button svg{color:var(--teal)}
@@ -530,7 +559,7 @@ const pname=e=>e.ref?place(e.ref).name:(e.placeLabel||'Other place'); /* field s
 const toast=t=>{const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,3500)};
 const bdays=from=>{let d=new Date(from),n=0;const t=new Date();while(d<t){d.setDate(d.getDate()+1);const w=d.getDay();if(w&&w<6)n++}return n};
 const fmt=n=>Number(n||0).toLocaleString();
-const can=r=>({viewer:0,editor:1,admin:2}[U.role]??-1)>=({viewer:0,editor:1,admin:2}[r]);
+const can=r=>({field:-1,viewer:0,editor:1,admin:2}[U.role]??-2)>=({field:-1,viewer:0,editor:1,admin:2}[r]);
 const approved=()=>S.entries.filter(e=>e.status==='approved');
 const total=k=>approved().reduce((s,e)=>s+(+e.m[k]||0),0);
 const asOf=()=>approved().map(e=>e.date).sort().pop();
@@ -572,11 +601,23 @@ const PHOTOS={hero:'/img/team-office.jpg',about:'/img/crew-wash.jpg',founders:'/
 const ALT={hero:'The SR&C office team in Honiara',about:'An SR&C crew beside a newly built bathroom and water tank',founders:'Corey and Janis Lindley with a community on the beach',
  needs:'Children and a mother beside a new water tank',wash:'A new WASH station: water tank, sink and washroom',homes:'A home after repair: raised floor, new walls and roof',food:'A woman at home with her dogs on the porch',
  jobs:'SR&C crew members laying concrete for a WASH station',team:'Two SR&C field officers',story:'A woman smiling beside red hibiscus flowers',cafe:'The SR&C women\u2019s team',education:'Children in an SR&C-supported classroom',school:'Children in an SR&C-supported classroom'};
-/* Field galleries on each focus-area page: [file, caption] */
-const GALLERY={education:[['education-2','Students and teachers at a supported school'],['children','Children in a community SR&C serves'],['village','A village on the water']],
- needs:[['home-before','A home before repair'],['home-after','The same home after repair'],['home-frame','A new home going up'],['sink','A finished outdoor sink'],['bathroom','Inside a new bathroom'],['water-tank-2','A new water tank']],
- jobs:[['crew-wash','A local SR&C crew at a finished WASH station'],['field-officers','SR&C field officers'],['business-class','A small business class']]};
-const gallery=k=>GALLERY[k]?`<h2 style="margin-top:36px">From the field</h2><div class="gallery">${GALLERY[k].map(([f,c])=>`<figure><img src="/img/${f}.jpg" alt="${esc(c)}" loading="lazy" decoding="async" width="360" height="270"><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div>`:'';
+/* Every photo SR&C shared (Dec 2026), grouped for the galleries: [file, caption].
+   Each is 720 px and about 40-90 KB, and only loads when it scrolls into view. */
+const GALLERY={
+ education:[['education','Children in an SR&C-supported classroom'],['education-2','Students and teachers at a supported school'],['children','Children in a community SR&C serves'],['boat-children','Children playing by a boat on the beach'],['mother-baby','A young mother and her baby'],['village','A village on the water']],
+ needs:[['home-before','A home before repair'],['home-after','The same home after repair'],['home-frame','A new home going up'],['home-visit','Visiting a family at home'],['boardwalk','The path to a family’s home'],
+  ['tank-delivery','Carrying a new water tank up the hill'],['tank-new','A new water tank on its stand'],['tank-donated','A water tank donated by The Church of Jesus Christ of Latter-day Saints'],['tank-community','Families with their new water tank'],
+  ['water-tank','Children and a mother beside a new water tank'],['water-tank-2','A new water tank'],['wash-station','A finished WASH station: tank, sink and washroom'],['sink','A finished outdoor sink'],['bathroom','Inside a new bathroom'],['woman-washing','Washing at a new water point']],
+ jobs:[['crew-building','Laying concrete for a WASH station'],['crew-digging','The crew getting the ground ready'],['crew-blocks','Laying blocks for a WASH station'],['crew-tank-site','The local building crew at a tank site'],['wash-crew-tank','The crew at a finished WASH station'],['crew-wash','A local SR&C crew beside a new bathroom'],
+  ['field-officers','SR&C field officers'],['business-class','A small business class'],['cafe','The SR&C women’s team']],
+ people:[['team-office','The SR&C office team in Honiara'],['founders','Corey and Janis Lindley with a community on the beach'],['village-visit','Visiting a village'],['office-visit','A meeting at the SR&C office'],['airport-arrival','Arriving in Honiara'],['hibiscus-story','A woman SR&C serves, beside red hibiscus flowers']]};
+const gallery=(k,title='From the field')=>GALLERY[k]?`<h2 style="margin-top:36px">${title}</h2><div class="gallery">${GALLERY[k].map(([f,c])=>`<figure><img src="/img/${f}.jpg" alt="${esc(c)}" loading="lazy" decoding="async" width="360" height="270"><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div>`:'';
+/* Photo reel for the home page: a mix from every focus area. Swipe, use the arrows, or let it move on by itself. */
+const REEL=[['tank-delivery','Carrying a new water tank up the hill'],['education','School fees keep children in class'],['home-after','A home after repair'],['crew-blocks','Local crews do the building'],['mother-baby','A young mother and her baby'],
+ ['tank-community','Families with their new water tank'],['business-class','A small business class'],['boat-children','Children by the sea'],['woman-washing','Clean water close to home'],['crew-tank-site','The local building crew'],
+ ['village-visit','Visiting a village'],['education-2','Students and teachers'],['hibiscus-story','A woman SR&C serves'],['wash-station','A finished WASH station'],['boardwalk','The path home'],['field-officers','SR&C field officers']];
+const reel=()=>`<div class="reel" data-reel><div class="reel-track" tabindex="0" aria-label="Photo reel. Swipe or use the arrows.">${REEL.map(([f,c],i)=>`<figure class="reel-item"><img src="/img/${f}.jpg" alt="${esc(c)}" loading="lazy" decoding="async" width="540" height="720"><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div>
+ <button class="reel-btn prev" data-reel-go="-1" aria-label="Previous photo">‹</button><button class="reel-btn next" data-reel-go="1" aria-label="Next photo">›</button></div>`;
 const ph=(key,label,ratio='4/3')=>PHOTOS[key]?`<img class="photo-img" src="${PHOTOS[key]}" alt="${esc(ALT[key]||label)}" ${key==='hero'?'fetchpriority="high"':'loading="lazy"'} decoding="async" style="aspect-ratio:${ratio}">`
   :`<div class="ph" style="aspect-ratio:${ratio}" aria-hidden="true"><img src="/brand/logo/svg/srca-icon-color.svg" alt="" style="width:34%;opacity:.55"></div>`;
 const pageHead=(eyebrow,title,lead)=>`<section class="band alt phead" style="padding:clamp(22px,3vw,36px) max(5vw,18px) 0"><div class="wrap" style="padding-bottom:clamp(14px,2vw,24px)">${eyebrow?`<p class="eyebrow">${eyebrow}</p>`:''}<h1>${title}</h1>${lead?`<p class="lead">${lead}</p>`:''}</div>${waves('#ffffff','small')}</section>`;
@@ -594,7 +635,12 @@ function animate(entered){const m=$('#main');if(!motionOK()||!entered)return;
  if(entered)setTimeout(()=>m.querySelectorAll('main>section:first-child [data-count]').forEach(countUp),350);
 }
 
-<%- include('screens/admin') %><%- include('screens/field') %><%- include('screens/checklist') %>/* ============ ROUTER ============ */
+<%- include('screens/admin') %><%- include('screens/field') %><%- include('screens/checklist') %>/* ============ PHOTO REEL ============ */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-reel-go]');if(!b)return;const t=b.closest('[data-reel]').querySelector('.reel-track'),w=t.querySelector('.reel-item')?.offsetWidth||280;t.scrollBy({left:(+b.dataset.reelGo)*(w+14),behavior:'smooth'})});
+setInterval(()=>{if(matchMedia('(prefers-reduced-motion: reduce)').matches||document.hidden)return;document.querySelectorAll('[data-reel]').forEach(r=>{if(r.matches(':hover')||r.dataset.touched)return;const t=r.querySelector('.reel-track'),box=r.getBoundingClientRect();if(box.bottom<0||box.top>innerHeight)return;
+ const w=(t.querySelector('.reel-item')?.offsetWidth||280)+14;t.scrollTo({left:t.scrollLeft+w>=t.scrollWidth-t.clientWidth-4?0:t.scrollLeft+w,behavior:'smooth'})})},4500);
+document.addEventListener('touchstart',e=>{const r=e.target.closest('[data-reel]');if(r)r.dataset.touched='1'},{passive:true});
+/* ============ ROUTER ============ */
 function render(){
   const r=currentScreen();
   const mode=r==='checklist'?'checklist':r==='admin'?'admin':r==='field'?'field':'public';
@@ -723,6 +769,7 @@ async function loadPublic(){
   S.apps=site.funded||[]; /* approved university teams, shown on the project board */
 }
 async function loadAdmin(){
+  if(U.role==='field')return; /* field-only accounts use the field app, not Staff admin */
   const [pending,inq,staff,recent]=await Promise.all([api('GET','/api/admin/entries?status=pending'),api('GET','/api/admin/inquiries'),api('GET','/api/admin/staff'),api('GET','/api/admin/entries?status=recent')]);
   S.reviewed=recent.reverse();
   /* Everything Staff admin shows comes from the database, so the live site never shows the demo's sample data. */
@@ -738,11 +785,29 @@ const fail=e=>toast(e.message||'Something went wrong');
 
 /* staff sign-in screen (real accounts + authenticator app) */
 const _adminView=V.admin;
-V.admin=()=>{if(!U.api||U.user)return _adminView();
+const codeForm=(setup)=>`<form data-form="mfa">${setup?`<p><b>Set up two-step sign-in.</b> Scan this with Google Authenticator or Microsoft Authenticator, then type the 6-digit code it shows.</p>${U.qr?`<img src="${U.qr}" alt="QR code for your authenticator app" width="200" height="200">`:'<p class="muted">Loading…</p>'}`
+   :U.useBackup?`<p>Type one of your <b>backup codes</b> (it looks like <b>7KQ4-M9TX</b>). Each code works one time.</p>`:`<p>Open your authenticator app and type the <b>6-digit code</b>.</p><p class="muted" style="font-size:14.5px">The app works with no signal or data.</p>`}
+  <label for="l-c">${U.useBackup&&!setup?'Backup code':'6-digit code'}</label>
+  ${U.useBackup&&!setup?`<input id="l-c" name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="9" required>`:`<input id="l-c" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9 ]{6,7}" required>`}
+  <label class="check" style="margin-top:12px"><input type="checkbox" name="trust" ${U.trustDefault===false?'':'checked'}> Don’t ask for a code on this phone for 30 days <span class="muted">(only on your own phone)</span></label>
+  <p id="ferr" role="alert" style="color:var(--red);font-weight:600;margin:8px 0 0"></p>
+  <button style="width:100%;margin-top:12px">Sign in</button>
+  ${setup?'':`<button type="button" class="ghost" data-act="useBackup" style="width:100%;margin-top:10px">${U.useBackup?'Use the 6-digit code instead':'No phone with the app? Use a backup code'}</button>`}</form>`;
+const backupList=codes=>`<div class="card" style="margin-top:12px"><h2 style="margin-top:0">Your backup codes</h2>
+  <p>If you don’t have your phone, each code below lets you sign in <b>one time</b>. Write them down or print them and keep them somewhere safe. You will not see them again.</p>
+  <ol class="bcodes">${codes.map(c=>`<li><code>${c}</code></li>`).join('')}</ol>
+  <div class="row" style="gap:10px;margin-top:12px"><button type="button" class="ghost" data-act="printCodes">Print</button><button type="button" data-act="codesDone">I saved them — continue</button></div></div>`;
+V.admin=()=>{if(!U.api)return _adminView();
+  if(U.newCodes)return `<section class="band"><div class="wrap form" style="max-width:520px"><h1>You’re signed in</h1>${backupList(U.newCodes)}</div></section>`;
+  if(U.user&&U.role==='field')return `<section class="band"><div class="wrap form" style="max-width:480px"><h1>Hi ${esc(U.user)}</h1><p>Your account is for the <b>field app</b>. Use it to send reports from the field.</p><a class="btn" href="/field" style="width:100%;text-align:center">Open the field app</a>
+   <div class="row" style="gap:10px;margin-top:14px"><button class="ghost" data-act="tab" data-tab="account">My sign-in</button><button class="ghost" data-act="logout">Log out</button></div>${U.tab==='account'?`<div style="margin-top:18px">${A.account()}</div>`:''}</div></section>`;
+  if(U.user)return _adminView();
   return `<section class="band"><div class="wrap form" style="max-width:440px"><h1>Staff login</h1><p class="muted">For SR&amp;C staff and board. Donors don’t need an account.</p>
-  ${U.step==='mfa-setup'?`<form data-form="mfa"><p><b>Set up two-step verification.</b> Scan this with Google Authenticator or Microsoft Authenticator, then enter the 6-digit code.</p>${U.qr?`<img src="${U.qr}" alt="QR code for your authenticator app" width="200" height="200">`:'<p class="muted">Loading…</p>'}<label for="l-c">Code</label><input id="l-c" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required><button style="width:100%;margin-top:12px">Verify</button></form>`
-  :U.step==='mfa'?`<form data-form="mfa"><p>Enter the 6-digit code from your authenticator app.</p><label for="l-c">Code</label><input id="l-c" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required><button style="width:100%;margin-top:12px">Verify</button></form>`
-  :`<form data-form="login"><label for="l-e">Email or username</label><input id="l-e" name="email" type="text" required autocomplete="username" autocapitalize="off" spellcheck="false"><label for="l-p">Password</label><input id="l-p" name="pw" type="password" required autocomplete="current-password"><button style="margin-top:16px;width:100%">Continue</button></form>`}</div></section>`};
+  ${U.step==='mfa-setup'?codeForm(true):U.step==='mfa'?codeForm(false)
+  :`<form data-form="login"><label for="l-e">Email or username</label><input id="l-e" name="email" type="text" required autocomplete="username" autocapitalize="off" spellcheck="false"><label for="l-p">Password</label><input id="l-p" name="pw" type="password" required autocomplete="current-password">
+   <label class="check" style="margin-top:12px"><input type="checkbox" name="remember" checked> Keep me signed in on this phone for 30 days</label>
+   <p class="muted" style="font-size:14.5px;margin:6px 0 0">Good for the field app: reports send by themselves when you get signal. Untick on a shared computer.</p>
+   <button style="margin-top:16px;width:100%">Continue</button></form>`}</div></section>`};
 
 /* Private donor conversation. Older hash links are supported by the router. */
 const _convView=V.conversation;
@@ -762,9 +827,10 @@ async function apiSync(manual){
   try{const r=await api('POST','/api/field/entries',{entries:S.queue.map(({problem,...q})=>q)});
     const done=new Set([...r.saved,...r.duplicates]),bad=new Set(r.rejected);
     S.queue=S.queue.filter(x=>!done.has(x.cid));S.queue.forEach(x=>{x.problem=bad.has(x.cid)});S.lastSync=Date.now();save();
-    if(here||manual)toast((r.saved.length?`${r.saved.length} report${r.saved.length===1?'':'s'} sent ✓`:'Nothing new to send')+(r.rejected.length?` · ${r.rejected.length} need${r.rejected.length===1?'s':''} a fix`:''));
+    if(!S.queue.length&&r.saved.length&&U.ftab==='wait')U.ftab='sent'; /* show where the report went */
+    if(here||manual)toast((r.saved.length?`${r.saved.length} report${r.saved.length===1?'':'s'} sent to the office ✓`:'Nothing new to send')+(r.rejected.length?` · ${r.rejected.length} need${r.rejected.length===1?'s':''} fixing`:''));
     await loadMine(true);if(currentScreen()==='admin')await loadAdmin();
-  }catch(e){if(e.status===401){U.user=null;U.role=null}else if(here||manual)toast('Not sent yet — will try again')}
+  }catch(e){if(e.status===401){U.user=null;U.role=null}else if(here||manual)toast('Not sent yet. It is safe on this phone and will try again.')}
   U.syncing=false;
   if(currentScreen()==='field'){if(U.rp||U.tally)paintNet();else render()}else if(currentScreen()==='admin')render();
 }
@@ -773,7 +839,7 @@ async function loadMine(force){if(!U.api||!U.user)return;if(!force&&Date.now()-(
     if(!same&&currentScreen()==='field'&&!U.rp&&!U.tally)render()}catch{}}
 
 document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target,kind=f.dataset.form;
-  const mine=['login','mfa','inquiry','donorReply','site','apply','score','password','staffChat'];if(!mine.includes(kind))return;
+  const mine=['addStaff','login','mfa','inquiry','donorReply','site','apply','score','password','staffChat'];if(!mine.includes(kind))return;
   ev.preventDefault();ev.stopImmediatePropagation();const fd=new FormData(f);
   if(kind==='staffChat'){
     const button=f.querySelector('button'), status=f.querySelector('[role="status"]');
@@ -785,14 +851,21 @@ document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target
     return;
   }
   try{
-    if(kind==='login'){const r=await api('POST','/api/auth/login',{email:fd.get('email'),password:fd.get('pw')});U.step=r.next;U.qr=null;render();
+    if(kind==='login'){const r=await api('POST','/api/auth/login',{email:fd.get('email'),password:fd.get('pw'),remember:!!fd.get('remember')});U.useBackup=false;
+      if(r.next==='done'){await signedIn(r.staff);return}
+      U.step=r.next;U.qr=null;render();
       if(r.next==='mfa-setup'){U.qr=(await api('POST','/api/auth/mfa/setup')).qr;render()}}
-    if(kind==='mfa'){const r=await api('POST','/api/auth/mfa',{code:fd.get('code')});U.user=r.staff.name;U.role=r.staff.role;U.step=null;U.tab='today';await loadAdmin();if(U.back){const g=U.back;U.back=null;navigate(g)}render();apiSync();loadMine(true)}
+    if(kind==='mfa'){let r;try{r=await api('POST','/api/auth/mfa',{code:fd.get('code'),trust:!!fd.get('trust')})}catch(e){const er=f.querySelector('#ferr');if(er){er.textContent=e.message;return}throw e}
+      if(r.backupCodes){U.newCodes=r.backupCodes;U.pendingStaff=r.staff;U.step=null;render();return}
+      if(r.backupLeft!=null&&r.backupLeft<=3)setTimeout(()=>toast(`Only ${r.backupLeft} backup codes left. Make new ones in “My sign-in”.`),600);
+      await signedIn(r.staff)}
     if(kind==='inquiry'){const err=$('#ferr');if(!fd.get('consent')){err.textContent='Please tick the box so we can reply to you.';return}
       const r=await api('POST','/api/public/inquiries',{type:fd.get('type'),name:fd.get('name'),email:fd.get('email'),message:fd.get('message'),phone:fd.get('phone'),org:fd.get('org'),country:fd.get('country'),giving:fd.get('giving'),university:fd.get('university'),pillars:fd.getAll('pillars'),support:fd.getAll('support'),consent:true,website:fd.get('website'),source:U.prefill?'#involved':'#contact'});
       U.token=r.token;U.conv=null;U.lastOwner='';U.lastReply=`Your private conversation link:\n${location.origin}/conversation?c=${encodeURIComponent(r.token)}`;U.prefill='';navigate('thanks')}
     if(kind==='donorReply'){await api('POST','/api/public/conversation/'+encodeURIComponent(U.token),{text:fd.get('text')});toast('Sent');loadConv()}
     if(kind==='site'){const k=f.dataset.k,b={};[...fd.keys()].forEach(x=>b[x]=fd.get(x));if(k==='contacts')b.for=fd.getAll('for');await api('POST','/api/admin/site/'+k,b);toast('Saved — now on the public site');await refresh()}
+    if(kind==='addStaff'){const er=f.querySelector('#serr');try{await api('POST','/api/admin/staff',{name:fd.get('name'),email:fd.get('email'),role:fd.get('role'),password:fd.get('password')})}catch(e){er.textContent=e.message;return}
+      toast('Added. Give them their username and first password in person.');await loadSignin();render();return}
     if(kind==='password'){const err=f.querySelector('#ferr');if(fd.get('next')!==fd.get('again')){err.textContent='The two new passwords don’t match.';return}
       await api('POST','/api/auth/password',{current:fd.get('current'),next:fd.get('next')});f.reset();err.textContent='';toast('Password changed')}
     if(kind==='score'){const b={};['Impact','Feasibility','Team fit','Local fit','amount'].forEach(k=>b[k]=fd.get(k));const r=await api('POST',`/api/admin/applications/${f.dataset.id}/score`,b);toast(`Scored ${r.total}/20 — ${r.status}`);await refresh()}
@@ -815,20 +888,33 @@ document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.
     csv:()=>{location.href='/api/admin/inquiries.csv'},
     draft:()=>api('PUT','/api/admin/content/mission',{body:$('#mission').value,publish:false}).then(()=>toast('Draft saved')),
     publish:()=>api('PUT','/api/admin/content/mission',{body:$('#mission').value,publish:true}).then(()=>toast('Published')),
-    logout:()=>api('POST','/api/auth/logout').then(()=>{U.user=null;U.role=null;U.step=null}),
-    tab:()=>b.dataset.tab==='audit'?api('GET','/api/admin/audit').then(r=>{S.audit=r;U.tab='audit'}):null,
+    logout:()=>api('POST','/api/auth/logout').then(()=>{U.user=null;U.role=null;U.step=null;U.signin=null;U.team=null;U.codesShown=null}),
+    tab:()=>b.dataset.tab==='audit'?api('GET','/api/admin/audit').then(r=>{S.audit=r;U.tab='audit'}):b.dataset.tab==='account'?loadSignin().then(()=>{U.tab='account';U.codesShown=null}):null,
+    useBackup:()=>{U.useBackup=!U.useBackup},
+    codesDone:()=>{U.newCodes=null;U.codesShown=null;const st=U.pendingStaff;U.pendingStaff=null;return st?signedIn(st):loadSignin()},
+    printCodes:()=>{window.print()},
+    newCodes:()=>api('POST','/api/auth/backup-codes').then(r=>{U.codesShown=r.backupCodes;return loadSignin()}),
+    forgetPhones:()=>api('POST','/api/auth/forget-phones').then(()=>{toast('This phone and your other phones will ask for a code next time');return loadSignin()}),
+    resetMfa:()=>{if(U.armed!==String(i)){U.armed=String(i);return}U.armed=null;return api('POST',`/api/admin/staff/${i}/reset-mfa`).then(()=>{toast('Done. They will set up two-step sign-in again next time.');return loadSignin()})},
+    staffOff:()=>api('PATCH',`/api/admin/staff/${i}`,{active:b.dataset.on==='1'}).then(()=>loadSignin()),
     sync:()=>apiSync(),
   };
-  if(!H[a]||(a==='tab'&&b.dataset.tab!=='audit'))return;
+  if(!H[a]||(a==='tab'&&!['audit','account'].includes(b.dataset.tab)))return;
   ev.preventDefault();ev.stopImmediatePropagation();
-  try{await H[a]();if(!['csv','sync','restore'].includes(a)){if(a!=='tab')await refresh();else render()}}catch(e){fail(e)}
+  try{await H[a]();if(!['csv','sync','restore'].includes(a)){if(!['tab','useBackup','codesDone','printCodes','newCodes','forgetPhones','resetMfa','staffOff'].includes(a))await refresh();else render()}}catch(e){fail(e)}
 },true);
 
 document.addEventListener('change',async ev=>{if(!U.api)return;const t=ev.target,a=t.dataset.act;
+  if(a==='staffRole'){ev.stopImmediatePropagation();try{await api('PATCH',`/api/admin/staff/${t.dataset.id}`,{role:t.value});toast('Role changed');await loadSignin();render()}catch(e){fail(e);render()}return}
   if(a==='rstatus'){ev.stopImmediatePropagation();try{await api('POST',`/api/admin/entries/${t.dataset.id}/review`,{decision:t.value});toast(t.value==='approved'?'Approved — now on the public site':`Marked ${t.value}`);await refresh()}catch(e){fail(e)}return}
   if(a!=='status'&&a!=='owner')return;ev.stopImmediatePropagation();
   try{await api('PATCH',`/api/admin/inquiries/${t.dataset.id}`,a==='status'?{status:t.value}:{owner:STAFF_IDS[t.value]||null});await refresh()}catch(e){fail(e)}},true);
 
+async function signedIn(st){U.user=st.name;U.role=st.role;U.step=null;U.useBackup=false;U.tab='today';
+  if(st.role==='field'){if(!U.back)U.back='field'}else await loadAdmin();
+  if(U.back){const g=U.back;U.back=null;navigate(g)}render();apiSync();loadMine(true)}
+async function loadSignin(){try{U.signin=await api('GET','/api/auth/backup-codes')}catch(e){U.signin=null}
+  if(can('admin'))try{U.team=await api('GET','/api/admin/staff/all')}catch(e){U.team=null}}
 async function restoreStaff(){
   const me=await api('GET','/api/auth/me');
   U.user=me.staff?.name||null;

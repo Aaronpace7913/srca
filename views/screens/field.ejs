@@ -1,46 +1,60 @@
 /* ============ FIELD APP ============
    Built for a low-cost Android phone with patchy signal, then scaled up.
-   - One report screen with SR&C's required fields in plain words: where, what kind of report, date,
-     the numbers that kind of report needs, photos, who agreed to be shown, and a note.
+   - A report is a few short steps, one question per screen, with a big Next button at the bottom:
+     what kind of report → where → date → numbers (if that kind needs them) → story (stories only)
+     → photos → who is shown (only if there are photos or a story) → check and save.
      Location and "recorded by" are filled in automatically. A manager sets the review status.
+   - Three tabs at the bottom: New report / Not sent yet / Sent, so it is always clear what has
+     reached the office. Wording is kept simple (about a 7th-grade reading level).
    - Reports save on the phone first and send by themselves when SR&C's server can be reached.
      Each report has an ID made on the phone, so a retry can never create a duplicate.
    - The connection badge is live: it pings the server, not just the phone's "online" flag.
    - No extra images or fonts; icons are inline SVG; photos are shrunk on the phone before sending. */
-const FL={en:{title:'SR&C Field',online:'Online',offline:'Offline',checking:'Checking…',sim:'Offline (test)',
-  allSent:'Everything is sent',waiting:'saved on this phone',autoSend:'They send by themselves when you’re back online.',sendNow:'Send now',
-  signIn:'Sign in to send',signInFirst:'Sign in once with your staff account to send them.',needsFixLong:'report needs a fix. Tap it below.',
-  start:'What do you want to report?',recent:'Your reports',tapEdit:'Tap a report to see or change it.',none:'No reports yet.',
-  where:'Where were you?',pickPlace:'Choose a project or place',recentPlaces:'Used recently',elsewhere:'Somewhere else (type the name)',placeName:'Name of the village or place',
-  area:'Focus area',areaSet:'Set by this project.',areaPick:'Choose one',
-  gpsOn:'Location saved automatically',gpsWait:'Getting your location…',gpsOff:'Couldn’t get your location.',gpsFallback:'We’ll use the project’s location instead.',gpsKept:'Location kept from when it was saved',tryAgain:'Try again',
-  kind:'What are you reporting?',date:'Date it happened',
-  nums:'Numbers',estimate:'Some of these numbers are guesses',tapCount:'Tap to count',
-  photos:'Photos',addPhoto:'Take or add a photo',addAnother:'Add another photo',photosSent:'photo(s) already sent',shrunk:'shrunk to save data',
-  story:'Their story',storyHint:'What happened? What changed for them? Use their words if you can.',voice:'Or record them telling it',record:'Record voice',stop:'Stop recording',recordAgain:'Record again',
-  people:'Who is in the photos or story?',peopleWhy:'Everyone shown or named must agree before it can go on the website.',personName:'Name',agreed:'They agreed to be shown',child:'Under 18',guardian:'Parent or guardian who agreed',addPerson:'+ Add another person',removePerson:'Remove',
-  note:'Note',noteHint:'Anything else the office should know',
+const FL={en:{title:'SR&C Field',online:'Online',offline:'No signal',checking:'Checking…',sim:'No signal (test)',
+  tabNew:'New report',tabWait:'Not sent yet',tabSent:'Sent',
+  allSent:'All your reports are sent',waitingN:'saved on this phone, not sent yet',autoSend:'They will send by themselves when you have signal. You don’t need to do anything.',sendNow:'Send now',
+  signIn:'Sign in to send',signInFirst:'Sign in one time so your reports can send.',needsFixLong:'needs fixing. Tap it to fix it.',
+  start:'What do you want to report?',startHint:'Pick one. We will ask a few short questions, one at a time.',
+  waitTitle:'Not sent yet',waitHelp:'These reports are safe on this phone. They have not reached the office yet. They will send by themselves when you have signal.',waitNone:'Nothing is waiting. Every report has reached the office.',
+  sentTitle:'Sent to the office',sentHelp:'The office has these reports. A manager checks each one before anything goes on the website.',sentNone:'No sent reports yet.',
+  tapEdit:'Tap a report to see it or change it.',lastSent:'Last sent',
+  stepOf:'Step {a} of {b}',next:'Next',back:'Back',cancel:'Cancel',change:'Change',
+  kind:'What are you reporting?',where:'Where were you?',pickPlace:'Tap to choose a project or place',placeLabel2:'Project or place',recentPlaces:'Places you used before',elsewhere:'Somewhere else (type the name)',placeName:'Name of the village or place',
+  area:'What kind of work was it?',areaSet:'This project already has one.',areaPick:'Choose one',
+  gpsOn:'Your location is saved',gpsWait:'Finding your location…',gpsOff:'Could not find your location.',gpsFallback:'That’s OK. We will use the project’s location.',gpsKept:'Location saved from before',tryAgain:'Try again',
+  date:'What day did it happen?',dateHint:'Today is already chosen. Change it if it was another day.',
+  nums:'Count the numbers',numsHint:'Type a number, or tap + to count. Put 0 if there were none.',estimate:'Some of these numbers are guesses',tapCount:'Tap to count',
+  photos:'Add photos',photosHint:'You can skip this. Photos are made smaller so they use less data.',addPhoto:'Take or add a photo',addAnother:'Add another photo',photosSent:'photo(s) already sent',shrunk:'made smaller to save data',
+  story:'Tell their story',storyHint:'What happened? What changed for them? Use their words if you can.',voice:'Or record them telling it:',record:'Record voice',stop:'Stop recording',recordAgain:'Record again',
+  people:'Who is in the photos or story?',peopleWhy:'Each person must say yes before their photo or story can go on the website.',personName:'Their name',agreed:'They said yes',child:'Under 18',guardian:'Name of the parent or guardian who said yes',addPerson:'+ Add another person',removePerson:'Remove',
+  check:'Check and save',checkHint:'Look over your report. Tap “Change” to fix anything.',
+  note:'Anything else? (you can skip this)',noteHint:'Anything else the office should know',
+  sWhat:'Report',sWhere:'Place',sDate:'Date',sNums:'Numbers',sStory:'Story',sPhotos:'Photos',sPeople:'People',none:'None',voiceNote:'voice recording',
   recordedBy:'Recorded by',you:'you',reviewNote:'A manager checks every report before anything goes on the website.',
-  required:'Required',optional:'Optional',
-  save:'Save report',saveChanges:'Save changes',cancel:'Cancel',done:'Done',undo:'Undo',
-  editing:'Changing a report',editSent:'Saving sends your changes to a manager to check.',editApproved:'This report is on the website. Saving takes it off until a manager checks your changes.',
-  sent:'Sent',onSite:'On website',notApproved:'Not approved',waitingShort:'Not sent yet',needsFix:'Needs a fix',
-  errPlace:'Choose where you were.',errPlaceName:'Type the name of the place.',errArea:'Choose a focus area.',errKind:'Choose what you are reporting.',errDate:'Choose the date (it can’t be in the future).',
-  errNum:'Fill in the numbers marked Required. Use 0 if none.',errStory:'Write their story, or record it.',errPeople:'Add the name of each person shown, and tick that they agreed.',errGuardian:'Add the parent or guardian’s name for anyone under 18.',
-  savedOn:'Saved. Sending now…',savedOff:'Saved on this phone. It will send when you’re back online.',savedSignIn:'Saved on this phone. Sign in to send it.'},
+  required:'Must fill in',optional:'You can skip this',
+  save:'Save report',saveChanges:'Save changes',done:'Done',undo:'Undo',
+  editing:'Changing a report',editSent:'When you save, your changes go to a manager to check.',editApproved:'This report is on the website now. When you save, it comes off until a manager checks your changes.',
+  sent:'Sent – being checked',onSite:'On the website',notApproved:'Not used',waitingShort:'Not sent yet',needsFix:'Needs fixing',
+  errPlace:'Choose where you were.',errPlaceName:'Type the name of the place.',errArea:'Choose what kind of work it was.',errKind:'Choose what you are reporting.',errDate:'Choose the day (it can’t be after today).',
+  errNum:'Fill in the numbers marked “Must fill in”. Put 0 if there were none.',errStory:'Write their story, or record it.',errPeople:'Write the name of each person, and tick that they said yes.',errGuardian:'For anyone under 18, write the parent or guardian’s name.',
+  savedOn:'Saved. Sending to the office now…',savedOff:'Saved on this phone. It will send when you have signal.',savedSignIn:'Saved on this phone. Sign in so it can send.',sentOk:'sent to the office ✓'},
  pij:{title:'SR&C Field',online:'Online',offline:'Nomoa signal',checking:'Lukim…',sim:'Nomoa signal (test)',
-  allSent:'Evri samting hem go finis',waiting:'stap long fon',autoSend:'Bae hem go seleva taem signal hem kam bak.',sendNow:'Sendim nao',
-  signIn:'Sain in fo sendim',signInFirst:'Sain in wanfala taem fo sendim olketa.',needsFixLong:'ripot nidim fiks. Tapim hem.',
-  start:'Wanem nao iu laek ripotim?',recent:'Olketa ripot blong iu',tapEdit:'Tapim ripot fo lukim o cheinjim.',none:'No eni ripot yet.',
-  where:'Iu stap long wea?',pickPlace:'Pikim projek o ples',recentPlaces:'Olketa ples iu go',elsewhere:'Narafala ples (raetem nem)',placeName:'Nem blong vilij o ples',
-  area:'Wanem wok',areaSet:'Projek nao hem setim.',areaPick:'Pikim wanfala',
-  gpsOn:'Lokeson hem seiv seleva',gpsWait:'Lukaotem lokeson…',gpsOff:'No save faendem lokeson.',gpsFallback:'Bae iumi iusim lokeson blong projek.',gpsKept:'Lokeson hem stap yet',tryAgain:'Traem moa',
-  kind:'Wanem kaen ripot?',date:'Deit wea hem happen',nums:'Namba',estimate:'Samfala namba hem gess nomoa',tapCount:'Tapim fo kaontem',
-  photos:'Foto',addPhoto:'Tekem foto',addAnother:'Narafala foto',story:'Stori blong olketa',storyHint:'Wanem nao happen? Wanem nao hem cheinj?',voice:'O rekodim olketa storim',record:'Rekodim voice',stop:'Stopem',recordAgain:'Rekodim moa',
-  people:'Hu nao stap long foto o stori?',peopleWhy:'Evriwan mas agri fastaem.',personName:'Nem',agreed:'Olketa agri',child:'Andanit 18',guardian:'Mami, dadi o gardian wea agri',addPerson:'+ Narafala man o mere',removePerson:'Tekemaot',
-  note:'Smol toktok',noteHint:'Eni samting moa ofis shud save',recordedBy:'Hu nao raetem',you:'iu',reviewNote:'Wanfala manija bae lukim evri ripot fastaem.',
-  required:'Mas putim',optional:'Sapos iu laek',save:'Seivim ripot',saveChanges:'Seivim cheinj',cancel:'Kansel',done:'Finis',undo:'Tekemaot',
-  editing:'Cheinjim ripot',sent:'Go finis',onSite:'Long websait',notApproved:'No aprovim',waitingShort:'No go yet',needsFix:'Nidim fiks',
+  tabNew:'Niu ripot',tabWait:'No go yet',tabSent:'Go finis',
+  allSent:'Evri ripot hem go finis',waitingN:'stap long fon, no go yet',autoSend:'Bae olketa go seleva taem signal hem kam bak.',sendNow:'Sendim nao',
+  signIn:'Sain in fo sendim',signInFirst:'Sain in wanfala taem fo sendim olketa.',needsFixLong:'nidim fiks. Tapim hem.',
+  start:'Wanem nao iu laek ripotim?',startHint:'Pikim wanfala. Bae iumi askem smol kwestin, wanfala wanfala.',
+  waitTitle:'No go yet',waitHelp:'Olketa ripot ia sef long fon. Olketa no kasem ofis yet. Bae olketa go seleva taem signal hem kam.',waitNone:'Nating hem weit. Evri ripot hem kasem ofis.',
+  sentTitle:'Go finis long ofis',sentHelp:'Ofis hem garem olketa ripot ia. Manija bae lukim evriwan.',sentNone:'No eni ripot hem go yet.',tapEdit:'Tapim ripot fo lukim o cheinjim.',
+  stepOf:'Step {a} long {b}',next:'Next',back:'Go bak',cancel:'Kansel',change:'Cheinjim',
+  kind:'Wanem kaen ripot?',where:'Iu stap long wea?',pickPlace:'Tapim fo pikim projek o ples',placeLabel2:'Projek o ples',recentPlaces:'Olketa ples iu go',elsewhere:'Narafala ples (raetem nem)',placeName:'Nem blong vilij o ples',
+  area:'Wanem kaen wok?',areaSet:'Projek nao hem setim.',areaPick:'Pikim wanfala',
+  gpsOn:'Lokeson hem seiv',gpsWait:'Lukaotem lokeson…',gpsOff:'No save faendem lokeson.',gpsFallback:'Hem oraet. Bae iumi iusim lokeson blong projek.',gpsKept:'Lokeson hem stap yet',tryAgain:'Traem moa',
+  date:'Wanem day nao hem happen?',nums:'Kaontem olketa namba',estimate:'Samfala namba hem gess nomoa',tapCount:'Tapim fo kaontem',
+  photos:'Putim foto',addPhoto:'Tekem foto',addAnother:'Narafala foto',story:'Storim stori blong olketa',storyHint:'Wanem nao happen? Wanem nao hem cheinj?',voice:'O rekodim olketa storim:',record:'Rekodim voice',stop:'Stopem',recordAgain:'Rekodim moa',
+  people:'Hu nao stap long foto o stori?',peopleWhy:'Evriwan mas se yes fastaem.',personName:'Nem blong hem',agreed:'Hem se yes',child:'Andanit 18',guardian:'Mami, dadi o gardian wea se yes',addPerson:'+ Narafala man o mere',removePerson:'Tekemaot',
+  check:'Lukim an seivim',note:'Eni samting moa?',recordedBy:'Hu nao raetem',you:'iu',reviewNote:'Wanfala manija bae lukim evri ripot fastaem.',
+  required:'Mas putim',optional:'Sapos iu laek',save:'Seivim ripot',saveChanges:'Seivim cheinj',done:'Finis',undo:'Tekemaot',
+  editing:'Cheinjim ripot',sent:'Go finis',onSite:'Long websait',notApproved:'No iusim',waitingShort:'No go yet',needsFix:'Nidim fiks',
   savedOn:'Hem seiv. Sendim nao…',savedOff:'Hem seiv long fon. Bae hem go taem signal hem kam bak.',savedSignIn:'Hem seiv long fon. Sain in fo sendim.'}};
 const ft=k=>(FL[U.lang]||FL.en)[k]||FL.en[k]||k;
 const FICO={...ICON,
@@ -54,10 +68,10 @@ const FICO={...ICON,
  pin:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>'};
 /* The four kinds of field report (SR&C requirement: visit, people served, business metrics, story). */
 const KINDS=[
- ['visit','visit','I visited a place','Checking on a family, home, school or project','Visitim wanfala ples','Lukim famili, haos, skul o projek'],
+ ['visit','visit','I visited a place','I went to see a family, home, school or project','Visitim wanfala ples','Lukim famili, haos, skul o projek'],
  ['served','served','We helped people','Count how many people got help','Iumi helpem pipol','Kaontem hamas pipol kasem help'],
- ['business','business','Business numbers','Workers, hours and money for the month','Namba blong bisnis','Wokman, aoa an selen long mans'],
- ['story','story','Someone’s story','What changed for a person, in their words','Stori blong wanfala','Wanem nao cheinj fo hem']];
+ ['business','business','Business numbers','Workers, hours worked and money made this month','Namba blong bisnis','Wokman, aoa an selen long mans'],
+ ['story','story','A person’s story','What changed for someone, in their own words','Stori blong wanfala','Wanem nao cheinj fo hem']];
 const kindLabel=k=>{const x=KINDS.find(z=>z[0]===k);return x?(U.lang==='pij'?x[4]:x[2]):({built:'Built or repaired',report:'Report',baseline:'Starting figures'}[k]||k)};
 const actLabel=kindLabel; /* used by the admin review list */
 /* Plain names for every number the app can record */
@@ -84,33 +98,42 @@ addEventListener('online',()=>{U.net='checking';paintNet();checkNet()});addEvent
 setInterval(checkNet,20000);setTimeout(checkNet,600);
 const online=()=>U.net==='online'||(U.net==='checking'&&navigator.onLine!==false&&!U.airplane);
 
-/* ---------- home ---------- */
+/* ---------- home: three tabs ---------- */
 const netBadge=()=>`<button class="netbadge ${U.net}" data-net data-f="ping" aria-live="polite" title="Tap to check again"><i></i><b>${U.airplane?ft('sim'):ft(U.net)}</b></button>`;
+U.ftab=U.ftab||'new';
 V.field=()=>`<div class="fapp"><header class="fhead"><a href="#field" data-f="home" class="fbrand"><img src="/brand/logo/svg/srca-icon-color.svg" alt="" width="30" height="30"><span>${ft('title')}</span></a>
  <div class="row" style="gap:6px">${netBadge()}<button class="langbtn" data-f="lang" aria-label="Language">${U.lang==='en'?'Pijin':'English'}</button></div></header>
- <main class="fbody">${U.rp?composer(U.rp):fieldHome()}</main>${U.tally?tallyView():''}</div>`;
+ <main class="fbody">${U.rp?wizard(U.rp):U.ftab==='wait'?waitTab():U.ftab==='sent'?sentTab():fieldHome()}</main>${U.rp?'':ftabs()}${U.tally?tallyView():''}</div>`;
+const ftabs=()=>{const n=S.queue.length,fix=S.queue.some(q=>q.problem);
+ const t=(k,ic,l,badge)=>`<button class="${U.ftab===k?'on':''}" data-f="ftab" data-k="${k}" aria-current="${U.ftab===k?'page':'false'}">${ic}<span>${l}</span>${badge||''}</button>`;
+ return `<nav class="ftabs" aria-label="Field app">${t('new','<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>',ft('tabNew'))}
+ ${t('wait','<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/></svg>',ft('tabWait'),n?`<i class="fbadge ${fix?'bad':''}">${n}</i>`:'')}
+ ${t('sent','<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 12.5l5 5L20 6.5"/></svg>',ft('tabSent'))}</nav>`};
 function statusCard(){const n=S.queue.length,fix=S.queue.filter(q=>q.problem).length,mb=S.queue.reduce((s,q)=>s+(q.photos||[]).reduce((a,p)=>a+p.length*0.75,0)+(q.voice?q.voice.length*0.75:0),0)/1048576;
  const needSignIn=U.api&&!U.user;
- return `<div id="fstatus" class="fcard fstatus ${n?'wait':'ok'}"><div class="big">${n?`<b>${n}</b> ${ft('waiting')}`:`✓ ${ft('allSent')}`}</div>
- ${n?`<p class="muted" style="margin:4px 0 0">${needSignIn?ft('signInFirst'):ft('autoSend')}${mb>0.05?` (~${mb.toFixed(1)} MB)`:''}</p>`:S.lastSync?`<p class="muted" style="margin:4px 0 0">Last sent ${new Date(S.lastSync).toLocaleString()}</p>`:''}
- ${fix?`<p style="margin:6px 0 0;color:var(--red);font-weight:700">${fix} ${ft('needsFixLong')}</p>`:''}
+ return `<div id="fstatus" class="fcard fstatus ${n?'wait':'ok'}" ${n?'data-f="ftab" data-k="wait" role="button" tabindex="0"':''}><div class="big">${n?`📱 <b>${n}</b> ${n>1?'reports':'report'} ${ft('waitingN')}`:`✓ ${ft('allSent')}`}</div>
+ ${n?`<p class="muted" style="margin:4px 0 0">${needSignIn?ft('signInFirst'):ft('autoSend')}${mb>0.05?` (~${mb.toFixed(1)} MB)`:''}</p>`:S.lastSync?`<p class="muted" style="margin:4px 0 0">${ft('lastSent')}: ${new Date(S.lastSync).toLocaleString()}</p>`:''}
+ ${fix?`<p style="margin:6px 0 0;color:var(--red);font-weight:700">${fix} ${fix>1?'reports':'report'} ${ft('needsFixLong')}</p>`:''}
  ${n&&(needSignIn||online())||U.airplane?`<div class="row" style="gap:8px;margin-top:10px">${needSignIn?`<button class="sm" data-f="signin">${ft('signIn')}</button>`:n&&online()?`<button class="sm" data-f="sendnow">${ft('sendNow')}</button>`:''}${U.airplane?`<button class="sm ghost" data-act="net">Go back online (end test)</button>`:''}</div>`:''}</div>`}
-/* my recent reports: the ones still on this phone, plus ones already sent */
-function myReports(){
- const sent=(U.api?(S.mineCache||[]):S.entries.filter(e=>e.type!=='baseline'&&e.mine)).filter(e=>!S.queue.some(q=>q.cid===e.cid));
- return [...S.queue.map(q=>({...q,_s:q.problem?'fix':'waiting'})),...sent.map(e=>({...e,_s:e.status}))].sort((a,b)=>(b.saved||0)-(a.saved||0)||String(b.date).localeCompare(String(a.date))).slice(0,12)}
-const kindCards=(cur,act)=>`<div class="kinds" role="radiogroup" aria-label="${ft('kind')}">${KINDS.map(([k,ic,l,d,lp,dp])=>`<button role="radio" aria-checked="${cur===k}" class="${cur===k?'on':''}" data-f="${act}" data-k="${k}">${FICO[ic]}<span><b>${U.lang==='pij'?lp:l}</b><small>${U.lang==='pij'?dp:d}</small></span></button>`).join('')}</div>`;
+/* reports still on this phone, and ones the office already has */
+const sentReports=()=>(U.api?(S.mineCache||[]):S.entries.filter(e=>e.type!=='baseline'&&e.mine)).filter(e=>!S.queue.some(q=>q.cid===e.cid)).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,30);
+function myReports(){return [...S.queue.map(q=>({...q,_s:q.problem?'fix':'waiting'})),...sentReports().map(e=>({...e,_s:e.status}))]}
+const kindCards=(cur,act)=>`<div class="kinds" role="radiogroup" aria-label="${ft('kind')}">${KINDS.map(([k,ic,l,d,lp,dp])=>`<button role="radio" aria-checked="${cur===k}" class="${cur===k?'on':''}" data-f="${act}" data-k="${k}">${FICO[ic]}<span><b>${U.lang==='pij'?lp:l}</b><small>${U.lang==='pij'?dp:d}</small></span><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>`;
+const chip=s=>s==='fix'?`<span class="tag bad">${ft('needsFix')}</span>`:s==='waiting'?`<span class="tag warn">${ft('waitingShort')}</span>`:s==='approved'?`<span class="tag ok">${ft('onSite')}</span>`:s==='rejected'?`<span class="tag bad">${ft('notApproved')}</span>`:`<span class="tag">${ft('sent')}</span>`;
+const reportWhat=e=>[kindLabel(e.type),...Object.entries(e.m||{}).map(([k,v])=>`${fmt(v)} ${(COUNTERS[k]||k).toLowerCase()}`)].join(' · ');
+const reportList=list=>`<div class="flist">${list.map(e=>`<button data-f="edit" data-k="${e.cid}"><span class="fl-main"><b>${esc(pname(e))}</b><span class="muted">${esc(reportWhat(e))}</span><span class="muted">${e.date}${(e.photos||[]).length||e.photoCount?` · ${(e.photos||[]).length+(e.photoCount||0)} photo`:''}</span></span><span class="fl-side">${chip(e._s)}<span class="pencil" aria-hidden="true">✎</span></span></button>`).join('')}</div>`;
 function fieldHome(){
- const mine=myReports();
- const chip=s=>s==='fix'?`<span class="tag bad">${ft('needsFix')}</span>`:s==='waiting'?`<span class="tag warn">${ft('waitingShort')}</span>`:s==='approved'?`<span class="tag ok">${ft('onSite')}</span>`:s==='rejected'?`<span class="tag bad">${ft('notApproved')}</span>`:`<span class="tag">${ft('sent')}</span>`;
- const what=e=>[kindLabel(e.type),...Object.entries(e.m||{}).map(([k,v])=>`${fmt(v)} ${(COUNTERS[k]||k).toLowerCase()}`)].join(' · ');
- return `${statusCard()}
- <h2 class="fh2">${ft('start')}</h2>${kindCards('','new')}
- <h2 class="fh2">${ft('recent')}</h2>
- ${mine.length?`<p class="muted" style="margin:-4px 2px 10px">${ft('tapEdit')}</p><div class="flist">${mine.map(e=>`<button data-f="edit" data-k="${e.cid}"><span class="fl-main"><b>${esc(pname(e))}</b><span class="muted">${esc(what(e))}</span><span class="muted">${e.date}${(e.photos||[]).length||e.photoCount?` · ${(e.photos||[]).length+(e.photoCount||0)} photo`:''}</span></span><span class="fl-side">${chip(e._s)}<span class="pencil" aria-hidden="true">✎</span></span></button>`).join('')}</div>`:`<p class="muted">${ft('none')}</p>`}`}
+ return `${statusCard()}<h1 class="fh1">${ft('start')}</h1><p class="muted" style="margin:-4px 2px 12px">${ft('startHint')}</p>${kindCards('','new')}`}
+function waitTab(){const list=S.queue.map(q=>({...q,_s:q.problem?'fix':'waiting'}));
+ return `<h1 class="fh1">📱 ${ft('waitTitle')}</h1><p class="fexplain">${ft('waitHelp')}</p>${list.length?statusCard():''}
+ ${list.length?`<p class="muted" style="margin:0 2px 10px">${ft('tapEdit')}</p>${reportList(list)}`:`<p class="fempty">✓ ${ft('waitNone')}</p>`}`}
+function sentTab(){const list=sentReports().map(e=>({...e,_s:e.status}));
+ return `<h1 class="fh1">✓ ${ft('sentTitle')}</h1><p class="fexplain">${ft('sentHelp')}</p>
+ <ul class="flegend"><li>${chip('pending')} The office has it. A manager will check it.</li><li>${chip('approved')} A manager said yes. People can see it on the website.</li><li>${chip('rejected')} A manager did not use it. Tap it to see why or fix it.</li></ul>
+ ${list.length?reportList(list):`<p class="fempty">${ft('sentNone')}</p>`}`}
 
 /* ---------- the report ---------- */
-const newReport=type=>({cid:uid(),ref:'',placeLabel:'',pillar:'',type:type||'',date:today(),m:{},est:false,photos:[],oldPhotos:0,voice:null,story:'',note:'',people:[],lat:null,lng:null,acc:null,gps:'wait',edit:null});
+const newReport=type=>({si:type?'where':'kind',err:'',cid:uid(),ref:'',placeLabel:'',pillar:'',type:type||'',date:today(),m:{},est:false,photos:[],oldPhotos:0,voice:null,story:'',note:'',people:[],lat:null,lng:null,acc:null,gps:'wait',edit:null});
 function startReport(type){U.rp=newReport(type);const last=(S.myPlaces||[])[0];if(last){if(last.ref)U.rp.ref=last.ref;else{U.rp.ref='__other';U.rp.placeLabel=last.name;U.rp.pillar=last.pillar||''}}
  if(U.rp.ref&&U.rp.ref!=='__other')U.rp.pillar=place(U.rp.ref).pillar;render();scrollTo(0,0);locate()}
 /* open a saved report again: one still on this phone, or one already sent */
@@ -123,7 +146,7 @@ function editReport(cid){const q=S.queue.find(x=>x.cid===cid),src=q||myReports()
   lat:src.lat??null,lng:src.lng??null,approx:!!src.approx,gps:src.lat!=null?'kept':'off',date:src.date||today(),
   photos:q?[...(q.photos||[])]:[],oldPhotos:q?(q.photoStart||0):(src.photoCount||(src.photos||[]).length||0),voice:q?q.voice||null:null,
   edit:q?(q.edit?'sent':'queue'):'sent',wasStatus:q?null:src.status});
- U.rp=f;render();scrollTo(0,0)}
+ f.si='check';U.rp=f;render();scrollTo(0,0)}
 function locate(){const f=U.rp;if(!f)return;f.gps='wait';paintGps();if(!navigator.geolocation){f.gps='off';return paintGps()}
  try{navigator.geolocation.getCurrentPosition(p=>{if(U.rp!==f)return;f.lat=+p.coords.latitude.toFixed(5);f.lng=+p.coords.longitude.toFixed(5);f.acc=Math.round(p.coords.accuracy);f.approx=false;f.gps='on';paintGps()},
   ()=>{if(U.rp===f){f.gps='off';paintGps()}},{timeout:15000,maximumAge:300000,enableHighAccuracy:true})}catch{f.gps='off';paintGps()}}
@@ -133,64 +156,86 @@ const gpsLine=f=>f.gps==='kept'?`<span class="gps on">${FICO.pin} ${ft('gpsKept'
  :`<span class="gps off">${FICO.pin} ${ft('gpsOff')} ${f.ref&&f.ref!=='__other'?ft('gpsFallback'):''} <button class="linkbtn" data-f="gps">${ft('tryAgain')}</button></span>`;
 function paintGps(){const g=$('#gpsline');if(g&&U.rp)g.innerHTML=gpsLine(U.rp)}
 const tag=req=>`<span class="reqtag ${req?'':'opt'}">${req?ft('required'):ft('optional')}</span>`;
-const step=(n,title,req,body,id)=>`<section class="fcard" id="${id}"><h2><span class="stepn">${n}</span>${title}${tag(req)}</h2>${body}</section>`;
 function placeSelect(f){
  const rec=(S.myPlaces||[]).slice(0,4),opt=(v,l,sel)=>`<option value="${esc(v)}" ${sel?'selected':''}>${esc(l)}</option>`;
- return `<label class="sr" for="f-place">${ft('where')}</label><select id="f-place" data-fsel="place" class="${f.ref?'':'empty'}">
+ return `<label for="f-place">${ft('placeLabel2')} ${tag(true)}</label><select id="f-place" data-fsel="place" class="${f.ref?'':'empty'}">
   <option value="" ${f.ref?'':'selected'} disabled>${ft('pickPlace')}</option>
   ${rec.length?`<optgroup label="${ft('recentPlaces')}">${rec.map(p=>p.ref?opt(p.ref,place(p.ref).name,false):opt('mine:'+p.name,p.name,false)).join('')}</optgroup>`:''}
   ${Object.entries(P).map(([k,v])=>`<optgroup label="${v}">${PLACES.filter(p=>p.pillar===k).map(p=>opt(p.id,p.name,f.ref===p.id)).join('')}</optgroup>`).join('')}
   <optgroup label="—">${opt('__other',ft('elsewhere'),f.ref==='__other')}</optgroup></select>
-  ${f.ref==='__other'?`<label for="f-pl">${ft('placeName')}</label><input id="f-pl" data-fi="placeLabel" value="${esc(f.placeLabel)}" autocomplete="off" enterkeyhint="done">`:''}
-  <label for="f-area">${ft('area')} ${tag(true)}</label><select id="f-area" data-fsel="pillar" ${f.ref&&f.ref!=='__other'?'disabled':''}>
+  ${f.ref==='__other'?`<label for="f-pl">${ft('placeName')} ${tag(true)}</label><input id="f-pl" data-fi="placeLabel" value="${esc(f.placeLabel)}" autocomplete="off" enterkeyhint="done">`:''}
+  ${f.ref?`<label for="f-area">${ft('area')} ${tag(true)}</label><select id="f-area" data-fsel="pillar" ${f.ref!=='__other'?'disabled':''}>
    <option value="" disabled ${f.pillar?'':'selected'}>${ft('areaPick')}</option>${Object.entries(P).map(([k,v])=>`<option value="${k}" ${f.pillar===k?'selected':''}>${v}</option>`).join('')}</select>
-  ${f.ref&&f.ref!=='__other'?`<p class="hint">${ft('areaSet')}</p>`:''}
+  ${f.ref!=='__other'?`<p class="hint">${ft('areaSet')}</p>`:''}`:''}
   <div id="gpsline" class="gpswrap">${gpsLine(f)}</div>`}
 function counter(k,req){const f=U.rp;return `<div class="counter"><label for="c-${k}">${COUNTERS[k]||k} ${tag(req)}</label>
- <div class="crow"><button class="ghost" data-f="inc" data-k="${k}" data-d="-1" aria-label="Minus one">−</button><input id="c-${k}" data-fnum="${k}" type="number" inputmode="numeric" min="0" value="${f.m[k]??''}" placeholder="${req?'0':''}"><button data-f="inc" data-k="${k}" data-d="1" aria-label="Plus one">+1</button></div>
+ <div class="crow"><button class="ghost" data-f="inc" data-k="${k}" data-d="-1" aria-label="Minus one">−</button><input id="c-${k}" data-fnum="${k}" type="number" inputmode="numeric" min="0" value="${f.m[k]??''}"><button data-f="inc" data-k="${k}" data-d="1" aria-label="Plus one">+1</button></div>
  ${k!=='revenue'&&k!=='hours'?`<div class="row" style="gap:6px;margin-top:8px">${[5,10].map(n=>`<button class="sm ghost" data-f="inc" data-k="${k}" data-d="${n}">+${n}</button>`).join('')}<button class="sm" data-f="tally" data-k="${k}">${FICO.count} ${ft('tapCount')}</button></div>`:''}</div>`}
 const needPeople=f=>f.photos.length||f.oldPhotos||f.voice||(f.type==='story');
-function composer(f){
- let n=0;const nums=numsFor(f),req=nums.some(x=>x[1]);
- if(needPeople(f)&&!f.people.length)f.people=[{name:'',agreed:false,child:false,guardian:''}];
- return `${f.edit?`<div class="editbar"><b>${ft('editing')}</b>${f.edit==='sent'?`<span>${f.wasStatus==='approved'?ft('editApproved'):ft('editSent')}</span>`:''}</div>`:''}
- ${step(++n,ft('where'),true,placeSelect(f),'sec-where')}
- ${step(++n,ft('kind'),true,kindCards(f.type,'type'),'sec-kind')}
- ${step(++n,ft('date'),true,`<label class="sr" for="f-date">${ft('date')}</label><input id="f-date" type="date" data-fi="date" value="${f.date}" max="${today()}">`,'sec-date')}
- ${nums.length?step(++n,ft('nums'),req,nums.map(([k,r])=>counter(k,r)).join('')+`<label class="chk"><input type="checkbox" data-fc="est" ${f.est?'checked':''}>${ft('estimate')}</label>`,'sec-nums'):''}
- ${f.type==='story'?step(++n,ft('story'),true,`<textarea data-fi="story" id="f-story" rows="5" placeholder="${ft('storyHint')}" aria-label="${ft('story')}">${esc(f.story)}</textarea>
-   <p class="hint" style="margin-top:12px">${ft('voice')}</p>${f.voice?`<audio controls src="${f.voice}" style="width:100%;margin-bottom:8px"></audio>`:''}
-   <button class="bigbtn ${U.rec?'rec':''}" data-f="rec">${FICO.story}<span>${U.rec?ft('stop'):f.voice?ft('recordAgain'):ft('record')}</span></button>`,'sec-story'):''}
- ${step(++n,ft('photos'),false,`${f.oldPhotos?`<p class="muted" style="margin:0 0 8px">${f.oldPhotos} ${ft('photosSent')}</p>`:''}
+/* The steps this report needs, in order. Steps appear or disappear with the answers. */
+const STEPS=f=>['kind','where','date',...(numsFor(f).length?['nums']:[]),...(f.type==='story'?['story']:[]),'photos',...(needPeople(f)?['people']:[]),'check'];
+/* What is missing on one step (or '' if it's fine) */
+function stepProblem(f,id){
+ if(id==='kind'&&!f.type)return ft('errKind');
+ if(id==='where'){if(!f.ref)return ft('errPlace');if(f.ref==='__other'&&!f.placeLabel.trim())return ft('errPlaceName');const p=f.ref!=='__other'?place(f.ref):null;if(!(p?p.pillar:f.pillar))return ft('errArea')}
+ if(id==='date'&&(!f.date||f.date>today()))return ft('errDate');
+ if(id==='nums')for(const [k,r] of numsFor(f)){const v=f.m[k];if(r&&(v===''||v==null))return ft('errNum')}
+ if(id==='story'&&!f.story.trim()&&!f.voice)return ft('errStory');
+ if(id==='people'){const ppl=f.people.filter(x=>x.name.trim()||x.agreed);if(!ppl.length||ppl.some(x=>!x.name.trim()||!x.agreed))return ft('errPeople');if(ppl.some(x=>x.child&&!String(x.guardian||'').trim()))return ft('errGuardian')}
+ return ''}
+const STITLE={kind:'kind',where:'where',date:'date',nums:'nums',story:'story',photos:'photos',people:'people',check:'check'};
+function stepBody(f,id){
+ if(id==='kind')return kindCards(f.type,'type');
+ if(id==='where')return placeSelect(f);
+ if(id==='date')return `<label class="sr" for="f-date">${ft('date')}</label><input id="f-date" type="date" data-fi="date" value="${f.date}" max="${today()}"><p class="hint">${ft('dateHint')}</p>`;
+ if(id==='nums'){const nums=numsFor(f);return `<p class="hint" style="margin:0 0 6px">${ft('numsHint')}</p>${nums.map(([k,r])=>counter(k,r)).join('')}<label class="chk"><input type="checkbox" data-fc="est" ${f.est?'checked':''}>${ft('estimate')}</label>`}
+ if(id==='story')return `<label class="sr" for="f-story">${ft('story')}</label><textarea data-fi="story" id="f-story" rows="7" placeholder="${ft('storyHint')}">${esc(f.story)}</textarea>
+   <p class="hint" style="margin:14px 0 8px">${ft('voice')}</p>${f.voice?`<audio controls src="${f.voice}" style="width:100%;margin-bottom:8px"></audio>`:''}
+   <button class="bigbtn ${U.rec?'rec':''}" data-f="rec">${FICO.story}<span>${U.rec?ft('stop'):f.voice?ft('recordAgain'):ft('record')}</span></button>`;
+ if(id==='photos')return `<p class="hint" style="margin:0 0 12px">${ft('photosHint')}</p>${f.oldPhotos?`<p class="muted" style="margin:0 0 8px">${f.oldPhotos} ${ft('photosSent')}</p>`:''}
    ${f.photos.length?`<div class="thumbs">${f.photos.map((p,i)=>`<span><img src="${p}" alt="Photo ${i+1}"><button data-f="rmphoto" data-k="${i}" aria-label="Remove photo">×</button></span>`).join('')}</div>`:''}
    <label class="bigbtn" for="f-photo">${FICO.camera}<span>${f.photos.length?ft('addAnother'):ft('addPhoto')}</span></label><input id="f-photo" type="file" accept="image/*" capture="environment" multiple hidden>
-   ${f.psize?`<p class="muted" style="margin:0">${f.psize}</p>`:''}`,'sec-photo')}
- ${needPeople(f)?step(++n,ft('people'),true,`<p class="hint" style="margin-top:0">${ft('peopleWhy')}</p>${f.people.map((p,i)=>`<div class="person-row">
-   <label for="pp-${i}">${ft('personName')}</label><div class="row" style="gap:8px;flex-wrap:nowrap"><input id="pp-${i}" data-pp="${i}" data-pk="name" value="${esc(p.name)}" autocomplete="off">${f.people.length>1?`<button class="xbtn" data-f="rmperson" data-k="${i}" aria-label="${ft('removePerson')}">×</button>`:''}</div>
-   <label class="chk"><input type="checkbox" data-pp="${i}" data-pk="agreed" ${p.agreed?'checked':''}>${ft('agreed')}</label>
+   ${f.psize?`<p class="muted" style="margin:0">${f.psize}</p>`:''}`;
+ if(id==='people'){if(!f.people.length)f.people=[{name:'',agreed:false,child:false,guardian:''}];
+  return `<p class="hint" style="margin:0 0 8px">${ft('peopleWhy')}</p>${f.people.map((p,i)=>`<div class="person-row">
+   <label for="pp-${i}">${ft('personName')} ${tag(true)}</label><div class="row" style="gap:8px;flex-wrap:nowrap"><input id="pp-${i}" data-pp="${i}" data-pk="name" value="${esc(p.name)}" autocomplete="off">${f.people.length>1?`<button class="xbtn" data-f="rmperson" data-k="${i}" aria-label="${ft('removePerson')}">×</button>`:''}</div>
+   <label class="chk big"><input type="checkbox" data-pp="${i}" data-pk="agreed" ${p.agreed?'checked':''}>${ft('agreed')}</label>
    <label class="chk"><input type="checkbox" data-pp="${i}" data-pk="child" ${p.child?'checked':''}>${ft('child')}</label>
-   ${p.child?`<label for="pg-${i}">${ft('guardian')}</label><input id="pg-${i}" data-pp="${i}" data-pk="guardian" value="${esc(p.guardian)}">`:''}</div>`).join('')}
-   <button class="sm ghost" data-f="addperson">${ft('addPerson')}</button>`,'sec-people'):''}
- ${step(++n,ft('note'),false,`<textarea id="f-note" data-fi="note" rows="2" placeholder="${ft('noteHint')}" aria-label="${ft('note')}">${esc(f.note)}</textarea>`,'sec-note')}
- <p class="auto">${ft('recordedBy')}: <b>${esc(U.user||ft('you'))}</b><br>${ft('reviewNote')}</p>
- <p id="ferr2" role="alert" class="ferr"></p>
- <div class="savebar"><button class="ghost" data-f="cancel">${ft('cancel')}</button><button data-f="save">${f.edit?ft('saveChanges'):ft('save')}</button></div>`}
+   ${p.child?`<label for="pg-${i}">${ft('guardian')} ${tag(true)}</label><input id="pg-${i}" data-pp="${i}" data-pk="guardian" value="${esc(p.guardian)}">`:''}</div>`).join('')}
+   <button class="sm ghost" data-f="addperson">${ft('addPerson')}</button>`}
+ /* check and save: a short summary with a Change button for each part */
+ const p=f.ref&&f.ref!=='__other'?place(f.ref):null,nums=numsFor(f),ppl=f.people.filter(x=>x.name.trim());
+ const row=(label,val,go)=>`<div class="srow"><div><span class="muted">${label}</span><b>${val}</b></div><button class="sm ghost" data-f="goto" data-k="${go}">${ft('change')}</button></div>`;
+ return `<p class="hint" style="margin:0 0 10px">${ft('checkHint')}</p><div class="summary">
+  ${row(ft('sWhat'),esc(kindLabel(f.type)),'kind')}
+  ${row(ft('sWhere'),`${esc(p?p.name:f.placeLabel)}<small class="muted" style="display:block;font-weight:400">${esc(P[p?p.pillar:f.pillar]||'')}</small>`,'where')}
+  ${row(ft('sDate'),esc(f.date),'date')}
+  ${nums.length?row(ft('sNums'),nums.filter(([k])=>f.m[k]!==''&&f.m[k]!=null).map(([k])=>`${fmt(+f.m[k])} ${esc((COUNTERS[k]||k).toLowerCase())}`).join('<br>')||ft('none'),'nums'):''}
+  ${f.type==='story'?row(ft('sStory'),f.story.trim()?esc(f.story.trim().slice(0,90))+(f.story.trim().length>90?'…':''):ft('voiceNote'),'story'):''}
+  ${row(ft('sPhotos'),String(f.photos.length+(f.oldPhotos||0)||ft('none')),'photos')}
+  ${needPeople(f)?row(ft('sPeople'),ppl.map(x=>esc(x.name)+(x.agreed?' ✓':'')).join(', ')||ft('none'),'people'):''}</div>
+  <label for="f-note">${ft('note')}</label><textarea id="f-note" data-fi="note" rows="2" placeholder="${ft('noteHint')}">${esc(f.note)}</textarea>
+  <p class="auto" style="margin-top:12px"><span id="gpsline">${gpsLine(f)}</span>${ft('recordedBy')}: <b>${esc(U.user||ft('you'))}</b><br>${ft('reviewNote')}</p>`}
+function wizard(f){
+ const steps=STEPS(f);if(!steps.includes(f.si))f.si=steps[0];const i=steps.indexOf(f.si),last=i===steps.length-1;
+ return `${f.edit?`<div class="editbar"><b>${ft('editing')}</b>${f.edit==='sent'?`<span>${f.wasStatus==='approved'?ft('editApproved'):ft('editSent')}</span>`:''}</div>`:''}
+ <div class="fprog"><div class="row" style="justify-content:space-between"><span>${ft('stepOf').replace('{a}',i+1).replace('{b}',steps.length)}</span><button class="linkbtn" data-f="cancel">✕ ${ft('cancel')}</button></div>
+  <div class="fbar" aria-hidden="true">${steps.map((s,j)=>`<i class="${j<i?'done':j===i?'now':''}"></i>`).join('')}</div></div>
+ <section class="fcard fstep" id="sec-${f.si}"><h1 class="fstep-t">${ft(STITLE[f.si])}${f.si==='photos'?` ${tag(false)}`:''}</h1>
+ <p id="ferr2" role="alert" class="ferr">${f.err?'⚠ '+esc(f.err):''}</p>${stepBody(f,f.si)}</section>
+ <div class="savebar"><button class="ghost" data-f="${i?'prev':'cancel'}">${i?'‹ '+ft('back'):ft('cancel')}</button>${last?`<button data-f="save">✓ ${f.edit?ft('saveChanges'):ft('save')}</button>`:f.si==='kind'&&!f.type?'':`<button data-f="next">${ft('next')} ›</button>`}</div>`}
+function goStep(id){const f=U.rp;f.si=id;f.err='';render();scrollTo(0,0);setTimeout(()=>{const el=document.querySelector('.fstep input:not([type=checkbox]):not([hidden]),.fstep textarea');if(el&&!el.value&&f.si!=='date')el.focus({preventScroll:true})},60)}
+function nextStep(){const f=U.rp,steps=STEPS(f),i=steps.indexOf(f.si),msg=stepProblem(f,f.si);
+ if(msg){f.err=msg;const e=$('#ferr2');if(e){e.textContent='⚠ '+msg;e.scrollIntoView({block:'center',behavior:'smooth'})}return}
+ goStep(steps[Math.min(i+1,steps.length-1)])}
 const tallyView=()=>`<div class="tally" role="dialog" aria-label="${ft('tapCount')}"><p>${COUNTERS[U.tally.k]||U.tally.k}</p>
  <button class="tapper" data-f="tap" aria-label="Add one"><b>${U.tally.n}</b><span>${ft('tapCount')}</span></button>
  <div class="row" style="justify-content:center"><button class="ghost" data-f="tundo">${ft('undo')}</button><button data-f="tdone">${ft('done')}</button></div></div>`;
-function saveReport(){const f=U.rp,err=$('#ferr2'),bad=(m,id)=>{err.textContent=m;const s=document.getElementById(id);(s||err).scrollIntoView({behavior:'smooth',block:'start'});s?.classList.add('bad');setTimeout(()=>s?.classList.remove('bad'),2500)};
- if(!f.ref)return bad(ft('errPlace'),'sec-where');
- if(f.ref==='__other'&&!f.placeLabel.trim())return bad(ft('errPlaceName'),'sec-where');
+function saveReport(){const f=U.rp;
+ for(const id of STEPS(f)){const msg=stepProblem(f,id);if(msg){f.si=id;f.err=msg;render();scrollTo(0,0);return}}
  const p=f.ref!=='__other'?place(f.ref):null,pillar=p?p.pillar:f.pillar;
- if(!pillar)return bad(ft('errArea'),'sec-where');
- if(!f.type)return bad(ft('errKind'),'sec-kind');
- if(!f.date||f.date>today())return bad(ft('errDate'),'sec-date');
- const nums=numsFor(f),m={};
- for(const [k,r] of nums){const v=f.m[k];if(v===''||v==null){if(r)return bad(ft('errNum'),'sec-nums');continue}m[k]=Math.max(0,+v)}
- if(f.type==='story'&&!f.story.trim()&&!f.voice)return bad(ft('errStory'),'sec-story');
+ const nums=numsFor(f),m={};for(const [k] of nums){const v=f.m[k];if(v===''||v==null)continue;m[k]=Math.max(0,+v)}
  const people=needPeople(f)?f.people.filter(x=>x.name.trim()||x.agreed):[];
- if(needPeople(f)&&(!people.length||people.some(x=>!x.name.trim()||!x.agreed)))return bad(ft('errPeople'),'sec-people');
- if(people.some(x=>x.child&&!String(x.guardian||'').trim()))return bad(ft('errGuardian'),'sec-people');
  /* Location is required and automatic: the phone's GPS, or the project's location if GPS isn't available. */
  let lat=f.lat,lng=f.lng,approx=!!f.approx;if(lat==null&&p){lat=p.lat;lng=p.lng;approx=true}
  const label=p?'':f.placeLabel.trim();
@@ -202,7 +247,7 @@ function saveReport(){const f=U.rp,err=$('#ferr2'),bad=(m,id)=>{err.textContent=
   by:U.user||'You (field app)',lat,lng,approx,mine:true,saved:Date.now()};
  if(f.edit==='sent'){rec.edit=true;rec.photoStart=f.oldPhotos;rec.oldPhotos=f.oldPhotos}
  const i=S.queue.findIndex(q=>q.cid===f.cid);if(i>=0)S.queue[i]=rec;else S.queue.push(rec);
- U.rp=null;save();toast(U.api&&!U.user?ft('savedSignIn'):online()?ft('savedOn'):ft('savedOff'));render();scrollTo(0,0);if(online())setTimeout(sync,400)}
+ U.rp=null;U.ftab='wait';save();toast(U.api&&!U.user?ft('savedSignIn'):online()?ft('savedOn'):ft('savedOff'));render();scrollTo(0,0);if(online())setTimeout(sync,400)}
 /* Photos are resized to 1024 px and saved as ~60% JPEG on the phone, before anything is sent. */
 async function compress(file){const img=await createImageBitmap(file);const k=Math.min(1,1024/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.6)}
 /* re-render the report without losing scroll position or the keyboard */
@@ -210,14 +255,15 @@ function refreshF(){const y=scrollY,a=document.activeElement?.id;render();scroll
 
 document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-f]');if(!b)return;const a=b.dataset.f,k=b.dataset.k,f=U.rp;
  const F={
-  home(){ev.preventDefault();U.rp=null;render()},ping(){U.net='checking';paintNet();checkNet()},lang(){U.lang=U.lang==='en'?'pij':'en';f?refreshF():render()},
+  home(){ev.preventDefault();U.rp=null;U.ftab='new';render()},ftab(){U.ftab=k;U.rp=null;render();scrollTo(0,0)},
+  next(){nextStep()},prev(){const st=STEPS(f);goStep(st[Math.max(0,st.indexOf(f.si)-1)])},goto(){goStep(k)},ping(){U.net='checking';paintNet();checkNet()},lang(){U.lang=U.lang==='en'?'pij':'en';f?refreshF():render()},
   signin(){U.back='field';navigate('admin')},sendnow(){sync(true)},edit(){editReport(k)},new(){startReport(k)},gps(){locate()},
-  type(){f.type=k;refreshF()},
+  type(){f.type=k;f.err='';goStep('where')},
   inc(){f.m[k]=Math.max(0,(+f.m[k]||0)+(+b.dataset.d));const el=document.getElementById('c-'+k);if(el)el.value=f.m[k];else refreshF()},
   tally(){U.tally={k,n:+f.m[k]||0};render()},
   tap(){U.tally.n++;const t=b.querySelector('b');if(t)t.textContent=U.tally.n;try{navigator.vibrate?.(15)}catch{}},
   tundo(){U.tally.n=Math.max(0,U.tally.n-1);render()},
-  tdone(){f.m[U.tally.k]=U.tally.n;U.tally=null;render();setTimeout(()=>document.getElementById('sec-nums')?.scrollIntoView({block:'start'}),30)},
+  tdone(){f.m[U.tally.k]=U.tally.n;U.tally=null;render()},
   rmphoto(){f.photos.splice(+k,1);refreshF()},
   addperson(){f.people.push({name:'',agreed:false,child:false,guardian:''});refreshF();setTimeout(()=>document.getElementById('pp-'+(f.people.length-1))?.focus(),50)},
   rmperson(){f.people.splice(+k,1);refreshF()},
@@ -229,7 +275,8 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-f]
   save(){saveReport()},
  };
  if(F[a]){ev.preventDefault();await F[a]()}});
-document.addEventListener('input',ev=>{const t=ev.target,f=U.rp;if(!f)return;
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='fstatus'&&ev.target.dataset.f)ev.target.click()});
+document.addEventListener('input',ev=>{const t=ev.target,f=U.rp;if(!f)return;if(f.err&&!t.dataset.fnum){f.err='';const e=$('#ferr2');if(e)e.textContent=''}
  if(t.dataset.fi)f[t.dataset.fi]=t.value;
  if(t.dataset.fnum)f.m[t.dataset.fnum]=t.value===''?'':Math.max(0,+t.value);
  if(t.dataset.pp&&t.type!=='checkbox')f.people[+t.dataset.pp][t.dataset.pk]=t.value});
@@ -248,5 +295,5 @@ function sync(manual){if(U.api)return apiSync(manual);if(!online()||!S.queue.len
   if(ex&&q.edit){const old=ex.photos||[];Object.assign(ex,q,{id:ex.id,photos:[...old,...(q.photos||[])],status:'pending',edited:true});delete ex.edit;
    const c=S.consents.find(c=>c.entry===ex.id);if(q.consentBy){if(c)Object.assign(c,{who:q.consentBy,child:!!q.child,guardian:q.guardian||''});else S.consents.push({id:'C-'+(++S.nid),entry:ex.id,who:q.consentBy,date:q.date,child:!!q.child,guardian:q.guardian||'',withdrawn:false})}}
   else if(!ex){S.entries.push(Object.assign({},q,{id:'E-'+(++S.nid),status:'pending'}));if(q.consentBy)S.consents.push({id:'C-'+(++S.nid),entry:'E-'+S.nid,who:q.consentBy,date:q.date,child:!!q.child,guardian:q.guardian||'',withdrawn:false})}});
- S.queue=[];S.lastSync=Date.now();save();if(currentScreen()==='field')toast(`${n} report${n>1?'s':''} sent ✓`);if(currentScreen()==='field'&&(U.rp||U.tally))paintNet();else if(currentScreen()==='field')render()}
+ S.queue=[];S.lastSync=Date.now();save();if(currentScreen()==='field')toast(`${n} report${n>1?'s':''} ${ft('sentOk')}`);if(currentScreen()==='field'&&(U.rp||U.tally))paintNet();else if(currentScreen()==='field')render()}
 setInterval(()=>{if(S.queue.length&&online())sync()},15000);
