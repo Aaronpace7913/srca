@@ -1,10 +1,12 @@
 // Service worker: keeps the app working with no signal.
 // Strategy: serve the saved copy first (fast, works offline), then refresh it in the background.
 // Bump VERSION whenever you change cached files so phones pick up the new version.
-const VERSION = 'srca-v15';
+const VERSION = 'srca-v16';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './favicon.ico',
   './brand/logo/svg/srca-logo-full-color.svg', './brand/logo/svg/srca-logo-full-white.svg', './brand/logo/svg/srca-icon-color.svg',
-  './img/team.jpg', './img/water.jpg', './img/crew.jpg', './img/cafe.jpg'];
+  './fonts/lora-latin-700-normal.woff2', './fonts/source-sans-3-latin-400-normal.woff2', './fonts/source-sans-3-latin-700-normal.woff2'];
+// Photos are NOT pre-downloaded: each one is saved for offline use only after someone views it,
+// so installing the app never costs extra data.
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

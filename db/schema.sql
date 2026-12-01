@@ -15,7 +15,7 @@ BEGIN;
 DROP TABLE IF EXISTS audit_log, spending_line, document, board_member, site_contact,
   milestone, rubric_score, university_application, university_problem,
   page_version, page_content, inquiry_note, inquiry_message, inquiry_support, inquiry_pillar,
-  inquiry, contact, consent, photo, entry_metric, field_entry, metric, place, pillar,
+  inquiry, contact, consent_person, consent, photo, entry_metric, field_entry, metric, place, pillar,
   staff_user, session CASCADE;
 
 -- ---------- people who sign in ----------
@@ -79,7 +79,8 @@ CREATE TABLE field_entry (
   reviewed_by   INTEGER REFERENCES staff_user(staff_id),
   reviewed_at   TIMESTAMPTZ,
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at    TIMESTAMPTZ,                   -- set when field staff edit a report after it synced
+  updated_at    TIMESTAMPTZ,
+  location_approx BOOLEAN NOT NULL DEFAULT FALSE, -- TRUE when GPS wasn't available and the project's location was used                   -- set when field staff edit a report after it synced
   CONSTRAINT field_entry_place_check CHECK (place_id IS NOT NULL OR place_label IS NOT NULL)
 );
 CREATE INDEX field_entry_status_idx ON field_entry(review_status);
@@ -110,6 +111,15 @@ CREATE TABLE consent (                         -- who agreed to a photo/story be
   guardian_name TEXT,
   withdrawn_at  TIMESTAMPTZ,
   CHECK (NOT is_child OR guardian_name IS NOT NULL OR withdrawn_at IS NOT NULL)
+);
+CREATE TABLE consent_person (                  -- each person shown in a report's photos or story
+  consent_person_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  consent_id    INTEGER NOT NULL REFERENCES consent(consent_id) ON DELETE CASCADE,
+  person_name   TEXT NOT NULL,
+  agreed        BOOLEAN NOT NULL,
+  is_child      BOOLEAN NOT NULL DEFAULT FALSE,
+  guardian_name TEXT,
+  CHECK (NOT is_child OR guardian_name IS NOT NULL)
 );
 
 -- ---------- lite CRM ----------

@@ -10,10 +10,16 @@
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="brand/logo/svg/srca-icon-color.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/source-sans-3-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <title>Solomon Rise &amp; Care</title>
 <style>
+/* Fonts are hosted with the site (about 90 KB in all, cached after the first visit). Text shows straight away in a system font while they load. */
+@font-face{font-family:'Lora';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/lora-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Lora';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/lora-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Source Sans 3';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/source-sans-3-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Source Sans 3';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/source-sans-3-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Source Sans 3';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/source-sans-3-latin-700-normal.woff2) format('woff2')}
+
 /* DESIGN SYSTEM (prototype)
    Feel: calm, warm, trustworthy, like a well-run family foundation.
    Colours: white + warm sand backgrounds, deep navy text, ONE action colour (teal) for links and buttons,
@@ -141,6 +147,11 @@ pre{white-space:pre-wrap;background:var(--sand);padding:14px;border-radius:12px;
 .thumb{width:72px;height:54px;object-fit:cover;border-radius:8px}
 [hidden]{display:none!important}
 body.fieldmode>header{position:static;border:0}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:14px}
+.gallery figure{margin:0;background:var(--bg);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+.gallery img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;background:var(--sand)}
+.gallery figcaption{padding:10px 12px;font-size:14.5px;color:var(--mute)}
+.values{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
 /* ---- field app: full-screen, any phone width, same colours and fonts as the public site ---- */
 .fapp{min-height:100dvh;background:linear-gradient(180deg,var(--sand) 0,var(--bg) 340px);padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 @media(display-mode:standalone){.proto{display:none}}
@@ -156,6 +167,26 @@ body.fieldmode>header{position:static;border:0}
 .fcard{background:var(--bg);border-radius:20px;padding:16px;margin:0 0 14px;box-shadow:var(--shadow);scroll-margin-top:72px}
 .fcard h2{font:700 21px/1.2 Lora,Georgia,serif;margin:0;color:var(--navy)}
 #sec-where h2,.consent h2{margin-bottom:10px}
+.kinds{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:560px){.kinds{grid-template-columns:1fr 1fr}}
+.kinds button{justify-content:flex-start;text-align:left;gap:14px;min-height:76px;padding:12px 14px;border-radius:16px;background:var(--bg);color:var(--ink);border:2px solid var(--line);box-shadow:var(--shadow);font-weight:400}
+.kinds button svg{flex:none;width:34px;height:34px;color:var(--teal)}
+.kinds button span{display:flex;flex-direction:column;gap:2px}.kinds button b{font-size:17.5px;color:var(--navy)}.kinds button small{font-size:14.5px;color:var(--mute);line-height:1.3}
+.kinds button.on{border-color:var(--teal);background:var(--blush)}
+.fcard .kinds button{box-shadow:none;background:var(--sand);border-color:transparent}.fcard .kinds button.on{border-color:var(--teal);background:var(--blush)}
+.fcard h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.stepn{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--navy);color:#fff;font:700 15px/1 'Source Sans 3',sans-serif;flex:none}
+.reqtag{font:700 12px/1 'Source Sans 3',sans-serif;letter-spacing:.03em;text-transform:uppercase;padding:4px 8px;border-radius:99px;background:var(--blush);color:var(--teal)}
+.reqtag.opt{background:var(--sand);color:var(--mute)}
+label .reqtag{margin-left:6px;vertical-align:1px}
+.hint{color:var(--mute);font-size:14.5px;margin:6px 0 0}
+.gpswrap{margin-top:12px}.gps.off{color:var(--red);flex-wrap:wrap}
+.auto{color:var(--mute);font-size:14.5px;margin:4px 4px 12px;line-height:1.5}
+.person-row{padding:10px 0 12px;border-bottom:1px solid var(--line);margin-bottom:10px}.person-row label:first-child{margin-top:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.fapp select{min-height:52px;font-size:17px}.fapp select.empty{color:var(--mute)}.fapp select:disabled{opacity:1;background:var(--sand);color:var(--ink)}
+.fcard.bad{box-shadow:0 0 0 3px var(--red)}
+.fapp input[type=date]{min-height:52px;font-size:17px}
 .sechead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
 .xbtn{min-height:36px;width:36px;padding:0;font-size:22px;border-radius:50%;background:var(--sand);color:var(--mute);border:0}
 .linkbtn{min-height:32px;padding:2px 6px;background:none;border:0;color:var(--teal);font-size:15px;text-decoration:underline}
@@ -533,11 +564,19 @@ const waves=(front,cls='')=>`<div class="waves ${cls}" aria-hidden="true"><svg v
 const NAV=[['about','About'],['work','Our work'],['businesses','Businesses'],['map','Impact map'],['accountability','Accountability'],['contact','Contact'],['involved','Get involved']];
 const GEO={"main":"M689.3,700.3L697.2,704.9L699.6,707.7L696.8,709.9L694.9,709.9L694.0,709.5L693.0,709.3L691.2,709.9L690.7,710.8L689.8,713.4L688.8,714.5L686.9,714.3L685.1,712.6L683.7,710.4L682.3,709.1L680.4,709.9L679.0,709.7L674.3,706.4L673.4,705.5L672.0,700.1L671.0,697.6L668.2,695.7L666.8,695.2L664.0,695.0L662.6,694.8L661.2,693.9L660.7,693.0L661.2,692.2L661.2,691.3L660.7,690.0L661.2,688.9L660.7,688.0L659.3,686.9L657.9,686.2L656.5,686.0L655.1,685.8L654.2,686.0L653.3,686.4L652.3,688.6L651.4,689.5L650.0,689.7L648.6,689.7L645.8,689.5L643.9,688.6L638.7,685.8L635.9,685.1L636.9,683.6L634.5,681.4L632.7,681.6L630.8,682.5L629.4,683.2L627.0,682.5L625.2,681.2L621.4,676.6L621.0,674.8L620.5,673.9L619.6,672.8L619.1,672.2L620.0,670.0L621.0,668.4L623.3,666.0L624.2,664.5L624.7,664.9L625.6,665.2L628.0,667.3L629.4,668.2L630.8,668.9L632.2,668.9L635.5,668.9L636.4,669.3L639.2,671.7L642.0,673.3L649.0,676.8L652.8,679.6L657.5,681.8L661.2,684.7L664.0,686.0L669.6,687.8L675.2,690.0L689.3,700.3ZM598.5,642.3L600.8,642.5L603.2,643.2L604.6,644.5L605.0,646.7L601.8,645.4L599.4,645.0L597.1,643.9L595.2,641.4L596.2,641.2L597.1,641.4L598.5,642.3ZM850.3,510.0L850.7,508.6L849.3,508.0L847.5,504.7L847.0,502.9L848.9,501.4L851.7,503.6L854.0,507.3L854.0,510.6L851.2,512.2L850.3,511.9L849.8,511.5L849.8,510.8L850.3,510.0ZM932.6,581.5L934.1,580.9L935.0,582.0L935.0,583.5L933.1,584.4L931.2,583.9L929.8,583.5L928.4,583.5L926.6,584.4L925.6,583.7L924.2,583.5L921.9,583.5L920.0,583.1L911.1,579.5L907.8,580.0L905.0,582.6L903.6,581.7L901.8,581.5L898.5,581.5L897.1,581.3L896.1,580.6L895.2,579.8L894.3,579.1L888.7,576.7L886.8,574.9L885.4,574.5L884.0,574.7L880.2,576.0L878.8,575.8L877.4,575.2L872.3,573.6L871.8,574.3L869.9,574.5L869.0,574.3L867.6,573.0L866.2,572.3L865.3,571.4L864.3,569.2L863.4,571.0L863.4,571.9L860.6,569.9L858.7,569.4L856.8,570.1L856.8,569.2L855.9,568.1L855.4,567.5L854.0,567.9L853.1,567.0L852.2,565.7L852.6,564.8L851.2,563.3L849.8,563.1L847.9,563.3L846.5,562.9L845.6,561.8L845.1,560.2L844.2,558.9L842.3,558.5L841.9,557.6L840.0,556.1L838.1,555.0L837.2,555.4L836.7,556.5L835.3,555.6L833.0,553.2L833.0,552.1L832.5,551.4L831.6,550.8L830.2,550.6L830.6,549.5L830.2,548.6L829.7,547.7L828.3,546.8L827.3,548.2L825.9,548.6L824.1,548.4L822.2,547.9L825.0,539.8L823.6,538.9L823.1,537.6L823.1,536.3L822.7,535.0L821.7,534.8L819.4,535.2L817.5,535.4L818.9,533.9L819.9,531.7L819.9,529.9L817.5,529.1L818.9,525.8L819.9,524.4L820.8,523.8L821.7,523.3L820.3,522.0L817.5,522.0L816.1,521.2L815.2,520.3L814.7,519.6L812.8,519.2L809.1,519.2L807.7,519.0L807.2,517.9L806.3,517.4L804.4,517.2L801.6,517.4L801.1,517.9L800.2,518.5L799.7,519.0L798.8,519.2L797.9,519.2L796.9,518.5L793.7,518.1L792.2,517.6L790.8,516.5L790.4,514.6L791.8,511.7L790.8,510.4L791.8,509.7L792.2,509.1L792.7,508.6L791.8,506.7L791.8,503.8L793.2,501.4L795.5,500.5L796.0,501.0L796.9,501.2L797.9,501.6L798.3,502.3L805.4,501.0L819.4,507.1L833.4,515.7L840.9,522.0L843.3,520.9L845.1,522.0L847.5,526.0L849.3,527.3L851.7,527.5L853.6,527.3L855.4,527.3L856.8,528.0L860.6,530.4L861.5,531.3L862.4,532.6L865.3,532.8L868.5,532.1L870.4,530.8L875.1,532.6L877.4,532.6L879.3,531.7L880.2,532.8L882.1,535.2L883.5,536.3L885.4,536.7L889.6,536.3L891.5,536.7L892.4,536.3L892.9,533.7L893.8,533.0L894.7,532.8L896.1,532.8L899.0,533.9L902.2,538.7L903.6,539.8L905.0,540.7L906.4,542.7L908.8,549.7L909.7,550.6L910.7,551.2L912.1,552.1L912.5,556.3L913.9,558.3L915.3,559.8L920.0,562.9L921.4,564.4L921.9,566.6L921.9,573.8L921.4,574.5L920.9,574.9L920.0,575.6L919.1,576.3L918.6,577.1L919.5,580.4L923.3,581.1L928.4,580.9L932.6,581.5ZM881.2,455.1L879.3,453.5L877.4,450.7L876.0,447.2L874.6,438.2L875.1,436.4L876.0,434.4L877.9,434.2L879.3,434.4L881.2,433.8L881.2,434.9L881.2,435.5L880.2,436.4L879.8,437.3L879.3,438.2L880.2,440.2L881.6,450.7L881.6,452.9L881.2,455.1ZM805.4,398.2L803.5,398.9L802.5,399.1L802.5,396.2L802.1,393.8L799.3,389.2L800.2,388.6L801.6,390.1L803.5,392.1L808.2,394.7L809.1,396.0L809.6,398.0L813.3,403.5L816.6,410.1L818.0,412.1L818.9,413.2L819.9,416.0L820.8,417.3L822.2,418.6L823.1,420.2L825.0,423.0L825.9,425.4L825.9,427.6L825.9,432.5L826.4,434.7L828.3,438.8L828.3,441.9L827.8,444.8L826.4,447.2L825.5,447.6L825.0,445.0L819.4,439.1L818.5,436.0L817.5,434.4L816.1,433.8L814.7,434.2L813.8,437.7L812.4,440.2L810.0,437.7L808.2,434.9L806.3,431.6L805.4,429.0L805.4,420.8L805.4,413.4L804.9,410.5L804.9,408.8L807.2,405.0L806.8,403.1L805.8,400.9L805.4,398.2ZM731.4,453.3L731.4,457.3L727.7,459.5L717.8,461.4L713.2,463.0L710.3,464.5L708.0,466.3L698.6,464.1L690.2,460.1L687.4,459.5L681.8,460.6L680.4,460.1L679.0,458.8L678.1,457.5L677.1,456.2L674.8,456.2L673.8,455.7L673.4,454.0L672.4,453.3L668.7,451.8L667.8,451.1L665.4,450.5L650.9,449.8L640.1,451.6L634.1,451.6L630.8,451.1L629.4,451.1L628.0,451.6L627.0,451.1L624.2,450.7L621.4,450.0L618.6,449.8L615.8,449.2L611.6,447.0L609.3,446.3L606.9,446.7L604.6,447.6L602.7,447.6L599.9,445.9L593.8,439.7L591.5,438.2L588.2,436.4L587.7,435.8L588.2,434.4L587.7,433.1L586.3,432.9L585.4,431.4L584.9,430.1L584.9,429.0L584.0,428.5L581.6,428.1L581.2,427.2L581.6,426.1L581.6,424.8L580.7,421.9L578.8,419.3L577.0,416.9L575.1,414.7L573.2,413.2L572.3,412.3L571.8,411.2L573.7,410.3L574.6,409.2L575.6,407.9L575.1,406.6L573.2,403.9L572.8,402.6L572.8,401.1L573.7,397.8L573.7,396.2L573.2,394.7L572.8,393.2L571.3,391.9L570.9,391.4L571.3,390.5L572.8,389.2L573.2,384.8L574.2,382.9L576.0,382.2L577.9,381.5L586.3,376.7L590.5,378.2L595.2,381.1L602.2,387.5L607.4,391.2L608.3,392.3L608.8,394.3L610.2,396.5L612.1,398.4L613.9,400.0L616.3,400.9L619.1,401.1L623.8,400.9L625.2,400.6L626.6,400.2L627.5,399.3L628.4,398.7L629.9,398.4L631.3,398.7L634.1,400.0L636.9,400.6L638.3,400.9L639.7,400.9L641.1,400.2L643.4,398.4L644.4,398.2L647.2,398.4L651.4,399.8L654.2,400.0L656.1,398.4L657.5,398.2L658.4,398.9L659.3,399.1L669.2,399.1L671.0,398.2L672.0,398.4L672.4,399.1L673.4,399.8L675.7,400.9L678.5,404.4L683.7,406.3L686.0,408.5L689.3,414.2L694.4,413.6L700.1,416.2L705.7,420.2L708.9,423.9L709.9,426.1L710.3,428.7L710.8,434.2L711.3,435.3L712.7,435.3L715.0,434.7L716.4,434.9L717.8,435.5L720.6,437.3L724.9,438.4L726.3,439.1L726.3,440.4L726.3,442.1L726.7,443.9L728.1,444.5L728.6,445.2L729.1,446.5L728.6,449.4L729.1,450.7L730.0,451.3L730.5,452.2L731.4,453.3ZM601.8,366.8L599.9,366.2L599.0,364.0L598.5,361.3L599.4,358.9L600.4,358.7L601.8,358.7L602.2,358.1L603.2,360.5L603.6,363.3L603.6,366.0L601.8,366.8ZM657.0,365.1L658.4,364.6L659.8,363.8L661.2,362.7L662.1,361.6L663.5,355.2L665.0,352.6L667.3,352.8L670.6,358.9L672.0,359.8L674.3,359.8L675.7,360.0L676.7,360.7L678.1,361.6L676.2,363.3L674.3,366.6L672.4,367.7L671.5,368.8L668.7,367.7L666.4,366.2L663.5,365.3L661.2,366.0L661.7,367.7L659.8,368.8L656.5,369.5L654.2,369.7L654.7,368.6L654.7,367.7L653.7,367.3L652.3,366.8L652.8,365.7L654.2,365.1L657.0,365.1ZM519.4,351.9L520.8,351.7L523.1,348.6L524.5,347.5L524.5,348.2L524.1,348.8L523.6,349.3L523.6,350.6L523.6,351.9L522.7,353.0L522.2,354.3L523.1,354.8L524.5,354.3L524.5,357.6L522.2,359.8L516.6,362.4L516.6,358.9L517.1,356.5L519.4,351.9ZM636.4,351.9L635.5,351.7L635.0,351.2L634.5,350.6L634.1,349.7L635.5,349.3L637.8,349.1L640.1,348.4L641.6,346.4L642.5,347.5L643.0,346.4L643.4,345.5L643.0,344.9L642.5,343.8L643.0,343.1L643.9,343.8L646.2,344.9L649.0,344.7L650.9,344.9L652.8,347.5L654.2,347.5L655.1,345.3L657.5,345.8L660.3,347.5L662.1,349.7L663.1,352.6L662.1,356.3L660.3,359.6L658.4,361.6L657.9,360.7L657.5,360.2L655.6,360.7L655.6,359.2L654.7,358.1L653.7,357.2L652.3,357.2L652.3,357.8L652.8,359.8L650.0,356.5L648.6,355.2L646.2,355.9L644.4,356.7L642.0,356.7L639.7,356.3L637.8,355.4L637.3,354.5L637.3,353.4L637.3,352.3L636.4,351.9ZM515.7,346.9L516.6,346.6L519.4,347.5L515.2,356.3L513.3,358.1L506.8,359.8L505.8,359.2L504.9,357.8L504.0,357.0L502.6,358.1L499.3,353.4L499.3,351.9L503.5,351.9L502.6,350.2L503.0,348.8L504.4,348.4L505.8,349.3L505.8,347.5L506.8,347.7L508.6,348.4L508.6,346.9L508.2,345.8L507.2,344.7L505.8,343.8L507.7,343.8L509.1,344.4L510.0,344.4L511.0,344.0L511.4,342.9L512.4,344.7L512.4,346.2L512.8,347.3L514.3,348.4L515.7,346.9ZM634.1,347.5L632.7,346.2L632.7,344.9L633.6,343.3L634.1,341.6L633.6,338.1L634.1,337.2L635.9,336.8L638.3,339.4L638.7,341.2L638.7,343.8L636.9,342.9L635.9,344.0L634.1,347.5ZM313.9,310.0L316.8,311.3L318.6,313.9L318.2,316.8L314.9,317.9L313.9,317.7L309.3,315.2L302.7,313.5L296.2,310.6L292.9,308.4L293.4,306.2L298.0,307.1L300.4,307.1L302.2,306.2L302.7,307.3L304.1,305.6L304.6,304.9L305.5,304.5L306.5,304.7L307.4,305.4L307.9,306.0L308.8,306.2L310.7,306.9L312.1,308.2L313.0,309.3L313.9,310.0ZM393.5,315.2L397.3,316.6L397.3,317.9L396.8,318.8L395.8,319.6L393.0,320.3L390.2,322.5L388.4,323.4L386.0,319.4L385.1,318.8L384.1,318.1L384.1,316.3L385.1,313.1L385.6,312.0L389.3,309.1L389.8,307.8L390.7,306.5L391.2,304.7L391.2,302.7L392.1,302.7L392.1,305.6L393.0,307.3L394.0,310.4L394.4,313.5L393.5,315.2ZM371.5,283.2L374.3,282.5L377.6,282.5L379.9,283.4L381.3,285.4L381.3,288.2L381.3,289.1L380.4,290.2L379.0,290.7L377.6,290.4L376.2,290.7L375.7,291.8L372.9,293.1L372.4,294.0L373.4,294.6L375.7,295.1L376.7,295.7L377.6,295.3L379.5,294.8L377.6,297.0L377.1,297.7L375.7,298.3L379.0,301.2L377.6,304.3L372.4,309.1L371.0,311.5L370.1,312.2L369.2,312.8L366.8,313.5L365.9,313.9L364.0,314.1L361.2,313.7L358.4,312.8L357.5,312.2L357.0,311.3L356.1,310.6L354.7,310.0L354.2,309.3L353.3,308.0L352.8,307.3L349.0,304.1L348.1,303.2L348.1,296.6L349.0,292.0L349.5,291.3L350.5,290.4L350.9,289.3L350.9,287.6L354.7,289.8L356.1,289.8L356.5,287.6L357.5,287.8L357.9,289.6L359.3,287.8L358.9,286.5L357.9,285.2L357.9,283.2L358.9,282.3L363.6,280.6L364.5,280.3L365.4,279.7L366.4,280.6L366.4,281.4L365.0,282.3L364.5,283.2L365.0,284.3L365.9,285.4L367.3,286.1L368.7,285.4L370.1,284.1L371.5,283.2ZM280.7,289.6L279.3,289.1L277.9,289.6L277.9,293.1L277.0,296.8L277.0,298.8L277.4,300.5L282.1,305.6L284.9,307.3L287.7,308.2L287.7,309.1L285.9,309.5L283.5,309.3L281.2,308.9L279.3,307.8L277.9,306.2L277.0,305.8L275.6,305.6L274.6,304.9L274.2,303.8L274.6,302.3L274.6,301.2L273.7,299.7L270.0,294.8L268.6,294.0L266.7,293.3L263.9,291.5L261.1,289.8L260.1,288.0L260.6,286.3L261.5,284.5L262.5,283.2L263.9,282.3L267.1,280.6L269.0,279.0L271.4,274.2L275.1,270.7L279.3,268.1L281.7,268.3L284.0,269.8L285.9,272.2L287.3,275.5L287.7,279.2L287.3,280.1L285.4,282.3L284.0,286.7L283.5,287.6L283.1,288.5L282.1,289.6L281.2,289.6ZM583.5,280.6L584.9,281.9L584.9,282.8L583.5,284.1L582.1,284.7L581.2,285.0L579.8,284.7L578.4,284.1L576.5,283.2L575.6,282.5L573.7,280.6L572.3,278.1L570.9,277.5L569.5,278.8L567.6,276.8L565.3,275.7L563.9,274.2L563.9,270.7L564.8,267.4L566.7,265.2L569.0,263.9L572.8,263.7L576.5,264.5L577.9,266.5L577.4,272.7L577.9,275.3L579.8,277.3L583.5,280.6ZM979.9,265.0L979.0,263.7L979.4,263.0L980.9,263.2L982.3,263.7L982.3,264.3L981.3,264.5L979.9,265.0ZM800.7,424.8L794.1,420.2L792.7,420.0L792.7,417.8L791.8,415.8L786.6,409.2L785.7,407.9L785.7,406.6L785.2,404.2L784.8,402.6L783.4,400.4L777.3,394.1L768.4,389.7L765.1,386.2L759.0,385.3L760.0,383.1L756.2,378.9L754.3,377.6L753.4,377.4L751.5,377.6L750.6,377.2L750.1,376.3L750.1,374.1L750.1,373.2L746.9,370.6L739.8,367.3L737.0,364.2L727.2,347.1L725.3,340.7L723.5,337.6L723.9,336.5L724.4,335.9L723.9,335.0L723.5,334.1L723.5,332.1L721.1,325.6L719.2,322.9L714.1,312.2L713.6,310.4L713.6,303.4L713.2,302.3L708.9,293.1L711.3,291.5L715.0,288.2L717.4,287.6L717.4,286.5L714.6,279.7L709.4,272.9L708.5,271.6L707.1,270.9L702.4,266.5L701.0,264.5L699.6,258.8L702.4,256.9L707.1,257.3L711.8,259.1L714.6,261.5L715.5,261.9L716.9,261.7L718.3,260.8L718.8,259.9L718.3,258.8L714.6,256.2L715.0,255.1L716.0,254.2L716.9,253.8L717.8,253.8L717.8,254.7L721.1,254.7L722.5,255.8L725.3,259.1L726.7,260.4L728.1,261.2L729.1,262.3L730.5,264.5L730.9,266.1L731.4,267.2L731.4,268.5L731.9,269.1L733.7,270.2L734.2,270.7L738.4,277.5L745.4,284.5L750.6,288.9L753.4,293.1L754.8,295.5L755.3,297.9L754.3,300.5L752.0,302.1L748.7,303.2L746.4,304.5L747.3,306.2L747.8,308.0L747.8,309.5L745.9,313.1L745.9,314.8L746.4,316.6L746.4,318.3L746.9,320.3L749.7,322.5L750.1,323.8L751.1,325.1L752.9,324.7L755.7,323.4L757.1,323.8L760.4,326.4L761.8,327.8L761.8,328.6L761.4,329.3L760.9,330.2L761.8,331.3L762.8,331.9L763.7,331.9L764.2,331.5L767.4,332.8L770.7,335.0L773.5,337.9L775.9,341.2L774.5,340.5L773.1,341.6L772.6,343.1L773.5,343.8L775.4,344.4L776.8,346.0L777.7,348.2L776.8,350.2L778.2,350.8L778.7,351.5L778.7,352.6L778.7,353.9L778.7,355.4L779.6,355.6L780.5,355.6L781.5,356.3L782.0,356.7L782.9,357.2L783.8,358.1L783.8,359.4L783.4,360.0L780.5,362.4L782.9,363.5L783.4,364.2L783.8,365.1L785.7,364.4L787.1,364.9L788.0,366.2L787.6,367.7L788.5,367.9L790.8,368.8L790.8,369.7L787.6,370.3L786.2,370.6L785.7,371.2L785.7,372.8L786.6,374.3L787.1,375.0L788.0,376.1L788.5,380.7L790.4,382.2L788.5,383.1L787.6,382.2L787.1,380.9L785.7,380.4L784.8,381.1L784.8,382.4L786.2,384.0L791.3,389.2L792.7,391.4L796.5,401.5L797.9,402.6L799.3,403.7L801.1,406.1L803.5,410.7L804.9,420.8L804.9,423.7L804.4,425.2L803.0,425.7L800.7,424.8ZM250.3,250.3L250.8,254.7L252.2,256.4L254.0,257.3L254.0,258.4L249.8,256.2L248.0,251.4L245.6,247.0L240.5,245.9L240.9,245.4L241.9,244.6L242.3,244.1L240.0,243.0L237.7,241.3L236.7,239.5L238.6,238.6L240.5,240.2L243.7,240.4L247.0,241.1L248.4,243.7L248.9,245.2L250.3,250.3ZM261.1,252.0L260.1,252.0L259.7,250.3L258.7,249.8L257.8,249.8L256.4,249.4L255.9,248.5L255.0,244.8L253.6,242.6L252.2,240.6L250.3,239.1L247.5,237.8L248.4,236.9L247.0,236.9L246.6,236.4L246.6,235.1L249.8,236.2L253.1,236.0L255.9,236.2L258.3,238.6L259.7,241.3L260.6,244.8L261.1,248.5L261.1,252.0ZM209.6,221.7L210.0,223.9L211.0,223.5L213.3,229.2L210.0,229.0L206.3,225.7L206.8,221.7L209.6,221.7ZM337.8,287.6L339.2,288.7L340.6,290.2L341.1,292.4L340.2,294.8L339.2,294.8L339.2,292.6L338.3,291.3L337.3,290.4L336.9,289.8L336.4,288.0L335.0,286.3L332.2,283.2L328.9,281.2L321.9,280.8L318.6,279.2L312.5,275.3L309.7,271.6L309.3,271.1L308.8,269.4L307.9,266.3L307.4,264.5L307.4,256.6L308.3,258.0L308.8,259.5L309.3,263.2L309.7,264.8L313.0,265.6L313.5,266.7L313.9,268.1L314.9,267.8L315.8,266.7L316.3,265.0L315.4,263.7L312.5,260.8L311.1,256.6L309.7,253.3L307.9,250.5L305.5,248.5L303.7,248.1L302.7,248.5L301.3,249.0L299.4,249.4L298.5,249.0L297.6,247.9L296.6,247.9L295.7,249.4L294.3,248.5L293.4,248.5L291.5,249.4L290.1,250.1L284.9,250.3L280.3,249.8L278.8,250.3L277.9,252.0L277.0,254.4L275.6,256.9L272.8,258.4L270.4,258.0L265.7,255.3L264.3,255.8L262.9,243.7L263.4,242.8L265.3,240.2L265.7,239.5L267.6,239.5L269.5,239.5L270.4,238.9L271.8,237.8L272.3,239.5L273.2,240.0L274.2,239.5L275.1,238.6L275.6,237.5L275.6,234.7L276.0,233.4L275.6,231.8L276.5,230.1L279.3,226.6L280.7,224.6L282.6,220.2L284.0,218.7L289.1,213.2L291.5,211.9L293.4,211.0L297.6,210.1L299.4,209.2L299.4,209.9L300.4,210.1L309.3,215.1L312.5,215.6L311.6,217.8L312.1,219.5L313.0,221.1L313.5,223.1L313.5,228.1L313.5,230.5L314.4,232.5L313.5,234.9L313.5,236.4L316.8,239.1L317.7,241.3L317.2,242.8L316.8,244.3L317.2,245.9L318.2,244.8L319.6,245.7L320.5,245.9L321.4,245.4L323.3,244.6L324.2,244.1L326.6,243.5L328.9,243.5L330.8,244.1L334.5,247.0L335.0,247.4L335.9,248.5L335.9,249.4L336.9,252.0L338.3,254.2L341.6,256.4L343.0,258.4L343.0,261.7L343.0,262.8L343.9,263.9L345.8,265.4L346.7,266.3L347.6,268.5L348.6,273.1L349.0,275.3L350.0,275.7L351.4,276.0L351.9,277.1L351.9,278.4L351.4,279.5L349.0,283.6L348.6,284.5L348.1,285.8L348.1,287.1L348.6,288.2L348.6,289.3L349.0,290.2L341.1,287.1L337.8,286.9L337.8,287.6ZM183.4,223.9L184.3,227.2L184.3,229.2L183.4,230.7L184.3,233.6L184.3,236.7L182.4,239.3L180.6,240.4L179.2,238.9L175.9,229.4L174.0,226.3L173.5,223.5L174.5,217.3L173.1,210.8L173.1,207.9L175.4,206.6L177.3,208.3L179.2,210.1L179.6,211.6L180.6,214.5L182.0,217.6L182.9,219.8L183.4,222.2L183.4,223.9ZM247.5,230.7L240.9,231.2L234.4,225.7L229.2,218.0L226.9,211.9L227.4,210.3L227.8,208.6L228.8,205.7L232.0,201.1L232.5,200.0L234.4,198.2L238.1,196.7L242.8,195.6L245.6,195.2L251.7,198.2L256.4,202.9L258.7,208.3L260.1,214.5L260.1,220.9L260.1,223.1L257.8,228.3L255.9,232.1L253.1,233.8L250.3,230.7L249.4,231.2L248.4,231.2L247.5,230.7ZM209.1,178.1L210.0,180.0L207.7,184.2L203.0,190.6L200.7,192.8L197.4,195.8L195.5,199.6L196.5,202.6L197.9,204.2L197.9,205.7L196.9,206.8L195.1,207.5L194.6,207.0L193.7,206.1L192.3,205.7L190.4,206.6L189.5,204.0L189.9,201.3L189.5,199.3L183.4,197.8L182.9,195.6L184.3,190.1L183.8,189.2L182.9,188.4L181.5,187.5L181.0,187.1L179.2,183.5L178.2,182.7L175.9,181.8L174.9,181.6L174.9,180.7L173.5,177.6L172.6,177.2L171.2,178.1L168.4,172.3L169.3,166.4L173.1,161.6L178.2,158.5L180.1,159.0L181.0,159.4L182.4,159.6L183.4,158.5L183.8,159.6L184.3,160.5L186.2,162.0L186.6,162.7L186.2,163.3L188.5,164.0L189.0,164.4L189.0,165.1L189.0,166.0L189.5,166.6L190.9,167.1L191.8,168.0L193.2,171.0L194.1,171.9L196.9,172.8L196.0,173.7L197.9,175.6L200.7,174.5L203.5,175.4L206.3,177.2L209.1,178.1ZM48.1,126.5L50.0,127.6L51.9,128.9L52.8,130.4L54.2,131.7L51.9,134.4L49.1,135.0L42.5,134.4L40.2,133.3L41.1,131.1L44.4,126.5L45.3,126.7L46.2,126.7L48.1,126.5ZM79.9,87.2L84.2,88.0L85.1,88.5L87.0,90.9L87.0,92.7L86.0,94.4L85.6,96.6L84.6,97.5L82.3,98.1L79.9,98.4L78.5,97.9L76.2,99.9L74.3,99.7L72.0,99.5L69.6,100.6L68.2,100.1L66.8,98.6L65.9,97.9L62.2,96.8L61.7,96.2L61.7,94.4L65.0,87.2L66.4,87.8L66.4,85.9L67.3,83.4L69.6,82.8L69.2,81.7L69.2,81.0L69.6,80.1L71.1,80.8L75.7,84.5L79.9,87.2ZM119.3,73.8L120.2,74.4L123.0,75.1L123.9,75.5L122.5,76.4L121.1,76.6L119.7,76.2L118.3,75.5L118.3,77.5L117.4,79.5L116.4,81.2L115.0,82.8L114.6,81.7L114.1,80.8L114.1,80.1L113.2,81.0L112.2,81.7L110.8,82.1L109.4,81.9L111.8,80.6L113.6,78.8L114.1,77.7L113.2,76.9L112.7,76.0L112.2,74.7L112.7,72.9L113.2,72.2L114.6,72.0L115.5,71.8L114.6,70.9L113.6,70.3L111.3,67.9L109.9,65.2L110.4,62.6L114.1,60.4L116.9,60.4L116.9,61.3L115.0,61.7L113.6,62.8L112.7,64.3L112.2,66.3L113.6,67.4L115.5,67.9L117.4,68.7L116.9,70.3L118.8,73.1L119.3,73.8ZM427.2,163.8L429.1,164.7L430.9,166.4L432.4,168.6L431.9,170.1L430.0,170.4L428.1,169.1L426.7,167.3L425.8,165.5L424.4,167.3L422.1,166.9L416.9,163.8L417.4,165.1L418.8,168.2L417.4,168.2L414.1,167.3L411.3,167.3L411.3,166.6L410.8,164.7L409.4,162.9L406.6,162.0L406.1,161.6L405.7,160.7L405.2,159.8L405.7,159.4L407.1,159.6L409.0,160.1L409.9,160.3L411.3,160.7L411.8,160.3L411.3,159.0L411.3,158.3L411.8,157.6L413.2,157.6L414.1,158.5L415.5,159.2L418.8,159.8L420.7,161.8L422.5,162.9L425.3,163.6L427.2,163.8ZM605.5,281.0L609.7,283.9L611.1,286.1L609.3,287.6L608.3,287.4L604.1,285.0L603.2,284.7L601.8,285.0L600.8,284.3L600.4,283.4L599.9,282.5L597.6,281.7L596.2,279.5L593.3,278.6L592.4,277.7L590.5,275.3L586.8,272.0L585.4,270.7L584.9,269.6L585.4,268.3L584.9,267.6L583.0,267.2L581.6,266.3L575.6,261.0L564.8,258.6L560.1,256.0L556.8,254.7L554.0,252.2L551.7,251.1L549.8,250.5L547.9,251.1L543.3,248.5L540.9,247.9L539.1,248.5L537.7,245.4L536.2,243.9L534.8,243.2L533.0,243.0L531.6,242.4L530.2,241.3L530.2,239.5L527.4,240.6L524.5,240.0L521.7,238.6L509.6,229.9L508.6,229.6L506.8,229.9L505.8,229.9L505.4,229.0L505.4,227.9L505.4,226.8L505.4,226.1L504.0,225.9L503.5,226.3L503.0,227.0L498.8,225.2L497.9,225.2L496.0,225.5L495.1,225.0L494.6,223.3L494.6,222.6L493.2,222.0L491.8,221.7L491.3,220.9L490.9,219.1L489.9,219.8L487.1,220.9L487.1,218.2L485.7,216.2L483.8,215.1L481.5,214.5L474.0,211.0L473.1,206.1L472.1,203.7L469.8,204.4L466.0,203.5L464.2,202.2L465.1,200.4L463.7,198.9L462.3,197.8L461.4,197.8L460.0,199.6L458.6,197.8L457.2,193.2L455.3,191.4L453.4,189.9L451.1,189.2L449.2,189.7L447.8,187.5L442.2,184.4L439.8,182.7L439.4,180.9L439.4,179.4L439.8,178.3L439.8,176.7L439.8,171.5L430.0,162.9L423.0,159.4L422.1,157.4L422.1,155.2L423.0,153.7L424.9,153.9L427.7,155.7L440.3,160.1L441.2,160.7L442.6,160.7L444.1,159.2L445.5,157.9L447.3,158.5L447.8,158.1L448.3,157.6L449.2,157.4L450.1,160.1L452.0,161.8L457.2,163.8L457.6,163.1L458.6,162.2L459.5,161.4L461.8,161.6L462.3,162.9L462.8,164.7L463.7,166.0L466.0,168.4L467.9,169.5L468.9,170.1L469.8,170.8L472.1,174.8L474.5,176.1L476.3,178.7L477.3,179.8L479.2,180.9L483.8,182.7L486.2,184.0L489.9,187.3L492.7,188.8L491.3,191.4L492.3,193.6L494.1,195.0L496.0,194.1L501.6,196.3L503.0,197.4L504.0,198.9L504.4,200.9L505.4,202.0L506.8,201.3L510.5,204.0L513.3,202.6L515.7,202.2L518.0,202.2L521.3,203.1L519.4,203.7L519.9,205.1L521.3,206.1L522.2,206.6L524.5,206.8L526.0,207.5L526.4,208.6L527.4,210.1L529.7,208.6L530.6,209.7L532.0,211.6L533.0,212.7L537.2,213.2L539.1,212.7L540.0,211.0L542.3,212.1L543.3,212.7L544.2,213.6L546.5,212.3L547.5,213.6L548.9,216.2L550.3,218.7L552.2,220.2L555.9,222.2L557.8,223.5L559.6,224.4L560.1,225.9L566.2,231.0L578.4,238.0L603.6,256.9L604.1,258.2L601.3,261.0L598.5,264.8L597.6,265.4L596.6,264.8L594.7,264.3L593.3,264.5L592.4,265.4L592.4,266.1L594.7,267.6L595.7,269.8L596.6,269.8L598.0,269.1L599.0,268.1L600.4,269.1L604.1,274.4L605.0,276.4L605.5,278.4L605.5,281.0ZM411.3,155.9L410.4,154.6L409.4,153.2L408.0,151.9L403.8,150.8L401.5,149.1L399.6,148.6L398.7,148.0L398.2,146.4L399.1,145.1L400.1,145.1L401.0,146.0L402.4,146.4L403.8,147.3L404.3,148.6L406.1,148.2L407.5,148.9L410.8,151.3L412.2,150.0L415.0,150.2L418.3,151.5L420.7,153.0L419.2,153.7L418.3,154.6L418.3,155.9L418.8,157.4L413.2,156.3L411.3,155.9ZM313.5,137.0L314.4,138.1L313.5,139.0L313.5,140.3L313.5,141.8L314.4,143.4L311.1,140.7L310.7,142.7L309.3,143.4L305.5,143.4L305.5,142.5L306.0,142.0L307.4,141.2L308.3,140.7L303.2,139.2L301.3,138.3L300.4,138.3L297.1,138.3L295.7,138.1L298.0,136.6L300.4,135.2L303.7,135.9L307.4,135.5L310.7,135.7L312.5,138.1L313.5,137.0ZM401.0,138.1L400.5,139.2L400.1,140.5L400.1,141.8L400.1,143.4L398.2,142.3L397.3,141.4L396.3,146.0L394.4,144.7L393.5,142.9L392.1,141.6L389.3,141.4L389.3,140.7L391.2,138.8L392.1,138.8L393.0,139.0L396.3,135.9L399.1,135.2L399.1,138.8L400.5,138.3ZM335.0,137.4L335.0,139.4L336.9,144.2L337.8,146.0L334.1,146.2L332.2,146.0L330.3,145.1L329.4,145.3L328.5,145.8L327.5,146.0L326.6,145.8L325.6,144.5L324.7,144.2L322.4,142.7L323.8,139.4L328.0,134.4L334.1,136.6L335.0,137.4ZM302.7,127.8L302.7,131.1L302.2,132.6L300.8,133.5L297.1,133.5L295.7,134.6L292.4,140.7L292.0,139.2L291.5,138.3L290.5,138.3L289.6,138.8L287.7,137.4L284.9,136.8L278.8,136.3L276.5,135.5L274.6,133.7L274.2,131.3L275.1,128.2L274.2,128.7L273.2,129.3L271.8,130.9L270.9,130.4L270.0,130.9L270.0,132.6L267.6,131.3L262.9,129.8L260.1,128.2L253.1,127.8L252.2,127.8L251.2,129.1L249.4,129.1L247.5,127.8L246.1,123.8L244.7,121.9L242.8,120.1L241.4,119.4L240.5,120.1L237.7,121.0L235.8,121.2L237.2,119.4L235.8,117.2L233.9,115.5L231.1,114.4L228.3,114.0L226.9,113.3L224.6,111.5L212.4,97.5L211.9,96.2L211.5,94.6L211.0,93.3L210.0,92.7L208.2,92.2L207.2,91.1L205.8,88.0L200.7,81.0L199.3,80.1L197.9,78.8L193.2,71.1L191.3,69.6L184.8,66.3L182.9,65.9L181.5,65.0L167.0,52.5L166.5,52.0L163.7,49.9L163.2,48.1L161.8,40.9L162.3,38.2L163.2,36.5L167.5,33.0L169.8,32.5L172.6,33.0L175.4,33.8L176.8,35.6L177.8,36.0L178.7,36.7L179.2,37.8L179.6,38.9L181.0,38.9L182.0,38.4L187.6,39.8L190.9,42.2L197.9,49.9L199.8,51.4L205.4,55.3L211.0,56.9L218.9,62.4L224.6,65.0L229.2,65.9L231.6,67.0L233.0,67.4L234.4,68.3L235.3,69.8L235.8,70.7L236.7,70.9L238.1,70.9L239.5,71.1L240.9,72.2L243.7,76.0L248.4,80.1L249.8,81.9L249.8,84.3L250.3,89.8L251.7,95.7L254.0,100.6L255.0,102.3L256.4,103.6L257.8,105.4L258.3,107.8L260.1,106.5L261.1,105.8L262.0,108.2L263.9,109.8L266.2,110.9L268.6,111.3L270.4,112.2L271.8,114.0L272.3,116.1L272.8,117.9L273.2,119.2L275.1,119.9L278.8,121.2L280.3,122.1L282.1,123.2L283.5,124.9L284.5,126.5L285.4,124.3L286.3,124.3L287.7,125.1L289.1,125.6L292.0,125.6L293.4,125.4L298.0,123.6L300.4,123.6L302.2,124.7L302.7,127.8ZM706.6,200.4L708.0,205.1L706.1,205.1L703.8,201.5L702.9,200.0L703.8,198.5L705.2,198.2L705.7,198.9L706.6,200.4ZM174.9,187.5L175.4,187.9L176.8,188.8L176.4,190.8L173.5,192.1L171.2,190.8L171.2,189.7L172.1,188.4L173.5,187.3L174.9,187.5Z","ins":"M137.8,22.9L137.3,21.5L137.6,20.7L138.4,20.9L139.3,21.8L139.6,22.9L139.6,23.6L138.7,23.6L137.8,22.9ZM131.2,16.3L132.4,16.1L131.2,16.3ZM118.0,163.2L118.0,164.5L118.0,165.9L122.3,165.7L122.9,168.8L116.8,169.2L115.1,169.5L113.7,169.3L111.3,169.0L110.2,167.4L109.3,166.6L108.2,166.2L107.9,165.5L106.5,163.9L105.3,162.7L105.3,161.3L105.9,160.5L106.7,160.1L108.5,159.3L109.9,159.3L111.6,159.5L113.7,159.1L115.4,159.5L118.8,160.7L118.0,163.2ZM88.6,134.7L86.9,136.6L86.0,136.8L85.4,136.9L84.6,136.8L84.0,136.4L84.0,135.1L84.6,134.5L84.9,133.9L84.9,132.8L83.7,133.5L82.5,134.3L82.3,133.7L82.3,131.8L83.4,130.3L84.9,129.1L86.0,128.7L87.2,129.2L88.6,130.1L89.2,131.2L89.2,132.8L88.6,134.7ZM55.8,87.5L54.9,88.4L54.6,90.0L51.7,91.1L50.6,92.0L49.1,92.7L48.3,93.4L46.8,93.3L44.2,92.6L43.1,93.4L42.5,93.8L41.7,93.7L38.8,94.1L35.3,98.0L33.0,101.5L31.9,100.6L32.1,98.3L31.3,97.2L30.1,97.0L28.1,98.9L25.5,98.8L24.7,96.9L24.4,93.8L24.4,92.2L25.8,91.1L26.4,90.0L27.5,88.7L28.1,88.7L27.8,91.5L29.0,92.7L29.8,93.0L30.1,91.9L30.1,90.7L30.4,88.7L31.9,86.8L34.2,84.5L37.9,84.3L43.7,84.9L46.3,83.8L48.9,84.3L50.3,85.0L50.9,85.7L53.2,85.4L55.5,85.6L55.8,87.5ZM268.9,213.4L269.8,213.4L270.0,214.6L268.3,215.2L267.7,214.6L268.3,213.9L268.9,213.4ZM23.5,65.7L22.9,66.0L21.8,65.0L21.8,64.1L22.1,63.5L22.6,63.1L23.8,63.5L24.4,64.5L24.4,65.3L23.5,65.7ZM122.9,161.2L122.9,161.9L122.3,163.1L121.1,164.1L119.7,164.3L119.1,163.4L119.4,162.0L120.6,160.9L122.0,160.9L122.9,161.2ZM64.1,53.1L65.3,53.1L66.4,53.8L65.6,55.3L64.1,56.8L63.0,56.9L63.0,55.7L63.0,54.6L62.4,54.6L63.0,52.5L63.3,50.7L63.0,49.2L63.5,49.6L63.3,53.5L64.1,53.1Z"};
 const pillarOf=r=>r.startsWith('work-')?'work':r;
-/* PHOTOS: real photos from SR&C's November 2026 deck. Slots set to null show a decorative hibiscus
-   (no text) until SR&C sends a photo. Photos of children stay off the site until a guardian consents. */
-const PHOTOS={hero:'img/team.jpg',about:'img/team.jpg',needs:'img/water.jpg',wash:'img/water.jpg',jobs:'img/crew.jpg',team:'img/crew.jpg',story:'img/cafe.jpg',cafe:'img/cafe.jpg',education:null,school:null,homes:null,food:null,farm:null,her:null};
-const ALT={hero:'The SR&C local team in Honiara',about:'The SR&C local team in Honiara',needs:'A new water tank beside a home being rebuilt',wash:'A new water tank beside a home being rebuilt',jobs:'An SR&C crew laying a block foundation',team:'An SR&C crew laying a block foundation',story:'The SR&C women’s team meeting about the café pilot',cafe:'The SR&C women’s team meeting about the café pilot'};
-const ph=(key,label,ratio='4/3')=>PHOTOS[key]?`<img class="photo-img" src="${PHOTOS[key]}" alt="${esc(ALT[key]||label)}" loading="lazy" style="aspect-ratio:${ratio}">`
+/* PHOTOS: SR&C's own photos (shared with consent for this website, December 2026), resized on our side to
+   720 px (hero 880 px) and ~60% JPEG so each is 40-90 KB. Below-the-fold photos load lazily. */
+const PHOTOS={hero:'img/team-office.jpg',about:'img/crew-wash.jpg',founders:'img/founders.jpg',needs:'img/water-tank.jpg',wash:'img/wash-station.jpg',homes:'img/home-after.jpg',food:'img/home-visit.jpg',
+ jobs:'img/crew-building.jpg',team:'img/field-officers.jpg',story:'img/hibiscus-story.jpg',cafe:'img/cafe.jpg',education:'img/education.jpg',school:'img/education.jpg',farm:null,her:null};
+const ALT={hero:'The SR&C office team in Honiara',about:'An SR&C crew beside a newly built bathroom and water tank',founders:'Corey and Janis Lindley with a community on the beach',
+ needs:'Children and a mother beside a new water tank',wash:'A new WASH station: water tank, sink and washroom',homes:'A home after repair: raised floor, new walls and roof',food:'A woman at home with her dogs on the porch',
+ jobs:'SR&C crew members laying concrete for a WASH station',team:'Two SR&C field officers',story:'A woman smiling beside red hibiscus flowers',cafe:'The SR&C women\u2019s team',education:'Children in an SR&C-supported classroom',school:'Children in an SR&C-supported classroom'};
+/* Field galleries on each focus-area page: [file, caption] */
+const GALLERY={education:[['education-2','Students and teachers at a supported school'],['children','Children in a community SR&C serves'],['village','A village on the water']],
+ needs:[['home-before','A home before repair'],['home-after','The same home after repair'],['home-frame','A new home going up'],['sink','A finished outdoor sink'],['bathroom','Inside a new bathroom'],['water-tank-2','A new water tank']],
+ jobs:[['crew-wash','A local SR&C crew at a finished WASH station'],['field-officers','SR&C field officers'],['business-class','A small business class']]};
+const gallery=k=>GALLERY[k]?`<h2 style="margin-top:36px">From the field</h2><div class="gallery">${GALLERY[k].map(([f,c])=>`<figure><img src="img/${f}.jpg" alt="${esc(c)}" loading="lazy" decoding="async" width="360" height="270"><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div>`:'';
+const ph=(key,label,ratio='4/3')=>PHOTOS[key]?`<img class="photo-img" src="${PHOTOS[key]}" alt="${esc(ALT[key]||label)}" ${key==='hero'?'fetchpriority="high"':'loading="lazy"'} decoding="async" style="aspect-ratio:${ratio}">`
   :`<div class="ph" style="aspect-ratio:${ratio}" aria-hidden="true"><img src="brand/logo/svg/srca-icon-color.svg" alt="" style="width:34%;opacity:.55"></div>`;
 const pageHead=(eyebrow,title,lead)=>`<section class="band alt phead" style="padding:clamp(22px,3vw,36px) max(5vw,18px) 0"><div class="wrap" style="padding-bottom:clamp(14px,2vw,24px)">${eyebrow?`<p class="eyebrow">${eyebrow}</p>`:''}<h1>${title}</h1>${lead?`<p class="lead">${lead}</p>`:''}</div>${waves('#ffffff','small')}</section>`;
 const statLink=(href,n,label,suf='')=>`<a href="${href}"><b data-count="${n}" data-suf="${suf}">${fmt(n)}${suf}</b>${label}</a>`;
@@ -549,7 +588,7 @@ V.home=()=>`
  <h1>Bridging the gap between need and opportunity</h1>
  <p class="lead">${esc(S.page.mission.live)}</p>
  <div class="row" style="margin-top:20px"><a class="btn" href="#involved">Get involved</a><a class="btn ghost" href="#work">See our work</a></div></div>
- ${ph('hero','Our local team in Honiara')}</div>${waves('#E3F4F2','hero-waves')}</section>
+ ${ph('hero','Our office team in Honiara')}</div>${waves('#E3F4F2','hero-waves')}</section>
 <section class="band lagoon" style="padding-top:clamp(16px,2.5vw,32px)"><div class="wrap">
  <p class="eyebrow">Solomon Rise &amp; Care at a glance</p>
  <div class="statrow">
@@ -568,7 +607,7 @@ V.home=()=>`
 <section class="band blush"><div class="wrap split"><div><p class="eyebrow">Anyone, anywhere</p><h2>Who’s the next Hamilton in Honiara?</h2>
  <p class="quote" style="margin:0 0 8px;text-align:left">“Anyone, anywhere, has the possibility to become anything.”</p><p class="muted">Elder Gerrit W. Gong, <i>Faith, Dignity, and Human Flourishing: Hearing God’s Voice in an Age of Artificial Intelligence</i> (2026)</p>
  <p>~9,000 young Solomon Islanders enter the job market each year, but only ~2,100 formal jobs are created.</p><a class="btn ghost" href="#businesses">Our new businesses</a></div>
- ${ph('story','SR&C women’s team')}</div></section>
+ ${ph('story','A woman SR&C serves')}</div></section>
 <section class="band" style="padding-top:clamp(24px,3vw,40px)"><div class="wrap"><div class="cta"><div><h2>Help us reach the next family</h2><p>A real person replies within 2 business days.</p></div>
  <div class="row"><a class="btn" href="#involved">Get involved</a><a class="btn" style="background:#fff;border-color:#fff;color:#1F2A30" href="#contact">Contact us</a></div></div></div></section>`;
 V.work=()=>pageHead('Our work','Three focus areas','Uplift families in the Solomon Islands by bridging the gap between need and opportunity.')+`<section class="band"><div class="wrap grid">
@@ -586,6 +625,7 @@ const pillar=k=>{const d=PILLAR[k],ps=PLACES.filter(p=>p.pillar===k),st=publicSt
  <section class="band"><div class="wrap"><h2>What we do</h2><dl class="rows">${d.rows.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>${SRC}
  ${k==='jobs'?`<p style="margin-top:18px"><a class="btn ghost" href="#businesses">See our businesses →</a></p>`:''}
  ${ps.filter(p=>p.kind!=='business').length?`<h2 style="margin-top:36px">Programs</h2><div class="grid" style="margin-top:14px">${ps.filter(p=>p.kind!=='business').map(p=>`<div class="card"><h3>${esc(p.name)}</h3><p>${esc(p.blurb)}</p><a class="more" href="#map" data-act="focus" data-id="${p.id}">See on the map →</a></div>`).join('')}</div>`:''}
+ ${gallery(k)}
  ${st.length?`<h2 style="margin-top:36px">Stories</h2>${st.map(e=>`<blockquote class="card" style="margin:0 0 14px;font:italic 19px/1.5 Lora,Georgia,serif">${esc(e.note)}<div class="muted" style="font:14px system-ui">${esc(pname(e))} · ${e.date} · shared with consent</div></blockquote>`).join('')}`:''}</div></section>`};
 V['work-education']=()=>pillar('education');V['work-needs']=()=>pillar('needs');V['work-jobs']=()=>pillar('jobs');
 
@@ -642,13 +682,16 @@ V.contact=()=>{const t=U.prefill||'donor',cs=contactPeople();return `<section cl
   <p id="ferr" role="alert" style="color:var(--red);font-weight:600;margin:4px 0"></p>
   <button style="width:100%;min-height:54px">Send message</button>
  </form>
+ <div class="card office" style="margin-top:20px"><h3 style="margin-top:0;font-size:18px">Our office</h3>
+  <p style="margin:0">Unit F, ACE Compound, Kukum Highway, Honiara, Solomon Islands<br>PO Box 739, Honiara</p>
+  <p style="margin:8px 0 0"><a href="tel:+6777150132">+677 715 0132</a> · <a href="tel:+6777566868">+677 756 6868</a><br><a href="mailto:solomonriseandcare@gmail.com">solomonriseandcare@gmail.com</a></p></div>
  ${cs.length?`<h3 style="margin-top:24px;font-size:18px">Who you’ll hear from</h3><div id="contactcards">${contactCards(t)}</div>`:''}
 </div></section>`};
 const contactCards=t=>contactPeople().map(c=>`<div class="person ${(c.for||[]).includes(t)?'hl':''}" data-ctype="${esc((c.for||[]).join(' '))}"><div class="avatar" aria-hidden="true">${esc(c.name.split(' ').map(w=>w[0]).join('').slice(0,2))}</div><div><b>${esc(c.name)}</b> · ${esc(c.role)}${c.email?`<br><a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`:''}</div></div>`).join('');
 
 /* ============ ABOUT ============ */
 const HISTORY=[
- ['2025','Founded','Founded by a couple serving a mission in the Solomon Islands, as a non-profit charitable association.'],
+ ['2025','Founded','Founded by Corey and Janis Lindley, with local Solomon Islanders, after serving a mission in the Solomon Islands.'],
  ['Microloans','600+ microloans','Loans went to members who had taken the Church’s Starting and Growing a Business class.'],
  ['What we learned','A job first','Most of the businesses didn’t succeed. Most borrowers had never held a job, and business money often went to family needs. Our new model: a job first, then a business.'],
  ['2026','What’s next','110 local employees, 977 children in school, 105 WASH stations, and two 6-month pilots to build businesses SR&C owns.']];
@@ -656,14 +699,24 @@ V.about=()=>pageHead('About us','Solomon Rise &amp; Care','Uplift families in th
 <section class="band"><div class="wrap split" style="align-items:start"><div class="rowsbox">
 <dl class="rows"><div><dt>Who we serve</dt><dd>Members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands, and others in the community when Church leaders direct.</dd></div>
 <div><dt>How needs are found</dt><dd>Local Church leaders, Relief Society sisters and ministering visits identify the families most in need.</dd></div>
-<div><dt>How it’s run</dt><dd>A local team based in Honiara. Funded mainly by Orchard Charities to date, with plans to expand donor base over time and generate revenue.</dd></div>
-<div><dt>Legal status</dt><dd>A non-profit charitable association in the Solomon Islands, established in 2025.</dd></div></dl>${SRC}</div>
+<div><dt>How it’s run</dt><dd>A local team based in Honiara. Decisions are guided by a committee in consultation with donors and partners. Active members of the Church are employed on projects, so the work provides both a livelihood and service.</dd></div>
+<div><dt>Funding</dt><dd>Mainly the charitable generosity of the Lindley family of the United States, with Orchard Charities and other donors, and potential Church grants. Plans include sustainable funding for long-term impact.</dd></div>
+<div><dt>Reporting</dt><dd>Cash-based accounting, with monthly reports to donors and authorities. All spending is reviewed and approved.</dd></div>
+<div><dt>Legal status</dt><dd>Registered under the Charitable Trust Act (CT 134 of 2026), Solomon Islands. Founded in 2025.</dd></div></dl><p class="src">Source: SR&amp;C company profile and program data, 2026</p></div>
 ${ph('about','Our team in Honiara')}</div></section>
+<section class="band alt"><div class="wrap split" style="align-items:center"><div><p class="eyebrow">Our founders</p><h2>Corey and Janis Lindley</h2>
+<p>Corey and Janis have spent decades helping families around the world build lives of dignity and self-reliance. With local Solomon Islanders, they founded and continue to fund SR&amp;C, to answer the needs they saw while serving an 18-month mission for The Church of Jesus Christ of Latter-day Saints in the Solomon Islands.</p>
+<p>Corey was CFO of Nu Skin Enterprises and CFO and CEO of dōTERRA International. Janis founded and supports several charities, including Bridle Up Hope Mapleton, which helps girls and women through equine therapy. They have 8 children and 31 grandchildren.</p>
+<p class="quote" style="text-align:left;margin:0">“They love the people in the Solomon Islands and know that God loves them too.”</p></div>
+${ph('founders','Corey and Janis Lindley')}</div></section>
+<section class="band"><div class="wrap"><p class="eyebrow">What guides us</p><h2>“Rising Together, Caring Forever”</h2>
+<div class="grid values">${[['Faith in action','Every effort is rooted in gospel-centred service.'],['Compassion','We listen with empathy and act with respect.'],['Integrity','Honesty and accountability guide all decisions.'],['Self-reliance','We build capacity for families to sustain their own progress.'],['Family-centred support','Strong families are the foundation of strong communities.']].map(([t,d])=>`<div class="card"><h3>${t}</h3><p>${d}</p></div>`).join('')}</div></div></section>
 <section class="band alt blush"><div class="wrap"><p class="eyebrow">Our history</p><h2>How we got here</h2>
 <ol class="timeline">${HISTORY.map(([when,t,d])=>`<li><span class="when">${when}</span><h3>${t}</h3><p>${d}</p></li>`).join('')}</ol></div></section>
 <section class="band"><div class="wrap grid">
 ${S.site.board.length?`<div class="card"><p class="eyebrow">Board &amp; leadership</p>${S.site.board.map(b=>`<div class="person" style="margin-top:10px;background:var(--bg)"><div class="avatar" aria-hidden="true">${esc(b.name.split(' ').map(w=>w[0]).join('').slice(0,2))}</div><div><b>${esc(b.name)}</b><br><span class="muted">${esc(b.role)}</span></div></div>`).join('')}</div>`:''}
-<div class="card"><p class="eyebrow">Current partners</p><div class="person" style="background:var(--bg)"><div class="avatar" aria-hidden="true" style="background:var(--green)">OC</div><div><b>Orchard Charities</b><br><span class="muted">Main funder to date</span></div></div>
+<div class="card"><p class="eyebrow">Current partners</p><div class="person" style="background:var(--bg)"><div class="avatar" aria-hidden="true" style="background:var(--green)">OC</div><div><b>Orchard Charities</b><br><span class="muted">Funding partner</span></div></div>
+<div class="person" style="background:var(--bg);margin-top:10px"><div class="avatar" aria-hidden="true" style="background:var(--teal)">CJ</div><div><b>The Lindley family</b><br><span class="muted">Founders and main funders</span></div></div>
 <div class="person" style="background:var(--bg);margin-top:10px"><div class="avatar" aria-hidden="true" style="background:var(--navy)">WV</div><div><b>World Vision</b><br><span class="muted">HER Project, possible pilot</span></div></div>
 ${S.inquiries.filter(q=>q.status==='Partner/Donor'&&q.org).map(q=>`<div class="person" style="background:var(--bg);margin-top:10px"><div class="avatar" aria-hidden="true">${esc(q.org[0])}</div><div><b>${esc(q.org.split('–')[0])}</b><br><span class="muted">${esc(q.type)}</span></div></div>`).join('')}</div>
 <div class="card"><p class="eyebrow">Work with us</p><h3>Become a partner</h3><p>Universities, other non-profits and businesses can partner with SR&amp;C.</p><a class="btn" href="#involved">Get involved</a></div>
@@ -833,7 +886,7 @@ const ACC={
   <p class="src">Opening figures come from SR&amp;C program data (November 2026); new results come from approved field reports.</p></div>
   <div class="srcs">${srcsHTML(sel)}</div></div>`},
  money:()=>{const sp=S.site.spend.filter(r=>+r.amount>0),tot=sp.reduce((s,r)=>s+ +r.amount,0);
-  return `<div class="grid"><div class="card"><h3>Who funds us</h3><p>Funded mainly by <b>Orchard Charities</b> to date, with plans to expand donor base over time and generate revenue.</p></div>
+  return `<div class="grid"><div class="card"><h3>Who funds us</h3><p>Funded mainly by the charitable generosity of <b>the Lindley family</b>, SR&amp;C’s founders, with <b>Orchard Charities</b> and other donors. Plans include more donors and revenue from SR&amp;C-owned businesses.</p></div>
   <div class="card"><h3>Where the money goes</h3>${sp.length?`<div class="bars">${sp.map(r=>`<div>${esc(r.label)} — ${Math.round(r.amount/tot*100)}%<span style="width:${(r.amount/tot*100).toFixed(1)}%"></span></div>`).join('')}</div><p class="src">${esc(S.site.spendNote||'')}</p>`:`<p>Ask us for our latest financial figures and we’ll send them to you.</p>${askBtn('Ask for our financials')}`}</div></div>`},
  docs:()=>S.site.docs.length?`<div>${S.site.docs.map(d=>`<div class="doc"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><div style="flex:1;min-width:200px"><b>${esc(d.title)}</b><br><span class="muted">${esc(d.year||'')}</span></div>${d.url?`<a class="btn sm ghost" href="${esc(d.url)}">Open</a>`:''}</div>`).join('')}</div>`
   :`<div class="card"><h3>Annual reports and governance documents</h3><p>Foundations and donors can ask for our annual report and governance documents, and we’ll send them.</p>${askBtn('Request documents')}</div>`,
@@ -905,14 +958,19 @@ function qDetail(q){const t=triage(q),dis=can('editor')?'':'disabled';
  <div class="row" style="margin-top:10px"><button data-act="send" data-id="${q.id}" ${dis}>Send reply by email</button><span class="muted">Sends from SR&amp;C\u2019s email address; their reply comes back into this thread.</span></div>
  <h3 style="margin-top:22px">Private notes</h3>${(q.notes||[]).map(n=>`<div class="muted">• ${esc(n)}</div>`).join('')||'<p class="muted">None yet.</p>'}
  <div class="row"><input id="note" placeholder="Add a note or another contact person" aria-label="Note" style="flex:1"><button class="sm" data-act="note" data-id="${q.id}" ${dis}>Add</button></div>`}
+const RSTAT=[['pending','Pending'],['approved','Approved'],['rejected','Rejected']];
+const reviewCard=(e,dis)=>`<div class="card" style="margin:12px 0"><div class="row" style="justify-content:space-between;align-items:flex-start"><div style="flex:1;min-width:220px"><b>${esc(pname(e))}</b>${!e.ref&&e.placeLabel?' <span class="tag warn">New place</span>':''}${e.edited?' <span class="tag">Edited</span>':''} · ${esc(kindLabel(e.type))} · ${e.date}${e.pillar?' · '+esc(P[e.pillar]||e.pillar):''}<br>${mline(e.m)}${e.note?'<br>'+esc(e.note):''}
+ <div class="muted">${e.id} · recorded by ${esc(e.by)} · ${e.lat!=null?`GPS ${(+e.lat).toFixed(3)}, ${(+e.lng).toFixed(3)}${e.approx?' (project location; phone GPS wasn’t available)':''}`:'no location'}</div>
+ ${(e.people&&e.people.length)?`<div class="muted">Consent: ${e.people.map(p=>`${esc(p.name)} ${p.agreed?'✓ agreed':'✗ not agreed'}${p.child?` (under 18; guardian: ${esc(p.guardian||'—')})`:''}`).join(' · ')}</div>`:e.consentBy?`<div class="muted">Consent: ${esc(e.consentBy)}</div>`:''}</div>
+ <label style="margin:0">Review status <select data-act="rstatus" data-id="${e.id}" ${dis} style="width:auto">${RSTAT.map(([v,l])=>`<option value="${v}" ${e.status===v?'selected':''}>${l}</option>`).join('')}</select></label></div>
+ <div class="row" style="margin-top:8px">${(e.photos||[]).map(s=>`<img class="thumb" src="${s}" alt="Field photo">`).join('')}${e.voice?`<audio controls src="${e.voice}" style="max-width:260px"></audio>`:''}</div></div>`;
 A.review=()=>{const pend=S.entries.filter(e=>e.status==='pending'||e.conflict),dis=can('editor')?'':'disabled';
- return `<h1>Field reports</h1><p>Only approved reports change the public site.</p>${pend.length?'':'<div class="card"><p>Nothing waiting. Reports from the field app land here after they sync.</p></div>'}
+ const done=(U.api?(S.reviewed||[]):S.entries.filter(e=>e.status!=='pending'&&e.type!=='baseline'&&!e.conflict)).slice(-30).reverse();
+ return `<h1>Field reports</h1><p>Only approved reports change the public site. Set each report’s review status: Pending, Approved or Rejected.</p>${pend.length?'':'<div class="card"><p>Nothing waiting. Reports from the field app land here after they sync.</p></div>'}
  ${pend.map(e=>e.conflict?`<div class="card" style="margin:12px 0"><h3>Two versions of ${e.id} — ${esc(pname(e))}</h3><p>Two people edited this report before syncing. Keep one; the other is saved in its history, never thrown away.</p>
  <div class="grid">${e.conflict.map((v,i)=>`<div class="card" style="background:var(--bg)"><b>${esc(v.by)}</b><p>${mline(v.m)}<br>${esc(v.note)}</p><button class="sm" data-act="keep" data-id="${e.id}" data-i="${i}" ${dis}>Keep this one</button></div>`).join('')}</div></div>`
- :`<div class="card" style="margin:12px 0"><div class="row" style="justify-content:space-between"><div style="flex:1;min-width:220px"><b>${esc(pname(e))}</b>${!e.ref&&e.placeLabel?' <span class="tag warn">New place</span>':''}${e.edited?' <span class="tag">Edited</span>':''} · ${esc((e.activities||[]).map(actLabel).join(', ')||e.type)} · ${e.date}<br>${mline(e.m)}${e.note?'<br>'+esc(e.note):''}
- <div class="muted">${e.id} · by ${esc(e.by)} · GPS ${e.lat?(+e.lat).toFixed(3)+', '+(+e.lng).toFixed(3):'not captured'}${e.consentBy?' · consent: '+esc(e.consentBy):''}</div></div>
- <div class="row"><button class="sm ok" data-act="approve" data-id="${e.id}" ${dis}>Approve</button><button class="sm ghost" data-act="reject" data-id="${e.id}" ${dis}>Reject</button></div></div>
- <div class="row" style="margin-top:8px">${(e.photos||[]).map(s=>`<img class="thumb" src="${s}" alt="Field photo">`).join('')}${e.voice?`<audio controls src="${e.voice}" style="max-width:260px"></audio>`:''}</div></div>`).join('')}`};
+ :reviewCard(e,dis)).join('')}
+ ${done.length?`<h2 style="margin-top:28px">Already reviewed</h2><p class="muted">Change a decision here if needed. Every change is logged.</p>${done.map(e=>reviewCard(e,dis)).join('')}`:''}`};
 A.content=()=>{const m=S.page.mission;return `<h1>Site content</h1>${siteEditors()}<h2 style="margin-top:28px">Mission</h2><p>Change words on the public site. Edits wait as a draft until an editor or admin publishes.</p>
  <label for="mission">Mission (home and about pages)</label><textarea id="mission" rows="3">${esc(m.draft??m.live)}</textarea>
  <div class="row" style="margin-top:10px"><button class="ghost" data-act="draft">Save draft</button><button data-act="publish" ${can('editor')?'':'disabled'}>Publish</button>${m.draft!=null?'<span class="tag warn">Draft not published</span>':'<span class="tag ok">Live</span>'}</div>
@@ -932,32 +990,50 @@ A.ai=()=>{const acc=S.overrides.length?Math.round(S.overrides.filter(o=>o.same).
 A.audit=()=>`<h1>Audit log</h1><p>Who changed, approved or exported what.</p><table><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>${S.audit.slice(0,200).map(a=>`<tr><td>${a.when}</td><td>${esc(a.who)}</td><td>${esc(a.what)}</td></tr>`).join('')||'<tr><td colspan="3">Nothing yet.</td></tr>'}</tbody></table>`;
 
 /* ============ FIELD APP ============
-   Built for a low-cost Android with patchy signal:
-   - One flexible report page. Every section is optional; staff jump straight to what they need
-     (a photo, a story, a head count) and save. Quick actions open the report on that section.
-   - Reports save to the phone first, then send by themselves whenever SR&C's server can be reached.
-     Each report has a client ID made on the phone, so a retry can never create a duplicate.
+   Built for a low-cost Android phone with patchy signal, then scaled up.
+   - One report screen with SR&C's required fields in plain words: where, what kind of report, date,
+     the numbers that kind of report needs, photos, who agreed to be shown, and a note.
+     Location and "recorded by" are filled in automatically. A manager sets the review status.
+   - Reports save on the phone first and send by themselves when SR&C's server can be reached.
+     Each report has an ID made on the phone, so a retry can never create a duplicate.
    - The connection badge is live: it pings the server, not just the phone's "online" flag.
-   - No images or fonts beyond what the site already loaded; icons are inline SVG. */
-const FL={en:{title:'SR&C Field',online:'Online',offline:'Offline',checking:'Checking…',sim:'Offline (test)',allSent:'Everything is sent',waiting:'saved on this phone',autoSend:'They send by themselves when you’re back online.',sendNow:'Send now',
-  newReport:'New report',quick:'Quick add',qPhoto:'Photo',qStory:'Story',qCount:'Count people',qVisit:'Check in',recent:'Your recent reports',none:'No reports yet. Tap “New report” to start.',
-  where:'Where',what:'What happened',nums:'Numbers',media:'Photos & voice',story:'Story',consent:'Consent',note:'Note',save:'Save report',cancel:'Cancel',
-  searchPlace:'Search places',elsewhere:'Somewhere else',placeName:'Village or place name',area:'Focus area',gpsOn:'Location saved',gpsOff:'Location not available — that’s OK',gpsWait:'Finding location…',
-  pickMany:'Pick everything that happened',tapCount:'Tap to count',estimate:'These numbers are estimates',
-  addPhoto:'Take or add photo',record:'Record voice',stop:'Stop recording',storyHint:'What happened? What changed for this person or family?',
-  who:'Who agreed to share this?',child:'A child is shown or named',guardian:'Parent or guardian who agreed',
-  sent:'Sent',onSite:'On website',notApproved:'Not approved',waitingShort:'Waiting',needOne:'Add at least one thing: an activity, a number, a photo, a story or a note.',needConsent:'Photos, voice and stories need the name of who agreed.',needGuardian:'Add the parent or guardian’s name.',
-  report:'Report',gpsKept:'Location kept from when it was saved',savedSignIn:'Saved on this phone. Sign in to send it.',signIn:'Sign in to send',signInFirst:'Sign in once with your staff account to send them.',needsFix:'Needs a fix',needsFixLong:'report needs a fix. Tap it below.',tapEdit:'Tap a report to change it.',recentPlaces:'Recent',sitesH:'SR&C sites',voice:'Voice note',recordAgain:'Record again',addAnother:'Add another photo',photosSent:'photo(s) already sent',noteHint:'Anything staff should know',consentWhy:'Needed because this report has a photo, voice note or story.',addDetails:'What do you want to add?',addMore:'Add more',remove:'Remove',change:'Change',otherNum:'Count something else',editing:'Editing report',editSent:'Saving sends your changes for review.',editApproved:'This report is on the website. Saving takes it off the website until a reviewer approves your changes.',saveChanges:'Save changes',savedOn:'Saved. Sending now…',savedOff:'Saved on this phone. It will send when you’re back online.',done:'Done',undo:'Undo'},
- pij:{title:'SR&C Field',online:'Online',offline:'Nomoa signal',checking:'Lukim…',sim:'Nomoa signal (test)',allSent:'Evri samting hem go finis',waiting:'stap long fon',autoSend:'Bae hem go seleva taem signal hem kam bak.',sendNow:'Sendim nao',
-  newReport:'Niu ripot',quick:'Kuiktaem',qPhoto:'Foto',qStory:'Stori',qCount:'Kaontem pipol',qVisit:'Visit',recent:'Olketa ripot blong iu',none:'No eni ripot yet.',
-  where:'Long wea',what:'Wanem nao happen',nums:'Namba',media:'Foto an voice',story:'Stori',consent:'Olketa agri',note:'Smol toktok',save:'Seivim ripot',cancel:'Kansel',
-  searchPlace:'Lukaotem ples',elsewhere:'Narafala ples',placeName:'Nem blong vilij o ples',area:'Wanem wok',gpsOn:'Lokeson hem seiv',gpsOff:'No lokeson — hem oraet',gpsWait:'Lukaotem lokeson…',
-  pickMany:'Pikim evri samting wea happen',tapCount:'Tapim fo kaontem',estimate:'Olketa namba ia hem gess nomoa',
-  addPhoto:'Tekem foto',record:'Rekodim voice',stop:'Stopem',storyHint:'Wanem nao happen? Wanem nao hem cheinj?',
-  who:'Hu nao agri fo serem?',child:'Pikinini stap insaed',guardian:'Mami, dadi o gardian wea agri',
-  sent:'Go finis',onSite:'Long websait',notApproved:'No aprovim',waitingShort:'Weitim',needOne:'Putim wanfala samting: wok, namba, foto, stori o toktok.',needConsent:'Foto an stori nidim nem blong hu nao agri.',needGuardian:'Putim nem blong mami, dadi o gardian.',
-  report:'Ripot',gpsKept:'Lokeson hem stap yet',savedSignIn:'Hem seiv long fon. Sain in fo sendim.',signIn:'Sain in fo sendim',signInFirst:'Sain in wanfala taem fo sendim olketa.',needsFix:'Nidim fiks',needsFixLong:'ripot nidim fiks. Tapim hem.',tapEdit:'Tapim ripot fo cheinjim.',recentPlaces:'Olketa ples iu go',sitesH:'Olketa ples blong SR&C',voice:'Voice',recordAgain:'Rekodim moa',addAnother:'Narafala foto',photosSent:'foto hem go finis',noteHint:'Eni samting staff shud save',consentWhy:'Nidim bikos ripot ia garem foto, voice o stori.',addDetails:'Wanem nao iu laek putim?',addMore:'Putim moa',remove:'Tekemaot',change:'Cheinjim',otherNum:'Kaontem narafala samting',editing:'Cheinjim ripot',editSent:'Taem iu seivim, olketa bae lukim moa.',editApproved:'Ripot ia stap long websait. Taem iu seivim, hem bae lusim websait go kasem olketa aprovim moa.',saveChanges:'Seivim cheinj',savedOn:'Hem seiv. Sendim nao…',savedOff:'Hem seiv long fon. Bae hem go taem signal hem kam bak.',done:'Finis',undo:'Tekemaot'}};
-const ft=k=>(FL[U.lang]||FL.en)[k]||FL.en[k];
+   - No extra images or fonts; icons are inline SVG; photos are shrunk on the phone before sending. */
+const FL={en:{title:'SR&C Field',online:'Online',offline:'Offline',checking:'Checking…',sim:'Offline (test)',
+  allSent:'Everything is sent',waiting:'saved on this phone',autoSend:'They send by themselves when you’re back online.',sendNow:'Send now',
+  signIn:'Sign in to send',signInFirst:'Sign in once with your staff account to send them.',needsFixLong:'report needs a fix. Tap it below.',
+  start:'What do you want to report?',recent:'Your reports',tapEdit:'Tap a report to see or change it.',none:'No reports yet.',
+  where:'Where were you?',pickPlace:'Choose a project or place',recentPlaces:'Used recently',elsewhere:'Somewhere else (type the name)',placeName:'Name of the village or place',
+  area:'Focus area',areaSet:'Set by this project.',areaPick:'Choose one',
+  gpsOn:'Location saved automatically',gpsWait:'Getting your location…',gpsOff:'Couldn’t get your location.',gpsFallback:'We’ll use the project’s location instead.',gpsKept:'Location kept from when it was saved',tryAgain:'Try again',
+  kind:'What are you reporting?',date:'Date it happened',
+  nums:'Numbers',estimate:'Some of these numbers are guesses',tapCount:'Tap to count',
+  photos:'Photos',addPhoto:'Take or add a photo',addAnother:'Add another photo',photosSent:'photo(s) already sent',shrunk:'shrunk to save data',
+  story:'Their story',storyHint:'What happened? What changed for them? Use their words if you can.',voice:'Or record them telling it',record:'Record voice',stop:'Stop recording',recordAgain:'Record again',
+  people:'Who is in the photos or story?',peopleWhy:'Everyone shown or named must agree before it can go on the website.',personName:'Name',agreed:'They agreed to be shown',child:'Under 18',guardian:'Parent or guardian who agreed',addPerson:'+ Add another person',removePerson:'Remove',
+  note:'Note',noteHint:'Anything else the office should know',
+  recordedBy:'Recorded by',you:'you',reviewNote:'A manager checks every report before anything goes on the website.',
+  required:'Required',optional:'Optional',
+  save:'Save report',saveChanges:'Save changes',cancel:'Cancel',done:'Done',undo:'Undo',
+  editing:'Changing a report',editSent:'Saving sends your changes to a manager to check.',editApproved:'This report is on the website. Saving takes it off until a manager checks your changes.',
+  sent:'Sent',onSite:'On website',notApproved:'Not approved',waitingShort:'Not sent yet',needsFix:'Needs a fix',
+  errPlace:'Choose where you were.',errPlaceName:'Type the name of the place.',errArea:'Choose a focus area.',errKind:'Choose what you are reporting.',errDate:'Choose the date (it can’t be in the future).',
+  errNum:'Fill in the numbers marked Required. Use 0 if none.',errStory:'Write their story, or record it.',errPeople:'Add the name of each person shown, and tick that they agreed.',errGuardian:'Add the parent or guardian’s name for anyone under 18.',
+  savedOn:'Saved. Sending now…',savedOff:'Saved on this phone. It will send when you’re back online.',savedSignIn:'Saved on this phone. Sign in to send it.'},
+ pij:{title:'SR&C Field',online:'Online',offline:'Nomoa signal',checking:'Lukim…',sim:'Nomoa signal (test)',
+  allSent:'Evri samting hem go finis',waiting:'stap long fon',autoSend:'Bae hem go seleva taem signal hem kam bak.',sendNow:'Sendim nao',
+  signIn:'Sain in fo sendim',signInFirst:'Sain in wanfala taem fo sendim olketa.',needsFixLong:'ripot nidim fiks. Tapim hem.',
+  start:'Wanem nao iu laek ripotim?',recent:'Olketa ripot blong iu',tapEdit:'Tapim ripot fo lukim o cheinjim.',none:'No eni ripot yet.',
+  where:'Iu stap long wea?',pickPlace:'Pikim projek o ples',recentPlaces:'Olketa ples iu go',elsewhere:'Narafala ples (raetem nem)',placeName:'Nem blong vilij o ples',
+  area:'Wanem wok',areaSet:'Projek nao hem setim.',areaPick:'Pikim wanfala',
+  gpsOn:'Lokeson hem seiv seleva',gpsWait:'Lukaotem lokeson…',gpsOff:'No save faendem lokeson.',gpsFallback:'Bae iumi iusim lokeson blong projek.',gpsKept:'Lokeson hem stap yet',tryAgain:'Traem moa',
+  kind:'Wanem kaen ripot?',date:'Deit wea hem happen',nums:'Namba',estimate:'Samfala namba hem gess nomoa',tapCount:'Tapim fo kaontem',
+  photos:'Foto',addPhoto:'Tekem foto',addAnother:'Narafala foto',story:'Stori blong olketa',storyHint:'Wanem nao happen? Wanem nao hem cheinj?',voice:'O rekodim olketa storim',record:'Rekodim voice',stop:'Stopem',recordAgain:'Rekodim moa',
+  people:'Hu nao stap long foto o stori?',peopleWhy:'Evriwan mas agri fastaem.',personName:'Nem',agreed:'Olketa agri',child:'Andanit 18',guardian:'Mami, dadi o gardian wea agri',addPerson:'+ Narafala man o mere',removePerson:'Tekemaot',
+  note:'Smol toktok',noteHint:'Eni samting moa ofis shud save',recordedBy:'Hu nao raetem',you:'iu',reviewNote:'Wanfala manija bae lukim evri ripot fastaem.',
+  required:'Mas putim',optional:'Sapos iu laek',save:'Seivim ripot',saveChanges:'Seivim cheinj',cancel:'Kansel',done:'Finis',undo:'Tekemaot',
+  editing:'Cheinjim ripot',sent:'Go finis',onSite:'Long websait',notApproved:'No aprovim',waitingShort:'No go yet',needsFix:'Nidim fiks',
+  savedOn:'Hem seiv. Sendim nao…',savedOff:'Hem seiv long fon. Bae hem go taem signal hem kam bak.',savedSignIn:'Hem seiv long fon. Sain in fo sendim.'}};
+const ft=k=>(FL[U.lang]||FL.en)[k]||FL.en[k]||k;
 const FICO={...ICON,
  food:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11h16a8 8 0 0 1-16 0zM8 7c0-2 2-2 2-4M12 7c0-2 2-2 2-4"/></svg>',
  school:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-5a2 2 0 0 0-2 2"/></svg>',
@@ -967,16 +1043,23 @@ const FICO={...ICON,
  count:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4v16M9 4v16M13 4v16M17 4v16M3 18 19 6"/></svg>',
  list:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
  pin:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>'};
-const ACTS=[['visit','Visit','Visit','visit'],['helped','Helped people','Helpem pipol','served'],['built','Built or repaired','Bildim o fiksim','built'],['food','Food delivered','Kaikai','food'],['school','School support','Skul','school'],['training','Training or class','Trening','training'],['business','Business numbers','Bisnis','business'],['story','Story','Stori','story'],['other','Something else','Narafala samting','other']];
-const actLabel=k=>{const a=ACTS.find(x=>x[0]===k);return a?(U.lang==='pij'?a[2]:a[1]):k};
-/* which counters appear for which activities */
-const COUNTERS={served:'People helped',children:'Children supported',homes:'Homes built or repaired',wash:'WASH stations built',washPeople:'People with safe water',employees:'Employees',hours:'Hours worked',revenue:'Revenue this month (SBD)'};
-const countersFor=f=>{const a=new Set(f.acts),c=new Set();
-  if(a.has('helped')||a.has('food')||a.has('training')||a.has('visit'))c.add('served');
-  if(a.has('school'))c.add('children');
-  if(a.has('built')){c.add('homes');c.add('wash');c.add('washPeople')}
-  if(a.has('business')){c.add('employees');c.add('hours');c.add('revenue')}
-  Object.keys(f.m).forEach(k=>c.add(k));if(!c.size)c.add('served');return [...c]};
+/* The four kinds of field report (SR&C requirement: visit, people served, business metrics, story). */
+const KINDS=[
+ ['visit','visit','I visited a place','Checking on a family, home, school or project','Visitim wanfala ples','Lukim famili, haos, skul o projek'],
+ ['served','served','We helped people','Count how many people got help','Iumi helpem pipol','Kaontem hamas pipol kasem help'],
+ ['business','business','Business numbers','Workers, hours and money for the month','Namba blong bisnis','Wokman, aoa an selen long mans'],
+ ['story','story','Someone’s story','What changed for a person, in their words','Stori blong wanfala','Wanem nao cheinj fo hem']];
+const kindLabel=k=>{const x=KINDS.find(z=>z[0]===k);return x?(U.lang==='pij'?x[4]:x[2]):({built:'Built or repaired',report:'Report',baseline:'Starting figures'}[k]||k)};
+const actLabel=kindLabel; /* used by the admin review list */
+/* Plain names for every number the app can record */
+const COUNTERS={served:'People helped',children:'Children helped with school',homes:'Homes fixed or built',wash:'Water stations built',washPeople:'People who got clean water',food:'Widows and single mothers given food',employees:'People who worked',hours:'Total hours worked',revenue:'Money made this month (SBD)'};
+/* Which numbers each kind of report asks for. [key, required?] */
+const numsFor=f=>{const p=f.ref?place(f.ref):null,extra=(p?.metrics||[]).filter(k=>!['employees','hours','revenue','served'].includes(k));
+ if(f.type==='served')return [['served',true],...extra.map(k=>[k,false])];
+ if(f.type==='business')return [['employees',true],['hours',true],['revenue',true]];
+ if(f.type==='visit')return [['served',false],...extra.map(k=>[k,false])];
+ return []};
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 
 /* ---------- live connection status ---------- */
 U.net=navigator.onLine===false?'offline':'checking';
@@ -992,7 +1075,7 @@ addEventListener('online',()=>{U.net='checking';paintNet();checkNet()});addEvent
 setInterval(checkNet,20000);setTimeout(checkNet,600);
 const online=()=>U.net==='online'||(U.net==='checking'&&navigator.onLine!==false&&!U.airplane);
 
-/* ---------- screens ---------- */
+/* ---------- home ---------- */
 const netBadge=()=>`<button class="netbadge ${U.net}" data-net data-f="ping" aria-live="polite" title="Tap to check again"><i></i><b>${U.airplane?ft('sim'):ft(U.net)}</b></button>`;
 V.field=()=>`<div class="fapp"><header class="fhead"><a href="#field" data-f="home" class="fbrand"><img src="brand/logo/svg/srca-icon-color.svg" alt="" width="30" height="30"><span>${ft('title')}</span></a>
  <div class="row" style="gap:6px">${netBadge()}<button class="langbtn" data-f="lang" aria-label="Language">${U.lang==='en'?'Pijin':'English'}</button></div></header>
@@ -1002,138 +1085,133 @@ function statusCard(){const n=S.queue.length,fix=S.queue.filter(q=>q.problem).le
  return `<div id="fstatus" class="fcard fstatus ${n?'wait':'ok'}"><div class="big">${n?`<b>${n}</b> ${ft('waiting')}`:`✓ ${ft('allSent')}`}</div>
  ${n?`<p class="muted" style="margin:4px 0 0">${needSignIn?ft('signInFirst'):ft('autoSend')}${mb>0.05?` (~${mb.toFixed(1)} MB)`:''}</p>`:S.lastSync?`<p class="muted" style="margin:4px 0 0">Last sent ${new Date(S.lastSync).toLocaleString()}</p>`:''}
  ${fix?`<p style="margin:6px 0 0;color:var(--red);font-weight:700">${fix} ${ft('needsFixLong')}</p>`:''}
- <div class="row" style="gap:8px;margin-top:${n||needSignIn?'10px':'0'}">${needSignIn?`<button class="sm" data-f="signin">${ft('signIn')}</button>`:n&&online()?`<button class="sm" data-f="sendnow">${ft('sendNow')}</button>`:''}${U.airplane?`<button class="sm ghost" data-act="net">Go back online (end test)</button>`:''}</div></div>`}
+ ${n&&(needSignIn||online())||U.airplane?`<div class="row" style="gap:8px;margin-top:10px">${needSignIn?`<button class="sm" data-f="signin">${ft('signIn')}</button>`:n&&online()?`<button class="sm" data-f="sendnow">${ft('sendNow')}</button>`:''}${U.airplane?`<button class="sm ghost" data-act="net">Go back online (end test)</button>`:''}</div>`:''}</div>`}
 /* my recent reports: the ones still on this phone, plus ones already sent */
 function myReports(){
  const sent=(U.api?(S.mineCache||[]):S.entries.filter(e=>e.type!=='baseline'&&e.mine)).filter(e=>!S.queue.some(q=>q.cid===e.cid));
  return [...S.queue.map(q=>({...q,_s:q.problem?'fix':'waiting'})),...sent.map(e=>({...e,_s:e.status}))].sort((a,b)=>(b.saved||0)-(a.saved||0)||String(b.date).localeCompare(String(a.date))).slice(0,12)}
+const kindCards=(cur,act)=>`<div class="kinds" role="radiogroup" aria-label="${ft('kind')}">${KINDS.map(([k,ic,l,d,lp,dp])=>`<button role="radio" aria-checked="${cur===k}" class="${cur===k?'on':''}" data-f="${act}" data-k="${k}">${FICO[ic]}<span><b>${U.lang==='pij'?lp:l}</b><small>${U.lang==='pij'?dp:d}</small></span></button>`).join('')}</div>`;
 function fieldHome(){
  const mine=myReports();
  const chip=s=>s==='fix'?`<span class="tag bad">${ft('needsFix')}</span>`:s==='waiting'?`<span class="tag warn">${ft('waitingShort')}</span>`:s==='approved'?`<span class="tag ok">${ft('onSite')}</span>`:s==='rejected'?`<span class="tag bad">${ft('notApproved')}</span>`:`<span class="tag">${ft('sent')}</span>`;
- const what=e=>{const a=(e.activities||[]).filter(x=>x!=='photo').map(actLabel),n=Object.entries(e.m||{}).map(([k,v])=>`${fmt(v)} ${(COUNTERS[k]||k).toLowerCase()}`);return [...a,...n].join(' · ')||ft('report')};
+ const what=e=>[kindLabel(e.type),...Object.entries(e.m||{}).map(([k,v])=>`${fmt(v)} ${(COUNTERS[k]||k).toLowerCase()}`)].join(' · ');
  return `${statusCard()}
- <button class="fprimary" data-f="new">+ ${ft('newReport')}</button>
- <div class="quick">${[['photo','camera',ft('qPhoto')],['story','story',ft('qStory')],['count','count',ft('qCount')],['visit','visit',ft('qVisit')]].map(([k,ic,l])=>`<button data-f="quick" data-k="${k}">${FICO[ic]}<span>${l}</span></button>`).join('')}</div>
+ <h2 class="fh2">${ft('start')}</h2>${kindCards('','new')}
  <h2 class="fh2">${ft('recent')}</h2>
  ${mine.length?`<p class="muted" style="margin:-4px 2px 10px">${ft('tapEdit')}</p><div class="flist">${mine.map(e=>`<button data-f="edit" data-k="${e.cid}"><span class="fl-main"><b>${esc(pname(e))}</b><span class="muted">${esc(what(e))}</span><span class="muted">${e.date}${(e.photos||[]).length||e.photoCount?` · ${(e.photos||[]).length+(e.photoCount||0)} photo`:''}</span></span><span class="fl-side">${chip(e._s)}<span class="pencil" aria-hidden="true">✎</span></span></button>`).join('')}</div>`:`<p class="muted">${ft('none')}</p>`}`}
 
-/* ---------- the report: start small, add only the details you want ---------- */
-const DETAILS=[['what','what','list'],['nums','nums','count'],['photo','qPhoto','camera'],['voice','voice','story'],['story','story','story'],['note','note','other']];
-const newReport=()=>({cid:uid(),ref:'',placeLabel:'',pillar:'',acts:[],m:{},mk:[],est:false,photos:[],oldPhotos:0,voice:null,story:'',note:'',consentBy:'',child:false,guardian:'',lat:null,lng:null,gps:'wait',search:'',other:false,picking:true,open:[],edit:null,date:new Date().toISOString().slice(0,10)});
-const openSec=(f,k)=>{if(!f.open.includes(k))f.open.push(k);if(k==='nums'&&!f.mk.length)f.mk=countersFor(f)};
-function startReport(focus){const f=U.rp=newReport();
- if(focus==='story')openSec(f,'story');
- if(focus==='count'){f.acts.push('helped');openSec(f,'nums')}
- if(focus==='visit'){f.acts.push('visit');openSec(f,'what')}
- if(focus==='photo')openSec(f,'photo');
- render();scrollTo(0,0);locate();
- if(focus==='photo')setTimeout(()=>$('#f-photo')?.click(),250);
- if(focus==='story')setTimeout(()=>$('[data-fi=story]')?.focus(),250);
-}
+/* ---------- the report ---------- */
+const newReport=type=>({cid:uid(),ref:'',placeLabel:'',pillar:'',type:type||'',date:today(),m:{},est:false,photos:[],oldPhotos:0,voice:null,story:'',note:'',people:[],lat:null,lng:null,acc:null,gps:'wait',edit:null});
+function startReport(type){U.rp=newReport(type);const last=(S.myPlaces||[])[0];if(last){if(last.ref)U.rp.ref=last.ref;else{U.rp.ref='__other';U.rp.placeLabel=last.name;U.rp.pillar=last.pillar||''}}
+ if(U.rp.ref&&U.rp.ref!=='__other')U.rp.pillar=place(U.rp.ref).pillar;render();scrollTo(0,0);locate()}
 /* open a saved report again: one still on this phone, or one already sent */
 function editReport(cid){const q=S.queue.find(x=>x.cid===cid),src=q||myReports().find(x=>x.cid===cid);if(!src)return;
- const f=newReport();let note=String(src.note||'');const est=/\n?\n?\(Numbers are estimates\)$/.test(note);note=note.replace(/\n?\n?\(Numbers are estimates\)$/,'');
- let story='';if(src.story||src.type==='story'){const i=note.indexOf('\n\nNote: ');story=i<0?note:note.slice(0,i);note=i<0?'':note.slice(i+8)}
- Object.assign(f,{cid,ref:src.ref||'',placeLabel:src.ref?'':(src.placeLabel||''),pillar:src.pillar||'',other:!src.ref&&!!src.placeLabel,picking:false,acts:(src.activities||[]).filter(a=>a!=='photo'&&a!=='story'),m:{...(src.m||{})},est,story,note,
-  consentBy:src.consentBy||'',child:!!src.child,guardian:src.guardian||'',lat:src.lat??null,lng:src.lng??null,gps:src.lat?'kept':'off',date:src.date,
+ const f=newReport(['visit','served','business','story'].includes(src.type)?src.type:'');let note=String(src.note||'');
+ const est=/\n?\n?\(Numbers are estimates\)$/.test(note);note=note.replace(/\n?\n?\(Numbers are estimates\)$/,'');
+ let story='';if(src.type==='story'){const i=note.indexOf('\n\nNote: ');story=i<0?note:note.slice(0,i);note=i<0?'':note.slice(i+8)}
+ const people=src.people&&src.people.length?src.people.map(p=>({...p})):src.consentBy?[{name:src.consentBy,agreed:true,child:!!src.child,guardian:src.guardian||''}]:[];
+ Object.assign(f,{cid,ref:src.ref||(src.placeLabel?'__other':''),placeLabel:src.ref?'':(src.placeLabel||''),pillar:src.pillar||'',m:{...(src.m||{})},est,story,note,people,
+  lat:src.lat??null,lng:src.lng??null,approx:!!src.approx,gps:src.lat!=null?'kept':'off',date:src.date||today(),
   photos:q?[...(q.photos||[])]:[],oldPhotos:q?(q.photoStart||0):(src.photoCount||(src.photos||[]).length||0),voice:q?q.voice||null:null,
   edit:q?(q.edit?'sent':'queue'):'sent',wasStatus:q?null:src.status});
- f.mk=Object.keys(f.m);
- if(f.acts.length)openSec(f,'what');if(f.mk.length)openSec(f,'nums');if(f.photos.length||f.oldPhotos)openSec(f,'photo');if(f.voice)openSec(f,'voice');if(f.story)openSec(f,'story');if(f.note)openSec(f,'note');
  U.rp=f;render();scrollTo(0,0)}
-function locate(){const f=U.rp;if(!f||!navigator.geolocation){if(f){f.gps='off';paintGps()}return}
- try{navigator.geolocation.getCurrentPosition(p=>{if(U.rp!==f)return;f.lat=+p.coords.latitude.toFixed(5);f.lng=+p.coords.longitude.toFixed(5);f.acc=Math.round(p.coords.accuracy);f.gps='on';paintGps()},()=>{if(U.rp===f){f.gps='off';paintGps()}},{timeout:12000,maximumAge:300000,enableHighAccuracy:true})}catch{f.gps='off';paintGps()}}
-const gpsLine=f=>f.gps==='kept'?`<span class="gps on">${FICO.pin} ${ft('gpsKept')}</span>`:f.gps==='on'?`<span class="gps on">${FICO.pin} ${ft('gpsOn')}${f.acc?` (±${f.acc} m)`:''}</span>`:f.gps==='wait'?`<span class="gps">${FICO.pin} ${ft('gpsWait')}</span>`:`<span class="gps">${FICO.pin} ${ft('gpsOff')}</span>`;
+function locate(){const f=U.rp;if(!f)return;f.gps='wait';paintGps();if(!navigator.geolocation){f.gps='off';return paintGps()}
+ try{navigator.geolocation.getCurrentPosition(p=>{if(U.rp!==f)return;f.lat=+p.coords.latitude.toFixed(5);f.lng=+p.coords.longitude.toFixed(5);f.acc=Math.round(p.coords.accuracy);f.approx=false;f.gps='on';paintGps()},
+  ()=>{if(U.rp===f){f.gps='off';paintGps()}},{timeout:15000,maximumAge:300000,enableHighAccuracy:true})}catch{f.gps='off';paintGps()}}
+const gpsLine=f=>f.gps==='kept'?`<span class="gps on">${FICO.pin} ${ft('gpsKept')}</span>`
+ :f.gps==='on'?`<span class="gps on">${FICO.pin} ${ft('gpsOn')}${f.acc?` (±${f.acc} m)`:''}</span>`
+ :f.gps==='wait'?`<span class="gps">${FICO.pin} ${ft('gpsWait')}</span>`
+ :`<span class="gps off">${FICO.pin} ${ft('gpsOff')} ${f.ref&&f.ref!=='__other'?ft('gpsFallback'):''} <button class="linkbtn" data-f="gps">${ft('tryAgain')}</button></span>`;
 function paintGps(){const g=$('#gpsline');if(g&&U.rp)g.innerHTML=gpsLine(U.rp)}
-const secHead=(k,title)=>`<div class="sechead"><h2>${title}</h2><button class="xbtn" data-f="close" data-k="${k}" aria-label="${ft('remove')} ${title}">×</button></div>`;
-function placePicker(f){
- const s=f.search.toLowerCase(),hit=n=>!s||n.toLowerCase().includes(s);
- const recent=(S.myPlaces||[]).filter(p=>hit(p.ref?place(p.ref).name:p.name)).slice(0,4);
- const btn=(p)=>p.ref?`<button class="${f.ref===p.ref?'on':''}" data-f="place" data-k="${p.ref}"><span class="dot" style="background:${PCOL[place(p.ref).pillar]}"></span>${esc(place(p.ref).name)}</button>`
-  :`<button class="${!f.ref&&f.placeLabel===p.name?'on':''}" data-f="myplace" data-k="${esc(p.name)}" data-p="${p.pillar||''}"><span class="dot" style="background:${PCOL[p.pillar]||'#999'}"></span>${esc(p.name)}</button>`;
- const all=PLACES.filter(p=>hit(p.name)&&!recent.some(r=>r.ref===p.id));
- return `<input class="fsearch" data-fi="search" value="${esc(f.search)}" placeholder="${ft('searchPlace')}" aria-label="${ft('searchPlace')}">
-  ${recent.length?`<p class="mini-h">${ft('recentPlaces')}</p><div class="pgrid">${recent.map(btn).join('')}</div>`:''}
-  ${all.length?`<p class="mini-h">${ft('sitesH')}</p><div class="pgrid">${all.map(p=>btn({ref:p.id})).join('')}</div>`:''}
-  <button class="addrow ${f.other?'on':''}" data-f="other">+ ${ft('elsewhere')}</button>
-  ${f.other?`<label for="f-pl">${ft('placeName')}</label><input id="f-pl" data-fi="placeLabel" value="${esc(f.placeLabel)}" autocomplete="off" enterkeyhint="done">
-   <p class="mini-h">${ft('area')}</p><div class="seg2">${Object.entries(P).map(([k,v])=>`<button class="${f.pillar===k?'on':''}" data-f="pillar" data-k="${k}"><span class="dot" style="background:${PCOL[k]}"></span>${v}</button>`).join('')}</div>
-   ${f.placeLabel.trim()?`<button class="sm" style="margin-top:12px" data-f="placedone">${ft('done')}</button>`:''}`:''}`}
+const tag=req=>`<span class="reqtag ${req?'':'opt'}">${req?ft('required'):ft('optional')}</span>`;
+const step=(n,title,req,body,id)=>`<section class="fcard" id="${id}"><h2><span class="stepn">${n}</span>${title}${tag(req)}</h2>${body}</section>`;
+function placeSelect(f){
+ const rec=(S.myPlaces||[]).slice(0,4),opt=(v,l,sel)=>`<option value="${esc(v)}" ${sel?'selected':''}>${esc(l)}</option>`;
+ return `<label class="sr" for="f-place">${ft('where')}</label><select id="f-place" data-fsel="place" class="${f.ref?'':'empty'}">
+  <option value="" ${f.ref?'':'selected'} disabled>${ft('pickPlace')}</option>
+  ${rec.length?`<optgroup label="${ft('recentPlaces')}">${rec.map(p=>p.ref?opt(p.ref,place(p.ref).name,false):opt('mine:'+p.name,p.name,false)).join('')}</optgroup>`:''}
+  ${Object.entries(P).map(([k,v])=>`<optgroup label="${v}">${PLACES.filter(p=>p.pillar===k).map(p=>opt(p.id,p.name,f.ref===p.id)).join('')}</optgroup>`).join('')}
+  <optgroup label="—">${opt('__other',ft('elsewhere'),f.ref==='__other')}</optgroup></select>
+  ${f.ref==='__other'?`<label for="f-pl">${ft('placeName')}</label><input id="f-pl" data-fi="placeLabel" value="${esc(f.placeLabel)}" autocomplete="off" enterkeyhint="done">`:''}
+  <label for="f-area">${ft('area')} ${tag(true)}</label><select id="f-area" data-fsel="pillar" ${f.ref&&f.ref!=='__other'?'disabled':''}>
+   <option value="" disabled ${f.pillar?'':'selected'}>${ft('areaPick')}</option>${Object.entries(P).map(([k,v])=>`<option value="${k}" ${f.pillar===k?'selected':''}>${v}</option>`).join('')}</select>
+  ${f.ref&&f.ref!=='__other'?`<p class="hint">${ft('areaSet')}</p>`:''}
+  <div id="gpsline" class="gpswrap">${gpsLine(f)}</div>`}
+function counter(k,req){const f=U.rp;return `<div class="counter"><label for="c-${k}">${COUNTERS[k]||k} ${tag(req)}</label>
+ <div class="crow"><button class="ghost" data-f="inc" data-k="${k}" data-d="-1" aria-label="Minus one">−</button><input id="c-${k}" data-fnum="${k}" type="number" inputmode="numeric" min="0" value="${f.m[k]??''}" placeholder="${req?'0':''}"><button data-f="inc" data-k="${k}" data-d="1" aria-label="Plus one">+1</button></div>
+ ${k!=='revenue'&&k!=='hours'?`<div class="row" style="gap:6px;margin-top:8px">${[5,10].map(n=>`<button class="sm ghost" data-f="inc" data-k="${k}" data-d="${n}">+${n}</button>`).join('')}<button class="sm" data-f="tally" data-k="${k}">${FICO.count} ${ft('tapCount')}</button></div>`:''}</div>`}
+const needPeople=f=>f.photos.length||f.oldPhotos||f.voice||(f.type==='story');
 function composer(f){
- const needConsent=f.photos.length||f.oldPhotos||f.voice||f.story.trim(),chosen=f.ref||(f.other&&f.placeLabel.trim());
- const avail=DETAILS.filter(([k])=>!f.open.includes(k));
- const S_={
-  what:()=>`<section class="fcard" id="sec-what">${secHead('what',ft('what'))}<div class="agrid">${ACTS.map(([k,,,ic])=>`<button class="${f.acts.includes(k)?'on':''}" data-f="act" data-k="${k}" aria-pressed="${f.acts.includes(k)}">${FICO[ic]}<span>${actLabel(k)}</span></button>`).join('')}</div></section>`,
-  nums:()=>`<section class="fcard" id="sec-nums">${secHead('nums',ft('nums'))}
-   ${f.mk.map(k=>`<div class="counter"><div class="row" style="justify-content:space-between;gap:6px"><label for="c-${k}">${COUNTERS[k]||k}</label>${f.mk.length>1?`<button class="linkbtn" data-f="rmnum" data-k="${k}">${ft('remove')}</button>`:''}</div>
-    <div class="crow"><button class="ghost" data-f="inc" data-k="${k}" data-d="-1" aria-label="Minus one">−</button><input id="c-${k}" data-fnum="${k}" type="number" inputmode="numeric" min="0" value="${f.m[k]??''}" placeholder="0"><button data-f="inc" data-k="${k}" data-d="1" aria-label="Plus one">+1</button></div>
-    <div class="row" style="gap:6px;margin-top:8px">${[5,10].map(n=>`<button class="sm ghost" data-f="inc" data-k="${k}" data-d="${n}">+${n}</button>`).join('')}${k!=='revenue'&&k!=='hours'?`<button class="sm" data-f="tally" data-k="${k}">${FICO.count} ${ft('tapCount')}</button>`:''}</div></div>`).join('')}
-   ${Object.keys(COUNTERS).some(k=>!f.mk.includes(k))?`<details class="morenums"><summary>+ ${ft('otherNum')}</summary><div class="row" style="gap:6px;margin-top:8px">${Object.keys(COUNTERS).filter(k=>!f.mk.includes(k)).map(k=>`<button class="chip" data-f="addnum" data-k="${k}">${COUNTERS[k]}</button>`).join('')}</div></details>`:''}
-   <label class="chk"><input type="checkbox" data-fc="est" ${f.est?'checked':''}>${ft('estimate')}</label></section>`,
-  photo:()=>`<section class="fcard" id="sec-photo">${secHead('photo',ft('qPhoto'))}
-   ${f.oldPhotos?`<p class="muted" style="margin:0 0 8px">${f.oldPhotos} ${ft('photosSent')}</p>`:''}
+ let n=0;const nums=numsFor(f),req=nums.some(x=>x[1]);
+ if(needPeople(f)&&!f.people.length)f.people=[{name:'',agreed:false,child:false,guardian:''}];
+ return `${f.edit?`<div class="editbar"><b>${ft('editing')}</b>${f.edit==='sent'?`<span>${f.wasStatus==='approved'?ft('editApproved'):ft('editSent')}</span>`:''}</div>`:''}
+ ${step(++n,ft('where'),true,placeSelect(f),'sec-where')}
+ ${step(++n,ft('kind'),true,kindCards(f.type,'type'),'sec-kind')}
+ ${step(++n,ft('date'),true,`<label class="sr" for="f-date">${ft('date')}</label><input id="f-date" type="date" data-fi="date" value="${f.date}" max="${today()}">`,'sec-date')}
+ ${nums.length?step(++n,ft('nums'),req,nums.map(([k,r])=>counter(k,r)).join('')+`<label class="chk"><input type="checkbox" data-fc="est" ${f.est?'checked':''}>${ft('estimate')}</label>`,'sec-nums'):''}
+ ${f.type==='story'?step(++n,ft('story'),true,`<textarea data-fi="story" id="f-story" rows="5" placeholder="${ft('storyHint')}" aria-label="${ft('story')}">${esc(f.story)}</textarea>
+   <p class="hint" style="margin-top:12px">${ft('voice')}</p>${f.voice?`<audio controls src="${f.voice}" style="width:100%;margin-bottom:8px"></audio>`:''}
+   <button class="bigbtn ${U.rec?'rec':''}" data-f="rec">${FICO.story}<span>${U.rec?ft('stop'):f.voice?ft('recordAgain'):ft('record')}</span></button>`,'sec-story'):''}
+ ${step(++n,ft('photos'),false,`${f.oldPhotos?`<p class="muted" style="margin:0 0 8px">${f.oldPhotos} ${ft('photosSent')}</p>`:''}
    ${f.photos.length?`<div class="thumbs">${f.photos.map((p,i)=>`<span><img src="${p}" alt="Photo ${i+1}"><button data-f="rmphoto" data-k="${i}" aria-label="Remove photo">×</button></span>`).join('')}</div>`:''}
    <label class="bigbtn" for="f-photo">${FICO.camera}<span>${f.photos.length?ft('addAnother'):ft('addPhoto')}</span></label><input id="f-photo" type="file" accept="image/*" capture="environment" multiple hidden>
-   ${f.psize?`<p class="muted" style="margin:0">${f.psize}</p>`:''}</section>`,
-  voice:()=>`<section class="fcard" id="sec-voice">${secHead('voice',ft('voice'))}
-   ${f.voice?`<audio controls src="${f.voice}" style="width:100%;margin-bottom:8px"></audio>`:''}
-   <button class="bigbtn ${U.rec?'rec':''}" data-f="rec">${FICO.story}<span>${U.rec?ft('stop'):f.voice?ft('recordAgain'):ft('record')}</span></button></section>`,
-  story:()=>`<section class="fcard" id="sec-story">${secHead('story',ft('story'))}<textarea data-fi="story" rows="4" placeholder="${ft('storyHint')}" aria-label="${ft('story')}">${esc(f.story)}</textarea></section>`,
-  note:()=>`<section class="fcard" id="sec-note">${secHead('note',ft('note'))}<textarea id="f-note" data-fi="note" rows="2" placeholder="${ft('noteHint')}" aria-label="${ft('note')}">${esc(f.note)}</textarea></section>`};
- return `${f.edit?`<div class="editbar"><b>${ft('editing')}</b>${f.edit==='sent'&&f.wasStatus==='approved'?`<span>${ft('editApproved')}</span>`:f.edit==='sent'?`<span>${ft('editSent')}</span>`:''}</div>`:''}
- <section class="fcard" id="sec-where"><h2>${ft('where')}</h2>
-  ${chosen&&!f.picking?`<div class="chosen"><span class="dot" style="background:${PCOL[f.ref?place(f.ref).pillar:f.pillar]||'#999'}"></span><b>${esc(f.ref?place(f.ref).name:f.placeLabel)}</b><button class="linkbtn" data-f="pick">${ft('change')}</button></div>`:placePicker(f)}
-  <div id="gpsline">${gpsLine(f)}</div></section>
- ${DETAILS.filter(([k])=>f.open.includes(k)).map(([k])=>S_[k]()).join('')}
- ${needConsent?`<section class="fcard consent" id="sec-consent"><h2>${ft('consent')}</h2><p class="muted" style="margin:0 0 8px">${ft('consentWhy')}</p><label for="f-cb">${ft('who')}</label><input id="f-cb" data-fi="consentBy" value="${esc(f.consentBy)}">
-  <label class="chk"><input type="checkbox" data-fc="child" ${f.child?'checked':''}>${ft('child')}</label>${f.child?`<label for="f-g">${ft('guardian')}</label><input id="f-g" data-fi="guardian" value="${esc(f.guardian)}">`:''}</section>`:''}
- ${avail.length?`<section class="adddetails"><h2 class="fh2">${f.open.length?ft('addMore'):ft('addDetails')}</h2><div class="dgrid">${avail.map(([k,l,ic])=>`<button data-f="open" data-k="${k}">${FICO[ic]}<span>${ft(l)}</span></button>`).join('')}</div></section>`:''}
+   ${f.psize?`<p class="muted" style="margin:0">${f.psize}</p>`:''}`,'sec-photo')}
+ ${needPeople(f)?step(++n,ft('people'),true,`<p class="hint" style="margin-top:0">${ft('peopleWhy')}</p>${f.people.map((p,i)=>`<div class="person-row">
+   <label for="pp-${i}">${ft('personName')}</label><div class="row" style="gap:8px;flex-wrap:nowrap"><input id="pp-${i}" data-pp="${i}" data-pk="name" value="${esc(p.name)}" autocomplete="off">${f.people.length>1?`<button class="xbtn" data-f="rmperson" data-k="${i}" aria-label="${ft('removePerson')}">×</button>`:''}</div>
+   <label class="chk"><input type="checkbox" data-pp="${i}" data-pk="agreed" ${p.agreed?'checked':''}>${ft('agreed')}</label>
+   <label class="chk"><input type="checkbox" data-pp="${i}" data-pk="child" ${p.child?'checked':''}>${ft('child')}</label>
+   ${p.child?`<label for="pg-${i}">${ft('guardian')}</label><input id="pg-${i}" data-pp="${i}" data-pk="guardian" value="${esc(p.guardian)}">`:''}</div>`).join('')}
+   <button class="sm ghost" data-f="addperson">${ft('addPerson')}</button>`,'sec-people'):''}
+ ${step(++n,ft('note'),false,`<textarea id="f-note" data-fi="note" rows="2" placeholder="${ft('noteHint')}" aria-label="${ft('note')}">${esc(f.note)}</textarea>`,'sec-note')}
+ <p class="auto">${ft('recordedBy')}: <b>${esc(U.user||ft('you'))}</b><br>${ft('reviewNote')}</p>
  <p id="ferr2" role="alert" class="ferr"></p>
  <div class="savebar"><button class="ghost" data-f="cancel">${ft('cancel')}</button><button data-f="save">${f.edit?ft('saveChanges'):ft('save')}</button></div>`}
 const tallyView=()=>`<div class="tally" role="dialog" aria-label="${ft('tapCount')}"><p>${COUNTERS[U.tally.k]||U.tally.k}</p>
  <button class="tapper" data-f="tap" aria-label="Add one"><b>${U.tally.n}</b><span>${ft('tapCount')}</span></button>
  <div class="row" style="justify-content:center"><button class="ghost" data-f="tundo">${ft('undo')}</button><button data-f="tdone">${ft('done')}</button></div></div>`;
-const primaryType=f=>f.story.trim()||f.voice?'story':f.acts.includes('business')?'business':f.acts.includes('built')?'built':['helped','food','school','training'].some(a=>f.acts.includes(a))?'served':f.acts.includes('visit')?'visit':'report';
-function saveReport(){const f=U.rp,err=$('#ferr2'),bad=m=>{err.textContent=m;err.scrollIntoView({behavior:'smooth',block:'center'})};
- const m={};f.mk.forEach(k=>{const v=f.m[k];if(v!==''&&v!=null&&+v>0)m[k]=+v});
- if(!f.acts.length&&!Object.keys(m).length&&!f.photos.length&&!f.oldPhotos&&!f.voice&&!f.story.trim()&&!f.note.trim())return bad(ft('needOne'));
- if((f.photos.length||f.oldPhotos||f.voice||f.story.trim())&&!f.consentBy.trim())return bad(ft('needConsent'));
- if(f.child&&!f.guardian.trim())return bad(ft('needGuardian'));
- const p=f.ref?place(f.ref):null,pillar=p?p.pillar:(f.pillar||(f.acts.includes('school')?'education':f.acts.includes('business')?'jobs':'needs'));
- const label=f.ref?'':(f.placeLabel.trim()||(f.gps==='on'?`GPS ${f.lat}, ${f.lng}`:'Place not given'));
- const mp=f.ref?{ref:f.ref}:f.placeLabel.trim()?{name:f.placeLabel.trim(),pillar}:null; /* remember places for next time */
- if(mp){S.myPlaces=[mp,...(S.myPlaces||[]).filter(x=>mp.ref?x.ref!==mp.ref:x.name!==mp.name)].slice(0,6)}
+function saveReport(){const f=U.rp,err=$('#ferr2'),bad=(m,id)=>{err.textContent=m;const s=document.getElementById(id);(s||err).scrollIntoView({behavior:'smooth',block:'start'});s?.classList.add('bad');setTimeout(()=>s?.classList.remove('bad'),2500)};
+ if(!f.ref)return bad(ft('errPlace'),'sec-where');
+ if(f.ref==='__other'&&!f.placeLabel.trim())return bad(ft('errPlaceName'),'sec-where');
+ const p=f.ref!=='__other'?place(f.ref):null,pillar=p?p.pillar:f.pillar;
+ if(!pillar)return bad(ft('errArea'),'sec-where');
+ if(!f.type)return bad(ft('errKind'),'sec-kind');
+ if(!f.date||f.date>today())return bad(ft('errDate'),'sec-date');
+ const nums=numsFor(f),m={};
+ for(const [k,r] of nums){const v=f.m[k];if(v===''||v==null){if(r)return bad(ft('errNum'),'sec-nums');continue}m[k]=Math.max(0,+v)}
+ if(f.type==='story'&&!f.story.trim()&&!f.voice)return bad(ft('errStory'),'sec-story');
+ const people=needPeople(f)?f.people.filter(x=>x.name.trim()||x.agreed):[];
+ if(needPeople(f)&&(!people.length||people.some(x=>!x.name.trim()||!x.agreed)))return bad(ft('errPeople'),'sec-people');
+ if(people.some(x=>x.child&&!String(x.guardian||'').trim()))return bad(ft('errGuardian'),'sec-people');
+ /* Location is required and automatic: the phone's GPS, or the project's location if GPS isn't available. */
+ let lat=f.lat,lng=f.lng,approx=!!f.approx;if(lat==null&&p){lat=p.lat;lng=p.lng;approx=true}
+ const label=p?'':f.placeLabel.trim();
+ const mp=p?{ref:p.id}:{name:label,pillar};S.myPlaces=[mp,...(S.myPlaces||[]).filter(x=>mp.ref?x.ref!==mp.ref:x.name!==mp.name)].slice(0,6);
  const story=f.story.trim(),note=[story,f.note.trim()?(story?'Note: ':'')+f.note.trim():'',f.est?'(Numbers are estimates)':''].filter(Boolean).join('\n\n');
- const acts=[...new Set([...f.acts,...(f.photos.length||f.oldPhotos?['photo']:[]),...(story||f.voice?['story']:[])])];
- const rec={cid:f.cid,ref:f.ref||null,placeLabel:label,pillar,activities:acts,type:primaryType(f),date:f.date,m,note,photos:f.photos,voice:f.voice,story:primaryType(f)==='story',consentBy:f.consentBy.trim(),child:f.child,guardian:f.guardian.trim(),by:U.user||'You (field app)',lat:f.lat??(p?p.lat:null),lng:f.lng??(p?p.lng:null),mine:true,saved:Date.now()};
- if(f.edit==='sent'){rec.edit=true;rec.photoStart=f.oldPhotos}
+ const ppl=people.map(x=>({name:x.name.trim(),agreed:!!x.agreed,child:!!x.child,guardian:x.child?String(x.guardian||'').trim():''}));
+ const rec={form:2,cid:f.cid,ref:p?p.id:null,placeLabel:label,pillar,type:f.type,activities:[f.type,...(f.photos.length||f.oldPhotos?['photo']:[])],date:f.date,m,note,photos:f.photos,voice:f.voice,story:f.type==='story',
+  people:ppl,consentBy:ppl.map(x=>x.name).join(', '),child:ppl.some(x=>x.child),guardian:ppl.filter(x=>x.child).map(x=>x.guardian).join(', '),
+  by:U.user||'You (field app)',lat,lng,approx,mine:true,saved:Date.now()};
+ if(f.edit==='sent'){rec.edit=true;rec.photoStart=f.oldPhotos;rec.oldPhotos=f.oldPhotos}
  const i=S.queue.findIndex(q=>q.cid===f.cid);if(i>=0)S.queue[i]=rec;else S.queue.push(rec);
  U.rp=null;save();toast(U.api&&!U.user?ft('savedSignIn'):online()?ft('savedOn'):ft('savedOff'));render();scrollTo(0,0);if(online())setTimeout(sync,400)}
+/* Photos are resized to 1024 px and saved as ~60% JPEG on the phone, before anything is sent. */
 async function compress(file){const img=await createImageBitmap(file);const k=Math.min(1,1024/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.6)}
 /* re-render the report without losing scroll position or the keyboard */
 function refreshF(){const y=scrollY,a=document.activeElement?.id;render();scrollTo(0,y);if(a)document.getElementById(a)?.focus()}
-const goTo=id=>setTimeout(()=>document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'center'}),40);
 
 document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-f]');if(!b)return;const a=b.dataset.f,k=b.dataset.k,f=U.rp;
  const F={
   home(){ev.preventDefault();U.rp=null;render()},ping(){U.net='checking';paintNet();checkNet()},lang(){U.lang=U.lang==='en'?'pij':'en';f?refreshF():render()},
-  signin(){U.back='field';location.hash='admin'},new(){startReport()},quick(){startReport(k)},sendnow(){sync(true)},edit(){editReport(k)},
-  open(){openSec(f,k);refreshF();goTo('sec-'+k);if(k==='photo')setTimeout(()=>$('#f-photo')?.click(),200);if(k==='story'||k==='note')setTimeout(()=>$(`#sec-${k} textarea`)?.focus(),300)},
-  close(){f.open=f.open.filter(x=>x!==k);if(k==='what')f.acts=[];if(k==='nums'){f.m={};f.mk=[];f.est=false}if(k==='photo')f.photos=[];if(k==='voice')f.voice=null;if(k==='story')f.story='';if(k==='note')f.note='';refreshF()},
-  pick(){f.picking=true;refreshF()},placedone(){f.picking=false;f.search='';refreshF()},
-  place(){f.ref=k;f.other=false;f.placeLabel='';f.picking=false;f.search='';refreshF()},
-  myplace(){f.ref='';f.other=true;f.placeLabel=k;f.pillar=b.dataset.p||'';f.picking=false;f.search='';refreshF()},
-  other(){f.other=!f.other;f.ref='';refreshF();if(f.other)setTimeout(()=>$('#f-pl')?.focus(),50)},
-  pillar(){f.pillar=k;refreshF()},
-  act(){f.acts=f.acts.includes(k)?f.acts.filter(x=>x!==k):[...f.acts,k];refreshF()},
+  signin(){U.back='field';location.hash='admin'},sendnow(){sync(true)},edit(){editReport(k)},new(){startReport(k)},gps(){locate()},
+  type(){f.type=k;refreshF()},
   inc(){f.m[k]=Math.max(0,(+f.m[k]||0)+(+b.dataset.d));const el=document.getElementById('c-'+k);if(el)el.value=f.m[k];else refreshF()},
-  addnum(){f.mk.push(k);refreshF();setTimeout(()=>document.getElementById('c-'+k)?.focus(),50)},
-  rmnum(){f.mk=f.mk.filter(x=>x!==k);delete f.m[k];refreshF()},
   tally(){U.tally={k,n:+f.m[k]||0};render()},
   tap(){U.tally.n++;const t=b.querySelector('b');if(t)t.textContent=U.tally.n;try{navigator.vibrate?.(15)}catch{}},
   tundo(){U.tally.n=Math.max(0,U.tally.n-1);render()},
   tdone(){f.m[U.tally.k]=U.tally.n;U.tally=null;render();setTimeout(()=>document.getElementById('sec-nums')?.scrollIntoView({block:'start'}),30)},
   rmphoto(){f.photos.splice(+k,1);refreshF()},
+  addperson(){f.people.push({name:'',agreed:false,child:false,guardian:''});refreshF();setTimeout(()=>document.getElementById('pp-'+(f.people.length-1))?.focus(),50)},
+  rmperson(){f.people.splice(+k,1);refreshF()},
   async rec(){if(U.rec){U.rec.stop();return}
    try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const r=new MediaRecorder(st,{audioBitsPerSecond:16000});const ch=[];r.ondataavailable=x=>ch.push(x.data);
     r.onstop=()=>{st.getTracks().forEach(t=>t.stop());const fr=new FileReader();fr.onload=()=>{f.voice=fr.result;U.rec=null;refreshF()};fr.readAsDataURL(new Blob(ch,{type:r.mimeType}))};
@@ -1143,14 +1221,17 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-f]
  };
  if(F[a]){ev.preventDefault();await F[a]()}});
 document.addEventListener('input',ev=>{const t=ev.target,f=U.rp;if(!f)return;
- if(t.dataset.fi){f[t.dataset.fi]=t.value;if(t.dataset.fi==='search'){const y=scrollY;render();const s=document.querySelector('[data-fi=search]');s.focus();s.setSelectionRange(s.value.length,s.value.length);scrollTo(0,y)}
-  if(t.dataset.fi==='placeLabel'&&!!$('[data-f=placedone]')!==!!t.value.trim())refreshF();
-  if(t.dataset.fi==='story'){const had=!!$('#sec-consent'),need=!!(f.photos.length||f.oldPhotos||f.voice||f.story.trim());if(had!==need)refreshF()}}
- if(t.dataset.fnum)f.m[t.dataset.fnum]=t.value===''?'':Math.max(0,+t.value)});
+ if(t.dataset.fi)f[t.dataset.fi]=t.value;
+ if(t.dataset.fnum)f.m[t.dataset.fnum]=t.value===''?'':Math.max(0,+t.value);
+ if(t.dataset.pp&&t.type!=='checkbox')f.people[+t.dataset.pp][t.dataset.pk]=t.value});
 document.addEventListener('change',async ev=>{const t=ev.target,f=U.rp;if(!f)return;
  if(t.dataset.fc){f[t.dataset.fc]=t.checked;refreshF()}
+ if(t.dataset.pp&&t.type==='checkbox'){f.people[+t.dataset.pp][t.dataset.pk]=t.checked;if(t.dataset.pk==='child')refreshF()}
+ if(t.dataset.fsel==='place'){const v=t.value;if(v.startsWith('mine:')){const mp=(S.myPlaces||[]).find(x=>x.name===v.slice(5));f.ref='__other';f.placeLabel=mp.name;f.pillar=mp.pillar||''}
+  else{f.ref=v;if(v!=='__other'){f.placeLabel='';f.pillar=place(v).pillar}else f.pillar=''}refreshF();if(v==='__other')setTimeout(()=>$('#f-pl')?.focus(),50)}
+ if(t.dataset.fsel==='pillar'){f.pillar=t.value}
  if(t.id==='f-photo'){let before=0,after=0;for(const file of t.files){before+=file.size;try{const d=await compress(file);f.photos.push(d);after+=d.length*0.75}catch{}}
-  f.psize=`${(before/1024).toFixed(0)} KB → ${(after/1024).toFixed(0)} KB (shrunk to save data)`;refreshF()}});
+  f.psize=`${(before/1024).toFixed(0)} KB → ${(after/1024).toFixed(0)} KB (${ft('shrunk')})`;refreshF()}});
 
 /* demo-mode sync (GitHub Pages, no server): move the queue into this browser's "database" */
 function sync(manual){if(U.api)return apiSync(manual);if(!online()||!S.queue.length)return;const n=S.queue.length;
@@ -1173,7 +1254,7 @@ V.checklist=()=>{const R=[
 ['Admin','Separate staff login with MFA and 3 roles','#admin','Code 482913'],['Admin','Today screen (instead of a dashboard)','#admin','Could Have → built'],
 ['Admin','Inquiries: thread, reply, notes, owner, status, filters, CSV','#admin',''],['Admin','5-business-day flag','#admin',''],
 ['Admin','Drafts → publish → version history','#admin',''],['Admin','Consent + guardian rule + withdraw','#admin',''],['Admin','Audit log','#admin',''],
-['Field','One flexible report: jump to any part (place, activities, numbers, photos, story)','#field','Quick actions: Photo, Story, Count people, Check in'],['Field','Unlisted places + several activities per report','#field','Typed place names are remembered on the phone'],['Field','Tap-to-count for crowds','#field',''],['Field','Clear “did my stuff send?”','#field',''],
+['Field','Required fields: project or business, pillar, entry type (visit, people served, business metrics, story), date','#field','Dropdowns for project and pillar; four big buttons for the entry type'],['Field','Location (GPS) and recorded-by filled in automatically','#field','If GPS fails, the project’s location is used and marked as approximate'],['Field','Numbers asked for depend on the entry type','#field','People served: number of people. Business: employees, hours, monthly revenue'],['Field','Photos optional; consent recorded for each person shown (name + agreed, guardian for under 18)','#field','Checked on the phone and again on the server'],['Field','Review status: Pending, Approved or Rejected','#admin','Dropdown on each report in Staff admin › Field reports'],['Field','Unlisted places; tap-to-count for crowds; edit a report later','#field',''],['Field','Under 1 MB first load; main text in about 4 s on slow 3G','#field','Fonts hosted with the site; photos 40–90 KB and lazy-loaded; no video'],['Field','Clear “did my stuff send?”','#field',''],
 ['Field','Works offline; queue saved on phone; live online/offline badge (pings the server)','#field','OKR 2 test under Demo tools below'],['Field','Photo shrink on phone + data estimate','#field',''],
 ['Field','Voice note','#field','Uses the phone mic on the live site'],['Field','Real GPS (falls back to site location)','#field',''],['Field','Pijin / English toggle','#field','Pijin wording needs a native speaker to check'],
 ['Field','Installable app (PWA)','#field','manifest.json + sw.js'],['Field','Conflict: see both, choose','#field',''],
@@ -1208,6 +1289,7 @@ document.addEventListener('change',async ev=>{const t=ev.target;
   if(t.name==='type'&&t.type==='radio')formToggle();
   const a=t.dataset.act;if(!a)return;
   if(a==='filter'){U.f[t.dataset.k]=t.value;render()}
+  if(a==='rstatus'){const x=S.entries.find(z=>z.id===t.dataset.id);const old=x.status;x.status=t.value;log(`${x.id} review status: ${old} → ${t.value}`);toast(t.value==='approved'?'Approved — now on the public site':`Marked ${t.value}`);render();return}
   if(a==='status'||a==='owner'){const q=S.inquiries.find(x=>x.id===t.dataset.id);const old=q[a];q[a]=t.value;
     if(a==='owner'){S.overrides.push({id:q.id,same:t.value===triage(q).owner});toast('Email sent to '+t.value+' (preview)')}
     if(a==='status'&&t.value!=='New'&&!q.responded)q.responded=day(0);log(`${q.id} ${a}: ${old||'—'} → ${t.value}`);render()}
@@ -1292,7 +1374,8 @@ async function loadPublic(){
   S.problems=site.problems.map(p=>({...p,milestones:MS}));
 }
 async function loadAdmin(){
-  const [pending,inq,staff]=await Promise.all([api('GET','/api/admin/entries?status=pending'),api('GET','/api/admin/inquiries'),api('GET','/api/admin/staff')]);
+  const [pending,inq,staff,recent]=await Promise.all([api('GET','/api/admin/entries?status=pending'),api('GET','/api/admin/inquiries'),api('GET','/api/admin/staff'),api('GET','/api/admin/entries?status=recent')]);
+  S.reviewed=recent.reverse();
   S.entries=S.entries.filter(e=>e.status==='approved').concat(pending);
   S.inquiries=inq.map(q=>({...q,owner:q.owner||''}));
   STAFF.length=0;staff.forEach(s=>{STAFF.push(s.name);STAFF_IDS[s.name]=s.id});
@@ -1371,7 +1454,9 @@ document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.
   try{await H[a]();if(!['csv','sync'].includes(a)){if(a!=='tab')await refresh();else render()}}catch(e){fail(e)}
 },true);
 
-document.addEventListener('change',async ev=>{if(!U.api)return;const t=ev.target,a=t.dataset.act;if(a!=='status'&&a!=='owner')return;ev.stopImmediatePropagation();
+document.addEventListener('change',async ev=>{if(!U.api)return;const t=ev.target,a=t.dataset.act;
+  if(a==='rstatus'){ev.stopImmediatePropagation();try{await api('POST',`/api/admin/entries/${t.dataset.id}/review`,{decision:t.value});toast(t.value==='approved'?'Approved — now on the public site':`Marked ${t.value}`);await refresh()}catch(e){fail(e)}return}
+  if(a!=='status'&&a!=='owner')return;ev.stopImmediatePropagation();
   try{await api('PATCH',`/api/admin/inquiries/${t.dataset.id}`,a==='status'?{status:t.value}:{owner:STAFF_IDS[t.value]||null});await refresh()}catch(e){fail(e)}},true);
 
 async function boot(){

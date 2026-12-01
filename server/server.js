@@ -23,8 +23,8 @@ app.use(helmet({
     directives: {
       defaultSrc: ["'self'"],
       scriptSrc: ["'self'", "'unsafe-inline'"],
-      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-      fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      fontSrc: ["'self'"],
       imgSrc: ["'self'", 'data:', 'blob:'],
       mediaSrc: ["'self'", 'data:', 'blob:'],
       connectSrc: ["'self'"],
@@ -67,6 +67,7 @@ const root = path.join(__dirname, '..');
 const pub = ['index.html', 'sw.js', 'manifest.json', 'favicon.ico', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 pub.forEach(f => app.get('/' + f, (req, res) => res.sendFile(path.join(root, f), { maxAge: f === 'sw.js' || f === 'index.html' ? 0 : '7d' })));
 app.use('/img', express.static(path.join(root, 'img'), { maxAge: '30d' }));
+app.use('/fonts', express.static(path.join(root, 'fonts'), { maxAge: '365d', immutable: true }));
 app.use('/brand', express.static(path.join(root, 'brand'), { maxAge: '7d', index: 'index.html' }));
 app.get('/', (req, res) => res.sendFile(path.join(root, 'index.html')));
 
