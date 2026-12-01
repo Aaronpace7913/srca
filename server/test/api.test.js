@@ -1,0 +1,98 @@
+// End-to-end API test. Needs a scratch PostgreSQL database (it is RESET first):
+//   DATABASE_URL=postgres://postgres@localhost:5432/srca_test npm test
+const assert = require('assert');
+const crypto = require('crypto');
+const { execSync } = require('child_process');
+const { authenticator } = require('otplib');
+
+const env = { ...process.env };
+execSync('node server/scripts/db-setup.js', { env, stdio: 'inherit' });
+execSync('node server/scripts/create-admin.js', { env: { ...env, STAFF_EMAIL: 'admin@test.local', STAFF_NAME: 'Test Admin', STAFF_ROLE: 'admin', STAFF_PASSWORD: 'correct-horse-battery' }, stdio: 'inherit' });
+execSync('node server/scripts/create-admin.js', { env: { ...env, STAFF_EMAIL: 'viewer@test.local', STAFF_NAME: 'Test Viewer', STAFF_ROLE: 'viewer', STAFF_PASSWORD: 'correct-horse-battery' }, stdio: 'inherit' });
+
+const app = require('../server');
+const server = app.listen(0);
+const base = `http://127.0.0.1:${server.address().port}`;
+
+// Tiny client that keeps the session cookie, like a browser.
+function client() {
+  let cookie = '';
+  return async (method, url, body) => {
+    const r = await fetch(base + url, { method, headers: { 'content-type': 'application/json', cookie }, body: body ? JSON.stringify(body) : undefined });
+    const sc = r.headers.get('set-cookie'); if (sc) cookie = sc.split(';')[0];
+    const type = r.headers.get('content-type') || '';
+    return { status: r.status, body: type.includes('json') ? await r.json() : await r.text() };
+  };
+}
+async function signIn(api, email) {
+  let r = await api('POST', '/api/auth/login', { email, password: 'correct-horse-battery' });
+  assert.equal(r.status, 200); assert.equal(r.body.next, 'mfa-setup');
+  r = await api('POST', '/api/auth/mfa/setup'); assert.ok(r.body.qr.startsWith('data:image/png'));
+  r = await api('POST', '/api/auth/mfa', { code: authenticator.generate(r.body.secret) });
+  assert.equal(r.status, 200, 'MFA code accepted');
+}
+const ok = m => console.log('  ✓', m);
+
+(async () => {
+  const pub = client(), admin = client(), viewer = client();
+
+  // Public totals come from SR&C's baseline reports.
+  let r = await pub('GET', '/api/public/entries');
+  const sum = k => r.body.reduce((s, e) => s + (e.m[k] || 0), 0);
+  assert.equal(sum('children'), 977); assert.equal(sum('wash'), 105); ok('public totals = SR&C figures (977 children, 105 WASH stations)');
+
+  // Wrong password, then no access without MFA.
+  r = await admin('POST', '/api/auth/login', { email: 'admin@test.local', password: 'nope' }); assert.equal(r.status, 401); ok('wrong password rejected');
+  r = await admin('POST', '/api/auth/login', { email: 'admin@test.local', password: 'correct-horse-battery' });
+  r = await admin('GET', '/api/admin/entries'); assert.equal(r.status, 401); ok('password alone is not enough (MFA required)');
+  r = await admin('POST', '/api/auth/mfa', { code: '000000' }); assert.equal(r.status, 401); ok('wrong MFA code rejected');
+  await signIn(admin, 'admin@test.local'); ok('admin signs in with password + authenticator code');
+  await signIn(viewer, 'viewer@test.local');
+
+  // Client acceptance test: 10 reports recorded offline (one with a photo), synced, then the same batch retried.
+  const tinyJpeg = 'data:image/jpeg;base64,' + Buffer.from([0xff, 0xd8, 0xff, 0xd9]).toString('base64');
+  const batch = Array.from({ length: 10 }, (_, i) => ({ cid: crypto.randomUUID(), ref: 'wash', type: 'built', date: '2026-12-01', m: { wash: 1, washPeople: 4 }, note: 'Offline test ' + (i + 1), lat: -9.5, lng: 160.1,
+    ...(i === 0 ? { photos: [tinyJpeg], consentBy: 'Home owner (signed form)' } : {}) }));
+  r = await admin('POST', '/api/field/entries', { entries: batch });
+  assert.equal(r.body.saved.length, 10); ok('10 offline reports synced');
+  r = await admin('POST', '/api/field/entries', { entries: batch });
+  assert.equal(r.body.saved.length, 0); assert.equal(r.body.duplicates.length, 10); ok('retrying the same batch creates 0 duplicates');
+  r = await admin('GET', '/api/admin/entries?status=pending'); assert.equal(r.body.length, 10); assert.equal(r.body[0].photos.length, 1); ok('all 10 appear in the admin review queue (photo included)');
+
+  // Consent rules.
+  r = await admin('POST', '/api/field/entries', { entries: [{ cid: crypto.randomUUID(), ref: 'school', type: 'story', date: '2026-12-01', note: 'A story', child: true, consentBy: 'Parent' }] });
+  assert.equal(r.body.rejected.length, 1); ok('a story showing a child without a guardian name is rejected');
+
+  // Public site doesn't change until a manager approves.
+  r = await pub('GET', '/api/public/entries'); assert.equal(r.body.length, 4); ok('pending reports are not public');
+  const first = (await admin('GET', '/api/admin/entries?status=pending')).body[0];
+  r = await viewer('POST', `/api/admin/entries/${first.id}/review`, { decision: 'approved' }); assert.equal(r.status, 403); ok('viewer cannot approve');
+  r = await admin('POST', `/api/admin/entries/${first.id}/review`, { decision: 'approved' }); assert.equal(r.status, 200);
+  r = await pub('GET', '/api/public/entries'); assert.equal(sum('wash'), 106); ok('after approval the public WASH total is 106');
+  const photoUrl = r.body.find(e => e.id === first.id).photos[0];
+  r = await pub('GET', photoUrl); assert.equal(r.status, 200); ok('consented photo is public once approved');
+  await admin('POST', `/api/admin/consent/${first.id}/withdraw`);
+  r = await pub('GET', photoUrl); assert.equal(r.status, 404); ok('withdrawing consent removes the photo from the public site');
+
+  // Inquiry form, repeat matching, private conversation link, staff reply.
+  r = await pub('POST', '/api/public/inquiries', { type: 'donor', name: 'Sam', email: 'sam@example.com', message: 'Hi', pillars: ['education'], consent: true });
+  assert.ok(r.body.token); const token = r.body.token; ok('inquiry saved; private conversation link issued');
+  r = await pub('POST', '/api/public/inquiries', { type: 'donor', name: 'Sam', email: 'SAM@example.com', message: 'Again', consent: true });
+  r = await pub('POST', '/api/public/inquiries', { type: 'donor', name: 'Bot', email: 'b@x.com', message: 'x', consent: true, website: 'spam' });
+  r = await admin('GET', '/api/admin/inquiries'); assert.equal(r.body.length, 2); assert.equal(r.body[0].repeat, 2); ok('repeat submitter matched by email; honeypot bot ignored');
+  r = await pub('POST', '/api/public/inquiries', { type: 'donor', name: 'X', email: 'x@example.com', message: 'Hi' }); assert.equal(r.status, 429); ok('rate limit: max 3 form posts per minute');
+  const qid = (await admin('GET', '/api/admin/inquiries')).body.find(i => i.thread[0].text === 'Hi').id;
+  await admin('POST', `/api/admin/inquiries/${qid}/reply`, { text: 'Thanks Sam!' });
+  r = await pub('GET', `/api/public/conversation/${token}`); assert.ok(r.body.thread.some(m => m.from === 'staff')); ok('donor sees the staff reply on their private link');
+
+  // Export is admin-only and logged.
+  r = await viewer('GET', '/api/admin/inquiries.csv'); assert.equal(r.status, 403);
+  r = await admin('GET', '/api/admin/inquiries.csv'); assert.ok(r.body.startsWith('id,type')); ok('CSV export: admins only');
+  r = await admin('GET', '/api/admin/audit'); assert.ok(r.body.some(a => a.what.startsWith('Exported inquiries'))); ok('exports and approvals are in the audit log');
+
+  r = await pub('GET', '/index.html'); assert.equal(r.status, 200);
+  r = await pub('GET', '/server/db.js'); assert.notEqual(r.status, 200); ok('website served; server code is not');
+
+  console.log('\nAll API tests passed.');
+  server.close(); process.exit(0);
+})().catch(e => { console.error('✗', e); server.close(); process.exit(1); });

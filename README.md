@@ -28,9 +28,13 @@ Website, staff admin and offline field app for **Solomon Rise & Care**, a non-pr
 - **The field app is a PWA, not a Kotlin app.** The brief asks for "a mobile web app (installable as a progressive web app)". It shares the same server and database as the website and works on any cheap Android through Chrome.
 - **System fonts, inline icons, lazy photos.** This keeps first load small on slow 3G.
 
+## Server and database
+
+The Node.js + PostgreSQL server (staff login with MFA, field app sync, CRM, approvals) is in `server/` and `db/`. See **[docs/SERVER.md](docs/SERVER.md)** to run it and test it.
+
 ## Still to build (team)
 
-Node/Express + PostgreSQL backend (IS 402/403) · real login, MFA and sessions (cookies) · IndexedDB + background photo upload · real email (SPF/DKIM/DMARC) · AI API · AWS Beanstalk deployment (IS 404) · handoff docs.
+IndexedDB + background photo upload · ERD + normalization spreadsheet (IS 402) · real email (SPF/DKIM/DMARC) · AI API · AWS Beanstalk deployment (IS 404) · handoff docs.
 
 ## Working together
 
