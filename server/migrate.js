@@ -16,6 +16,17 @@ const STEPS = [
   `ALTER TABLE field_entry ADD CONSTRAINT field_entry_place_check CHECK (place_id IS NOT NULL OR place_label IS NOT NULL)`,
   // 2026-12: field staff can edit a report after it syncs.
   `ALTER TABLE field_entry ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ`,
+  // 2026-12: SR&C field-entry requirements - consent for each person shown, and whether the
+  // location is the phone's GPS or the project's location (when GPS wasn't available).
+  `ALTER TABLE field_entry ADD COLUMN IF NOT EXISTS location_approx BOOLEAN NOT NULL DEFAULT FALSE`,
+  `CREATE TABLE IF NOT EXISTS consent_person (
+    consent_person_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    consent_id    INTEGER NOT NULL REFERENCES consent(consent_id) ON DELETE CASCADE,
+    person_name   TEXT NOT NULL,
+    agreed        BOOLEAN NOT NULL,
+    is_child      BOOLEAN NOT NULL DEFAULT FALSE,
+    guardian_name TEXT,
+    CHECK (NOT is_child OR guardian_name IS NOT NULL))`,
 ];
 
 module.exports = async function migrate() {

@@ -10,6 +10,10 @@ const { requireStaff, audit, clean, wrap } = require('../lib');
 const TYPES = ['visit', 'served', 'built', 'business', 'story', 'report'];
 const ACTIVITIES = ['visit', 'helped', 'built', 'food', 'school', 'training', 'business', 'story', 'photo', 'other'];
 const PILLARS = ['education', 'needs', 'jobs'];
+// The four kinds of report in SR&C's requirements. Older app versions may still send the others.
+const FORM_TYPES = ['visit', 'served', 'business', 'story'];
+// Numbers each kind of report must include (0 is allowed; blank is not).
+const NEEDS = { served: ['served'], business: ['employees', 'hours', 'revenue'] };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Places and metrics the app can offer (cached on the phone for offline use).
@@ -23,9 +27,17 @@ router.post('/entries', requireStaff, wrap(async (req, res) => {
   const saved = [], duplicates = [], rejected = [], photos = [];
   for (const e of items) {
     if (!UUID.test(String(e.cid)) || !TYPES.includes(e.type) || !/^\d{4}-\d{2}-\d{2}$/.test(String(e.date))) { rejected.push(e.cid); continue; }
-    const hasMedia = (e.photos || []).length || e.type === 'story' || e.voice;
-    if (hasMedia && !clean(e.consentBy)) { rejected.push(e.cid); continue; }           // consent required for photos and stories
-    if (e.child && !clean(e.guardian)) { rejected.push(e.cid); continue; }              // children need a guardian's consent
+    const hasMedia = (e.photos || []).length || e.oldPhotos || e.type === 'story' || e.voice;
+    const people = consentPeople(e);
+    // Consent is recorded for each person shown when there are photos or a story;
+    // every person must have agreed, and a child needs a parent or guardian's name.
+    if (hasMedia && (!people.length || people.some(p => !p.name || !p.agreed || (p.child && !p.guardian)))) { rejected.push(e.cid); continue; }
+    if (e.form === 2) { // reports from the current app: check the required fields
+      if (!FORM_TYPES.includes(e.type) || !PILLARS.includes(e.pillar) || e.date > today()) { rejected.push(e.cid); continue; }
+      if ((NEEDS[e.type] || []).some(k => num((e.m || {})[k]) == null)) { rejected.push(e.cid); continue; }
+      if (e.type === 'story' && !clean(e.note)) { rejected.push(e.cid); continue; }
+    }
+    e._people = people;
     const result = await tx(async t => {
       if (e.edit) return editEntry(t, req, e, hasMedia, photos);
       // A listed place (ref) or a place the field worker typed in (placeLabel + focus area).
@@ -34,17 +46,16 @@ router.post('/entries', requireStaff, wrap(async (req, res) => {
       if (!place && !label) return 'rejected';
       const pillarCode = PILLARS.includes(e.pillar) ? e.pillar : null;
       const acts = (Array.isArray(e.activities) ? e.activities : []).filter(a => ACTIVITIES.includes(a));
-      const ins = await t(`INSERT INTO field_entry (client_id, place_id, place_label, pillar_id, activities, entry_type, entry_date, latitude, longitude, note, recorded_by)
-        VALUES ($1,$2,$3,(SELECT pillar_id FROM pillar WHERE code=$4),$5,$6,$7,$8,$9,$10,$11) ON CONFLICT (client_id) DO NOTHING RETURNING entry_id`,
-        [e.cid, place ? place.place_id : null, place ? null : label, place ? null : pillarCode, acts, e.type, e.date, num(e.lat), num(e.lng), clean(e.note, 4000) || null, req.session.staff.id]);
+      const ins = await t(`INSERT INTO field_entry (client_id, place_id, place_label, pillar_id, activities, entry_type, entry_date, latitude, longitude, location_approx, note, recorded_by)
+        VALUES ($1,$2,$3,(SELECT pillar_id FROM pillar WHERE code=$4),$5,$6,$7,$8,$9,$10,$11,$12) ON CONFLICT (client_id) DO NOTHING RETURNING entry_id`,
+        [e.cid, place ? place.place_id : null, place ? null : label, place ? null : pillarCode, acts, e.type, e.date, num(e.lat), num(e.lng), !!e.approx, clean(e.note, 4000) || null, req.session.staff.id]);
       if (!ins.length) return 'duplicate';
       const id = ins[0].entry_id;
       for (const [code, v] of Object.entries(e.m || {})) {
         if (num(v) == null || num(v) < 0) continue;
         await t('INSERT INTO entry_metric (entry_id, metric_id, value) SELECT $1, metric_id, $3 FROM metric WHERE code=$2', [id, code, num(v)]);
       }
-      if (hasMedia) await t('INSERT INTO consent (entry_id, given_by, given_on, is_child, guardian_name) VALUES ($1,$2,$3,$4,$5)',
-        [id, clean(e.consentBy, 200), e.date, !!e.child, clean(e.guardian, 200) || null]);
+      if (hasMedia) await saveConsent(t, id, e);
       (e.photos || []).slice(0, 6).forEach((p, i) => photos.push([id, p, i]));
       return 'saved';
     });
@@ -69,17 +80,15 @@ async function editEntry(t, req, e, hasMedia, photos) {
   if (!place && !label) return 'rejected';
   const acts = (Array.isArray(e.activities) ? e.activities : []).filter(a => ACTIVITIES.includes(a));
   await t(`UPDATE field_entry SET place_id=$2, place_label=$3, pillar_id=(SELECT pillar_id FROM pillar WHERE code=$4), activities=$5, entry_type=$6,
-      entry_date=$7, latitude=$8, longitude=$9, note=$10, review_status='pending', reviewed_by=NULL, reviewed_at=NULL, updated_at=now()
+      entry_date=$7, latitude=$8, longitude=$9, location_approx=$11, note=$10, review_status='pending', reviewed_by=NULL, reviewed_at=NULL, updated_at=now()
     WHERE entry_id=$1`,
-    [fe.entry_id, place ? place.place_id : null, place ? null : label, place ? null : (PILLARS.includes(e.pillar) ? e.pillar : null), acts, e.type, e.date, num(e.lat), num(e.lng), clean(e.note, 4000) || null]);
+    [fe.entry_id, place ? place.place_id : null, place ? null : label, place ? null : (PILLARS.includes(e.pillar) ? e.pillar : null), acts, e.type, e.date, num(e.lat), num(e.lng), clean(e.note, 4000) || null, !!e.approx]);
   await t('DELETE FROM entry_metric WHERE entry_id=$1', [fe.entry_id]);
   for (const [code, v] of Object.entries(e.m || {})) {
     if (num(v) == null || num(v) < 0) continue;
     await t('INSERT INTO entry_metric (entry_id, metric_id, value) SELECT $1, metric_id, $3 FROM metric WHERE code=$2', [fe.entry_id, code, num(v)]);
   }
-  if (hasMedia) await t(`INSERT INTO consent (entry_id, given_by, given_on, is_child, guardian_name) VALUES ($1,$2,$3,$4,$5)
-      ON CONFLICT (entry_id) DO UPDATE SET given_by=EXCLUDED.given_by, is_child=EXCLUDED.is_child, guardian_name=EXCLUDED.guardian_name`,
-    [fe.entry_id, clean(e.consentBy, 200), e.date, !!e.child, clean(e.guardian, 200) || null]);
+  if (hasMedia) await saveConsent(t, fe.entry_id, e);
   // New photos are numbered after the ones already sent, so a retried edit can't add the same photo twice.
   const start = Math.max(0, Math.min(50, parseInt(e.photoStart, 10) || 0));
   (e.photos || []).slice(0, 6).forEach((p, i) => photos.push([fe.entry_id, p, start + i]));
@@ -91,15 +100,36 @@ router.get('/mine', requireStaff, wrap(async (req, res) => {
   const rows = await q(`
     SELECT fe.entry_id, fe.client_id AS cid, p.code AS ref, fe.place_label, COALESCE(pl.code, epl.code) AS pillar, fe.activities, fe.entry_type AS type,
       to_char(fe.entry_date,'YYYY-MM-DD') AS date, fe.latitude::float AS lat, fe.longitude::float AS lng, fe.note, fe.review_status AS status,
-      c.given_by, c.is_child, c.guardian_name, (SELECT count(*)::int FROM photo ph WHERE ph.entry_id=fe.entry_id) AS photo_count,
+      c.given_by, c.is_child, c.guardian_name, fe.location_approx,
+      (SELECT json_agg(json_build_object('name',cp.person_name,'agreed',cp.agreed,'child',cp.is_child,'guardian',cp.guardian_name)) FROM consent_person cp WHERE cp.consent_id=c.consent_id) AS people,
+      (SELECT count(*)::int FROM photo ph WHERE ph.entry_id=fe.entry_id) AS photo_count,
       COALESCE((SELECT json_object_agg(m.code, em.value::float) FROM entry_metric em JOIN metric m USING (metric_id) WHERE em.entry_id=fe.entry_id), '{}') AS m
     FROM field_entry fe LEFT JOIN place p ON p.place_id=fe.place_id LEFT JOIN pillar pl ON pl.pillar_id=p.pillar_id LEFT JOIN pillar epl ON epl.pillar_id=fe.pillar_id
     LEFT JOIN consent c ON c.entry_id=fe.entry_id
     WHERE fe.recorded_by=$1 AND fe.entry_type<>'baseline' ORDER BY COALESCE(fe.updated_at, fe.created_at) DESC LIMIT 30`, [req.session.staff.id]);
   res.json(rows.map(r => ({ cid: r.cid, ref: r.ref, placeLabel: r.place_label, pillar: r.pillar, activities: r.activities || [], type: r.type, date: r.date,
-    lat: r.lat, lng: r.lng, note: r.note || '', status: r.status, story: r.type === 'story', consentBy: r.given_by || '', child: !!r.is_child, guardian: r.guardian_name || '',
+    lat: r.lat, lng: r.lng, note: r.note || '', status: r.status, story: r.type === 'story', consentBy: r.given_by || '', child: !!r.is_child, guardian: r.guardian_name || '', people: r.people || [], approx: r.location_approx,
     photoCount: r.photo_count, m: r.m })));
 }));
+
+// One consent record per report, plus one row per person shown (name, agreed, child + guardian).
+// Older app versions sent a single consentBy name; that becomes one person.
+function consentPeople(e) {
+  const list = Array.isArray(e.people) && e.people.length ? e.people
+    : clean(e.consentBy) ? [{ name: e.consentBy, agreed: true, child: !!e.child, guardian: e.guardian }] : [];
+  return list.slice(0, 30).map(p => ({ name: clean(p.name, 200), agreed: p.agreed === true, child: !!p.child, guardian: clean(p.guardian, 200) }));
+}
+async function saveConsent(t, entryId, e) {
+  const people = e._people, kids = people.filter(p => p.child);
+  const [c] = await t(`INSERT INTO consent (entry_id, given_by, given_on, is_child, guardian_name) VALUES ($1,$2,$3,$4,$5)
+      ON CONFLICT (entry_id) DO UPDATE SET given_by=EXCLUDED.given_by, is_child=EXCLUDED.is_child, guardian_name=EXCLUDED.guardian_name, withdrawn_at=NULL
+      RETURNING consent_id`,
+    [entryId, people.map(p => p.name).join(', ').slice(0, 1000), e.date, kids.length > 0, kids.length ? kids.map(p => p.guardian).join(', ').slice(0, 1000) : null]);
+  await t('DELETE FROM consent_person WHERE consent_id=$1', [c.consent_id]);
+  for (const p of people) await t('INSERT INTO consent_person (consent_id, person_name, agreed, is_child, guardian_name) VALUES ($1,$2,$3,$4,$5)',
+    [c.consent_id, p.name, p.agreed, p.child, p.child ? p.guardian : null]);
+}
+const today = () => new Date(Date.now() + 11 * 3600e3).toISOString().slice(0, 10); // Solomon Islands time (UTC+11)
 
 // Background photo upload for a report that already synced (lets photos resume after a dropout).
 router.post('/entries/:cid/photos', requireStaff, wrap(async (req, res) => {

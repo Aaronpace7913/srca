@@ -76,6 +76,29 @@ const ok = m => console.log('  ✓', m);
   ok('the writer can edit a synced report; numbers replaced, photo added once, marked Edited');
   r = await admin('GET', '/api/field/mine'); assert.ok(r.body.some(e => e.cid === tv.cid && e.m.served === 41 && e.photoCount === 1)); ok('field app lists your own reports so you can reopen them');
 
+  // SR&C's required field-entry rules (current app sends form: 2).
+  const base = { form: 2, ref: 'cafe', pillar: 'jobs', date: '2026-12-01', lat: -9.43, lng: 159.95 };
+  r = await admin('POST', '/api/field/entries', { entries: [{ ...base, cid: crypto.randomUUID(), type: 'business', m: { employees: 6, hours: 120 } }] });
+  assert.equal(r.body.rejected.length, 1); ok('business report without monthly revenue is rejected');
+  r = await admin('POST', '/api/field/entries', { entries: [{ ...base, cid: crypto.randomUUID(), type: 'business', m: { employees: 6, hours: 120, revenue: 0 } }] });
+  assert.equal(r.body.saved.length, 1); ok('business report with employees, hours and revenue (0 allowed) is saved');
+  r = await admin('POST', '/api/field/entries', { entries: [{ ...base, cid: crypto.randomUUID(), type: 'served', m: {} }] });
+  assert.equal(r.body.rejected.length, 1); ok('"people served" report needs the number of people');
+  r = await admin('POST', '/api/field/entries', { entries: [{ ...base, cid: crypto.randomUUID(), type: 'visit', pillar: '', m: {} }] });
+  assert.equal(r.body.rejected.length, 1); ok('pillar is required');
+  r = await admin('POST', '/api/field/entries', { entries: [{ ...base, cid: crypto.randomUUID(), type: 'story', note: 'A story', people: [{ name: 'Mary K.', agreed: false }] }] });
+  assert.equal(r.body.rejected.length, 1); ok('story is rejected unless every person shown agreed');
+  const sc = crypto.randomUUID(), two = [{ name: 'Mary K.', agreed: true }, { name: 'Ben K.', agreed: true, child: true, guardian: 'Mary K.' }];
+  r = await admin('POST', '/api/field/entries', { entries: [{ ...base, cid: sc, type: 'story', note: 'Mary and Ben now have clean water.', photos: [tinyJpeg], people: two }] });
+  assert.deepEqual(r.body.saved, [sc]);
+  r = await admin('GET', '/api/admin/entries?status=pending'); const st = r.body.find(e => e.cid === sc);
+  assert.equal(st.people.length, 2); assert.ok(st.people[1].child && st.people[1].guardian === 'Mary K.'); assert.ok(st.by);
+  ok('consent recorded for each person shown (name + agreed, guardian for a child); recorded-by set automatically');
+  await admin('POST', `/api/admin/entries/${st.id}/review`, { decision: 'approved' });
+  r = await admin('POST', `/api/admin/entries/${st.id}/review`, { decision: 'pending' }); assert.equal(r.status, 200);
+  r = await admin('GET', '/api/admin/entries?status=pending'); assert.ok(r.body.some(e => e.cid === sc));
+  ok('review status can be set to pending, approved or rejected, and changed later');
+
   // Consent rules.
   r = await admin('POST', '/api/field/entries', { entries: [{ cid: crypto.randomUUID(), ref: 'school', type: 'story', date: '2026-12-01', note: 'A story', child: true, consentBy: 'Parent' }] });
   assert.equal(r.body.rejected.length, 1); ok('a story showing a child without a guardian name is rejected');
