@@ -10,7 +10,7 @@ const { clean, isEmail, wrap } = require('../lib');
 // Stories are only included when consent is active (and a guardian agreed for a child).
 router.get('/entries', wrap(async (req, res) => {
   const rows = await q(`
-    SELECT fe.entry_id, fe.client_id, p.code AS ref, pl.code AS pillar, fe.entry_type AS type,
+    SELECT fe.entry_id, fe.client_id, p.code AS ref, COALESCE(pl.code, epl.code) AS pillar, fe.entry_type AS type, fe.place_label, fe.activities,
            to_char(fe.entry_date,'YYYY-MM-DD') AS date, fe.latitude AS lat, fe.longitude AS lng,
            fe.note, COALESCE(su.full_name, fe.recorded_label, 'Field staff') AS by,
            (SELECT json_object_agg(m.code, em.value) FROM entry_metric em JOIN metric m USING (metric_id)
@@ -18,7 +18,8 @@ router.get('/entries', wrap(async (req, res) => {
            (SELECT json_agg(ph.photo_id) FROM photo ph WHERE ph.entry_id = fe.entry_id) AS photo_ids,
            c.given_by, c.is_child, c.guardian_name, c.withdrawn_at
     FROM field_entry fe
-    JOIN place p ON p.place_id = fe.place_id JOIN pillar pl ON pl.pillar_id = p.pillar_id
+    LEFT JOIN place p ON p.place_id = fe.place_id LEFT JOIN pillar pl ON pl.pillar_id = p.pillar_id
+    LEFT JOIN pillar epl ON epl.pillar_id = fe.pillar_id
     LEFT JOIN staff_user su ON su.staff_id = fe.recorded_by
     LEFT JOIN consent c ON c.entry_id = fe.entry_id
     WHERE fe.review_status = 'approved'
@@ -27,7 +28,7 @@ router.get('/entries', wrap(async (req, res) => {
   res.json(rows
     .filter(r => r.type !== 'story' || consentOk(r))
     .map(r => ({
-      id: 'E-' + r.entry_id, cid: r.client_id, ref: r.ref, pillar: r.pillar, type: r.type, date: r.date,
+      id: 'E-' + r.entry_id, cid: r.client_id, ref: r.ref, placeLabel: r.place_label, activities: r.activities || [], pillar: r.pillar, type: r.type, date: r.date,
       lat: r.lat == null ? null : +r.lat, lng: r.lng == null ? null : +r.lng,
       note: r.note, by: r.by, status: 'approved', story: r.type === 'story',
       m: Object.fromEntries(Object.entries(r.m || {}).map(([k, v]) => [k, +v])),

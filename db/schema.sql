@@ -64,8 +64,11 @@ CREATE TABLE metric (
 CREATE TABLE field_entry (
   entry_id      INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   client_id     UUID NOT NULL UNIQUE,          -- generated on the phone; makes sync idempotent
-  place_id      INTEGER NOT NULL REFERENCES place(place_id),
-  entry_type    TEXT NOT NULL CHECK (entry_type IN ('baseline','visit','served','built','business','story')),
+  place_id      INTEGER REFERENCES place(place_id),            -- NULL when the report is at a place we don't list yet
+  place_label   TEXT,                                          -- typed by field staff for an unlisted place
+  pillar_id     SMALLINT REFERENCES pillar(pillar_id),         -- focus area for an unlisted place
+  activities    TEXT[] NOT NULL DEFAULT '{}',                  -- everything that happened (visit, helped, story ...)
+  entry_type    TEXT NOT NULL CHECK (entry_type IN ('baseline','visit','served','built','business','story','report')),
   entry_date    DATE NOT NULL,
   latitude      NUMERIC(8,5),
   longitude     NUMERIC(8,5),
@@ -75,7 +78,8 @@ CREATE TABLE field_entry (
   review_status TEXT NOT NULL DEFAULT 'pending' CHECK (review_status IN ('pending','approved','rejected')),
   reviewed_by   INTEGER REFERENCES staff_user(staff_id),
   reviewed_at   TIMESTAMPTZ,
-  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT field_entry_place_check CHECK (place_id IS NOT NULL OR place_label IS NOT NULL)
 );
 CREATE INDEX field_entry_status_idx ON field_entry(review_status);
 

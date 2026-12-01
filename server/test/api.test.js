@@ -7,6 +7,7 @@ const { authenticator } = require('otplib');
 
 const env = { ...process.env };
 execSync('node server/scripts/db-setup.js', { env, stdio: 'inherit' });
+execSync('node -e "require(\'./server/migrate\')().then(()=>require(\'./server/db\').pool.end())"', { env, stdio: 'inherit' }); // migrations are safe on a fresh schema
 execSync('node server/scripts/create-admin.js', { env: { ...env, STAFF_EMAIL: 'admin@test.local', STAFF_NAME: 'Test Admin', STAFF_ROLE: 'admin', STAFF_PASSWORD: 'correct-horse-battery' }, stdio: 'inherit' });
 execSync('node server/scripts/create-admin.js', { env: { ...env, STAFF_EMAIL: 'viewer@test.local', STAFF_NAME: 'Test Viewer', STAFF_ROLE: 'viewer', STAFF_PASSWORD: 'correct-horse-battery' }, stdio: 'inherit' });
 
@@ -59,13 +60,19 @@ const ok = m => console.log('  ✓', m);
   assert.equal(r.body.saved.length, 0); assert.equal(r.body.duplicates.length, 10); ok('retrying the same batch creates 0 duplicates');
   r = await admin('GET', '/api/admin/entries?status=pending'); assert.equal(r.body.length, 10); assert.equal(r.body[0].photos.length, 1); ok('all 10 appear in the admin review queue (photo included)');
 
+  // Flexible report: a place we don't list yet, several activities, counts.
+  r = await admin('POST', '/api/field/entries', { entries: [{ cid: crypto.randomUUID(), placeLabel: 'Tenaru village', pillar: 'needs', activities: ['visit', 'helped', 'food'], type: 'served', date: '2026-12-02', m: { served: 37 }, lat: -9.42, lng: 160.2 }] });
+  assert.equal(r.body.saved.length, 1); ok('report from an unlisted village with 3 activities saved');
+  r = await admin('GET', '/api/admin/entries?status=pending'); const tv = r.body.find(e => e.placeLabel === 'Tenaru village');
+  assert.ok(tv && tv.pillar === 'needs' && tv.activities.length === 3 && tv.m.served === 37); ok('admin sees the village name, focus area, activities and count');
+
   // Consent rules.
   r = await admin('POST', '/api/field/entries', { entries: [{ cid: crypto.randomUUID(), ref: 'school', type: 'story', date: '2026-12-01', note: 'A story', child: true, consentBy: 'Parent' }] });
   assert.equal(r.body.rejected.length, 1); ok('a story showing a child without a guardian name is rejected');
 
   // Public site doesn't change until a manager approves.
   r = await pub('GET', '/api/public/entries'); assert.equal(r.body.length, 4); ok('pending reports are not public');
-  const first = (await admin('GET', '/api/admin/entries?status=pending')).body[0];
+  const first = (await admin('GET', '/api/admin/entries?status=pending')).body.find(e => e.photos.length);
   r = await viewer('POST', `/api/admin/entries/${first.id}/review`, { decision: 'approved' }); assert.equal(r.status, 403); ok('viewer cannot approve');
   r = await admin('POST', `/api/admin/entries/${first.id}/review`, { decision: 'approved' }); assert.equal(r.status, 200);
   r = await pub('GET', '/api/public/entries'); assert.equal(sum('wash'), 106); ok('after approval the public WASH total is 106');

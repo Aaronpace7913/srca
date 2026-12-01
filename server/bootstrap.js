@@ -14,6 +14,7 @@ module.exports = async function bootstrap() {
     for (const f of ['schema.sql', 'seed.sql']) await pool.query(fs.readFileSync(path.join(__dirname, '../db', f), 'utf8'));
     console.log('Empty database: created tables and loaded SR&C data.');
   }
+  await require('./migrate')(); // safe, idempotent column updates for existing databases
   const [{ n }] = (await pool.query('SELECT COUNT(*)::int AS n FROM staff_user')).rows;
   const email = (process.env.INIT_ADMIN_EMAIL || '').toLowerCase().trim(), pw = process.env.INIT_ADMIN_PASSWORD || '';
   if (n === 0 && email && pw.length >= 12) {
