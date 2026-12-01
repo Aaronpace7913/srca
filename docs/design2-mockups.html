@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Design option 2 (Ocean dashboard): mockups</title>
+<style>
+/* Design option 2 for the INTEX board: one consistent "ocean dashboard" style across three screens.
+   Open #home, #field or #admin. Each screen is 940 x 672 so it matches the other board screenshots. */
+:root{--deep:#0B5560;--teal:#0E8F94;--sea:#E6F5F5;--coral:#F06B4F;--sun:#FFC94D;--ink:#14323A;--mute:#5E7A80;--card:#fff}
+*{box-sizing:border-box}html,body{margin:0;background:#E6F5F5;font:14px/1.4 "Segoe UI",system-ui,sans-serif;color:var(--ink)}
+.s{width:940px;height:672px;margin:0 auto;background:var(--sea);overflow:hidden;position:relative;display:none}.s:target{display:block}
+.bar{height:56px;background:var(--deep);color:#fff;display:flex;align-items:center;gap:22px;padding:0 24px}
+.bar .logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px;letter-spacing:.02em}
+.bar .logo i{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 50% 40%,var(--sun) 0 34%,var(--coral) 35% 60%,#fff 61%)}
+.bar nav{display:flex;gap:6px;margin-left:auto}.bar nav a{color:#cfe9ea;text-decoration:none;padding:6px 12px;border-radius:99px;font-size:13px}
+.bar nav a.on{background:#ffffff22;color:#fff}.bar .cta{background:var(--coral);color:#fff;border-radius:99px;padding:8px 16px;font-weight:700;font-size:13px}
+.card{background:var(--card);border-radius:16px;box-shadow:0 2px 10px rgb(11 85 96/.08)}
+h1,h2,h3{margin:0}
+/* home */
+.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;padding:22px 24px}
+.hero h1{font-size:34px;line-height:1.12;color:var(--deep)}
+.hero p{color:var(--mute);margin:10px 0 16px}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.tile{padding:14px 16px}.tile b{display:block;font-size:30px;color:var(--teal)}.tile span{color:var(--mute);font-size:13px}
+.tile.c b{color:var(--coral)}
+.feed{padding:16px}.feed h3{font-size:15px;margin-bottom:10px;color:var(--deep)}
+.post{display:grid;grid-template-columns:86px 1fr;gap:10px;margin-bottom:12px}.post img{width:86px;height:64px;object-fit:cover;border-radius:10px}
+.post b{font-size:13px}.post small{display:block;color:var(--mute);font-size:12px}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--sea);color:var(--teal)}
+.btns{display:flex;gap:10px}.btn{background:var(--teal);color:#fff;border-radius:12px;padding:11px 18px;font-weight:700}.btn.o{background:#fff;color:var(--teal);border:2px solid var(--teal)}
+.strip{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:0 24px}
+.strip .card{padding:12px 14px;display:flex;gap:10px;align-items:center}.strip .ic{width:38px;height:38px;border-radius:12px;background:var(--sea);display:grid;place-items:center;font-size:20px}
+/* field app (phone) */
+.phone{width:360px;height:596px;margin:10px auto 0;background:#fff;border-radius:30px;box-shadow:0 10px 30px rgb(11 85 96/.2);overflow:hidden;position:relative;border:8px solid var(--deep)}
+.ptop{background:var(--deep);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+.ptop b{font-size:16px}.off{background:var(--coral);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700}
+.queue{margin:12px 14px;background:#FFF4E0;border-radius:12px;padding:10px 12px;font-size:13px}.queue b{color:#9a5a00}
+.cam{margin:6px 14px;height:150px;border-radius:18px;background:linear-gradient(135deg,var(--teal),var(--deep));color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:17px}
+.cam i{width:62px;height:62px;border-radius:50%;border:4px solid #fff;display:grid;place-items:center;font-style:normal;font-size:28px}
+.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 14px}
+.q{border-radius:14px;padding:12px;background:var(--sea);font-weight:700;font-size:13.5px;color:var(--deep)}.q small{display:block;font-weight:400;color:var(--mute);font-size:11.5px;margin-top:2px}
+.q .e{font-size:22px;display:block;margin-bottom:4px}
+.counter{margin:4px 14px;display:flex;align-items:center;gap:8px;background:#fff;border:2px solid var(--sea);border-radius:14px;padding:8px 10px}
+.counter span{flex:1;font-size:13px}.counter b{font-size:22px;color:var(--teal);min-width:34px;text-align:center}.counter i{font-style:normal;width:34px;height:34px;border-radius:10px;background:var(--teal);color:#fff;display:grid;place-items:center;font-weight:800}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:62px;border-top:1px solid #e3eeee;display:grid;grid-template-columns:repeat(4,1fr);background:#fff}
+.tabs div{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--mute)}.tabs div b{font-size:19px}
+.tabs .on{color:var(--teal);font-weight:700}
+.side{position:absolute;left:24px;top:110px;width:240px;font-size:13px;color:var(--mute)}
+.side h3{color:var(--deep);font-size:18px;margin-bottom:8px}.side li{margin-bottom:6px}
+.side2{position:absolute;right:24px;top:110px;width:240px;font-size:13px;color:var(--mute)}
+/* admin kanban */
+.alay{display:grid;grid-template-columns:64px 1fr;height:616px}
+.rail{background:#fff;border-right:1px solid #dcebec;display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:16px}
+.rail div{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:18px;color:var(--mute)}.rail .on{background:var(--sea);color:var(--teal)}
+.amain{padding:18px 20px}
+.ahead{display:flex;align-items:center;gap:12px;margin-bottom:14px}.ahead h2{color:var(--deep);font-size:24px}
+.chips{display:flex;gap:6px;margin-left:auto}.chips span{background:#fff;border-radius:99px;padding:5px 12px;font-size:12px;color:var(--mute)}.chips .on{background:var(--teal);color:#fff}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.col{background:#d8eeee;border-radius:16px;padding:10px;min-height:470px}.col h3{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--deep);display:flex;justify-content:space-between;margin:2px 4px 10px}
+.col h3 span{background:#fff;border-radius:99px;padding:0 8px}
+.rc{background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;box-shadow:0 1px 4px rgb(11 85 96/.08)}
+.rc b{display:block;font-size:13.5px}.rc small{color:var(--mute);display:block}.rc .row{display:flex;gap:6px;margin-top:8px;align-items:center}
+.rc img{width:100%;height:70px;object-fit:cover;border-radius:8px;margin-top:6px}
+.tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px}.t1{background:#E6F5F5;color:var(--teal)}.t2{background:#FFF1EC;color:var(--coral)}.t3{background:#FFF7DD;color:#8a6500}
+.drag{color:var(--mute);font-size:12px;text-align:center;border:2px dashed #b9dcdc;border-radius:12px;padding:12px}
+</style></head><body>
+
+<!-- ============ Screen 1: public home ============ -->
+<section class="s" id="home">
+ <div class="bar"><div class="logo"><i></i>SR&amp;C</div><nav><a class="on">Home</a><a>Impact</a><a>Programs</a><a>Map</a><a>Reports</a><a>Contact</a></nav><span class="cta">Give now</span></div>
+ <div class="hero">
+  <div>
+   <span class="pill">Live impact dashboard · Solomon Islands</span>
+   <h1 style="margin-top:10px">See exactly what your gift does, family by family</h1>
+   <p>Numbers update as field staff report from Honiara and Makira. Every figure is approved by a manager first.</p>
+   <div class="tiles">
+    <div class="card tile"><b>977</b><span>children kept in school</span></div>
+    <div class="card tile c"><b>105</b><span>WASH stations built</span></div>
+    <div class="card tile"><b>110</b><span>local jobs created</span></div>
+    <div class="card tile c"><b>65</b><span>widows &amp; single mothers fed</span></div>
+   </div>
+   <div class="btns" style="margin-top:16px"><span class="btn">Give monthly</span><span class="btn o">Partner with us</span></div>
+  </div>
+  <div class="card feed"><h3>Latest from the field</h3>
+   <div class="post"><img src="../img/home-after.jpg" alt=""><div><span class="pill">Safe homes</span><b>Home repaired for a widow</b><small>Honiara · 2 days ago</small></div></div>
+   <div class="post"><img src="../img/wash-station.jpg" alt=""><div><span class="pill">Clean water</span><b>New WASH station</b><small>Serves a family of 9 · 4 days ago</small></div></div>
+   <div class="post"><img src="../img/education.jpg" alt=""><div><span class="pill">Education</span><b>Term 3 school fees paid</b><small>32 children · 1 week ago</small></div></div>
+   <div class="post"><img src="../img/business-class.jpg" alt=""><div><span class="pill">Jobs</span><b>Small business class</b><small>18 women · 2 weeks ago</small></div></div>
+  </div>
+ </div>
+ <div class="strip">
+  <div class="card"><div class="ic">🎓</div><div><b>Education</b><br><small style="color:var(--mute)">School fees, Nursery–Form 7</small></div></div>
+  <div class="card"><div class="ic">💧</div><div><b>Clean water &amp; shelter</b><br><small style="color:var(--mute)">Tanks, sinks, safe homes</small></div></div>
+  <div class="card"><div class="ic">🛠️</div><div><b>Job creation</b><br><small style="color:var(--mute)">A job first, then a business</small></div></div>
+ </div>
+</section>
+
+<!-- ============ Screen 2: field app ============ -->
+<section class="s" id="field">
+ <div class="bar"><div class="logo"><i></i>SR&amp;C Field</div><nav><a class="on">Capture</a><a>Queue</a><a>Help</a></nav><span class="cta">Offline mode</span></div>
+ <div class="side"><h3>Camera-first capture</h3><ul style="padding-left:18px;margin:0">
+  <li>Open the app and take a photo first; details come after</li><li>Big tiles for the 4 report types</li><li>Bottom tabs like WhatsApp: Capture, Queue, Places, Me</li><li>Orange banner whenever there's no signal</li></ul></div>
+ <div class="side2"><h3>Queue tab</h3><ul style="padding-left:18px;margin:0"><li>Lists reports waiting to send, each with its size</li><li>One "Send all" button when online</li><li>Swipe a report to edit or delete</li></ul></div>
+ <div class="phone">
+  <div class="ptop"><b>Capture</b><span class="off">● Offline</span></div>
+  <div class="queue"><b>3 reports waiting</b> · they'll send when you have signal (0.4 MB)</div>
+  <div class="cam"><i>📷</i>Take a photo to start</div>
+  <div class="qgrid">
+   <div class="q"><span class="e">📍</span>Visit<small>Check-in at a place</small></div>
+   <div class="q"><span class="e">👥</span>People helped<small>Count heads fast</small></div>
+   <div class="q"><span class="e">📊</span>Business<small>Workers, hours, sales</small></div>
+   <div class="q"><span class="e">💬</span>Story<small>Voice or text</small></div>
+  </div>
+  <div class="counter"><span>People helped today</span><i>−</i><b>24</b><i>+</i></div>
+  <div class="tabs"><div class="on"><b>📷</b>Capture</div><div><b>⏳</b>Queue</div><div><b>🗺️</b>Places</div><div><b>👤</b>Me</div></div>
+ </div>
+</section>
+
+<!-- ============ Screen 3: staff admin ============ -->
+<section class="s" id="admin">
+ <div class="bar"><div class="logo"><i></i>SR&amp;C Staff</div><nav><a>Inbox</a><a class="on">Review board</a><a>Content</a><a>Reports</a></nav><span class="cta">Export</span></div>
+ <div class="alay">
+  <div class="rail"><div>🏠</div><div class="on">🗂️</div><div>✉️</div><div>📝</div><div>🎓</div><div>🔒</div></div>
+  <div class="amain">
+   <div class="ahead"><h2>Field report review board</h2><div class="chips"><span class="on">All areas</span><span>Education</span><span>Water &amp; shelter</span><span>Jobs</span></div></div>
+   <div class="cols">
+    <div class="col"><h3>Pending <span>3</span></h3>
+     <div class="rc"><span class="tag t2">Safe homes</span><b>3 homes repaired</b><small>Daka M. · 25 Nov · GPS ✓</small><img src="../img/home-frame.jpg" alt=""><div class="row"><span class="tag t1">✓ consent</span><small style="margin-left:auto">drag to approve →</small></div></div>
+     <div class="rc"><span class="tag t1">Clean water</span><b>2 WASH stations · 9 people</b><small>Peter K. · 29 Nov · GPS ✓</small></div>
+     <div class="rc"><span class="tag t3">Education</span><b>Story: Form 3 student</b><small>Daka M. · 27 Nov · guardian ✓</small></div>
+    </div>
+    <div class="col"><h3>Approved <span>12</span></h3>
+     <div class="rc"><span class="tag t1">Clean water</span><b>WASH station, Kukum</b><small>Approved by Grace · on website</small><img src="../img/sink.jpg" alt=""></div>
+     <div class="rc"><span class="tag t3">Education</span><b>32 school fees paid</b><small>Approved by John · on website</small></div>
+     <div class="drag">Drop here to approve</div>
+    </div>
+    <div class="col"><h3>Rejected <span>1</span></h3>
+     <div class="rc"><span class="tag t2">Jobs</span><b>Café pilot: hours missing</b><small>Sent back to Peter K. with a note</small></div>
+     <div class="drag">Drop here to send back</div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+</body></html>
