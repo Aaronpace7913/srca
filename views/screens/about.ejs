@@ -29,4 +29,5 @@ ${S.site.board.length?`<div class="card"><p class="eyebrow">Board &amp; leadersh
 <div class="person" style="background:var(--bg);margin-top:10px"><div class="avatar" aria-hidden="true" style="background:var(--navy)">WV</div><div><b>World Vision</b><br><span class="muted">HER Project, possible pilot</span></div></div>
 ${S.inquiries.filter(q=>q.status==='Partner/Donor'&&q.org).map(q=>`<div class="person" style="background:var(--bg);margin-top:10px"><div class="avatar" aria-hidden="true">${esc(q.org[0])}</div><div><b>${esc(q.org.split('–')[0])}</b><br><span class="muted">${esc(q.type)}</span></div></div>`).join('')}</div>
 <div class="card"><p class="eyebrow">Work with us</p><h3>Become a partner</h3><p>Universities, other non-profits and businesses can partner with SR&amp;C.</p><a class="btn" href="#involved">Get involved</a></div>
-</div></section>`;
+</div></section>
+<section class="band"><div class="wrap">${gallery('people','Our people')}</div></section>`;
