@@ -45,19 +45,38 @@ app.use((req, res, next) => {
 // Field reports can carry a few photos that were already shrunk to ~100 KB each on the phone.
 app.use(express.json({ limit: '8mb' }));
 
+app.get('/api/health', (req, res) => res.json({ ok: true })); // used by Beanstalk's health check (no database needed)
+
 // Login sessions are stored in PostgreSQL so they survive restarts and work across
 // several servers behind the load balancer.
-app.use(session({
-  store: new PgSession({ pool: sessionPool, tableName: 'session' }),
-  name: 'srca.sid',
-  secret: process.env.SESSION_SECRET || 'dev-only-secret-change-me',
-  resave: false,
-  saveUninitialized: false,
-  cookie: { httpOnly: true, sameSite: 'lax', secure: PROD, maxAge: 8 * 60 * 60 * 1000 }, // 8 hours
-}));
+// The cookie-signing secret comes from the SESSION_SECRET setting if there is one. Otherwise the app
+// makes a long random secret the first time it starts and keeps it in the database (app_setting),
+// so every server shares it and nobody has to create or paste one by hand.
+let sessionMiddleware, sessionLoading;
+function loadSession() {
+  if (!sessionLoading) {
+    sessionLoading = require('./server/secrets').sessionSecret().then(secret => {
+      sessionMiddleware = session({
+        store: new PgSession({ pool: sessionPool, tableName: 'session' }),
+        name: 'srca.sid',
+        secret,
+        resave: false,
+        saveUninitialized: false,
+        cookie: { httpOnly: true, sameSite: 'lax', secure: PROD, maxAge: 8 * 60 * 60 * 1000 }, // 8 hours
+      });
+    }).catch(err => { sessionLoading = null; throw err; }); // try again on the next request
+  }
+  return sessionLoading;
+}
+app.use((req, res, next) => {
+  if (sessionMiddleware) return sessionMiddleware(req, res, next);
+  loadSession().then(() => sessionMiddleware(req, res, next), err => {
+    console.error('Session setup failed:', err.message);
+    res.status(503).json({ error: 'The database is not reachable right now. Please try again in a minute.' });
+  });
+});
 
 // ---------- API ----------
-app.get('/api/health', (req, res) => res.json({ ok: true })); // used by Beanstalk's health check
 app.use('/api/auth', require('./server/routes/auth'));
 app.use('/api/public', require('./server/routes/public'));
 app.use('/api/field', require('./server/routes/field'));

@@ -50,7 +50,7 @@ Express renders the EJS shell and its screen partials for each website route, in
 | Name | What |
 | --- | --- |
 | `NODE_ENV` | `production` (turns on secure cookies and HTTPS redirect) |
-| `SESSION_SECRET` | long random string |
+| `SESSION_SECRET` | optional: long random string. If missing, the app makes one on first start and keeps it in the database (`app_setting`) |
 | `AWS_REGION` | region containing the original RDS database and its secret |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` | connection details for the original RDS database |
 | `DB_SECRET_ARN` | ARN of the RDS-managed secret; the instance role reads its password at runtime |

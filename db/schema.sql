@@ -12,7 +12,7 @@
 
 BEGIN;
 
-DROP TABLE IF EXISTS audit_log, spending_line, document, board_member, site_contact,
+DROP TABLE IF EXISTS app_setting, audit_log, spending_line, document, board_member, site_contact,
   milestone, rubric_score, university_application, university_problem,
   page_version, page_content, inquiry_note, inquiry_message, inquiry_support, inquiry_pillar,
   inquiry, contact, consent_person, consent, photo, entry_metric, field_entry, metric, place, pillar,
@@ -233,6 +233,11 @@ CREATE TABLE milestone (
 );
 
 -- ---------- who did what ----------
+CREATE TABLE app_setting (                     -- values the app creates for itself (e.g. the session secret)
+  setting_key   TEXT PRIMARY KEY,
+  setting_value TEXT NOT NULL,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 CREATE TABLE audit_log (
   audit_id   BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   staff_id   INTEGER REFERENCES staff_user(staff_id),
