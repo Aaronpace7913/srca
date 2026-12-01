@@ -2,9 +2,10 @@
 const router = require('express').Router();
 const rateLimit = require('express-rate-limit');
 const { q, tx } = require('../db');
+const bcrypt = require('bcryptjs');
 const { requireStaff, requireRole, audit, clean, wrap } = require('../lib');
 
-router.use(requireStaff);
+router.use(requireRole('viewer')); // field-only accounts can send reports but can't open Staff admin
 
 const chatLimit = rateLimit({
   windowMs: 60_000,
@@ -58,6 +59,45 @@ router.post('/chat', chatLimit, wrap(async (req, res) => {
 
 
 router.get('/staff', wrap(async (req, res) => res.json(await q('SELECT staff_id AS id, full_name AS name, role FROM staff_user WHERE is_active ORDER BY full_name'))));
+
+// ---------- staff accounts (admins only) ----------
+// Admins can add people (including field-only accounts), change roles, turn accounts off,
+// and reset someone's two-step sign-in if they lose their phone.
+const ROLES = ['admin', 'editor', 'viewer', 'field'];
+router.get('/staff/all', requireRole('admin'), wrap(async (req, res) => res.json(await q(`
+  SELECT s.staff_id AS id, s.full_name AS name, s.email, s.role, s.is_active AS active, (s.mfa_secret IS NOT NULL) AS mfa,
+    (SELECT count(*)::int FROM staff_backup_code b WHERE b.staff_id=s.staff_id AND b.used_at IS NULL) AS "backupLeft",
+    (SELECT count(*)::int FROM trusted_device d WHERE d.staff_id=s.staff_id AND d.expires_at > now()) AS phones
+  FROM staff_user s ORDER BY s.is_active DESC, s.full_name`))));
+router.post('/staff', requireRole('admin'), wrap(async (req, res) => {
+  const name = clean(req.body.name, 120), login = clean(req.body.email, 200).toLowerCase(), role = clean(req.body.role, 20), pw = String(req.body.password || '');
+  if (!name || !login) return res.status(400).json({ error: 'Add a name and an email or username.' });
+  if (!/^[a-z0-9._@+-]{3,200}$/.test(login)) return res.status(400).json({ error: 'Use letters, numbers, dots or @ in the email or username.' });
+  if (!ROLES.includes(role)) return res.status(400).json({ error: 'Pick a role.' });
+  if (pw.length < 12 || pw.length > 200) return res.status(400).json({ error: 'The first password needs at least 12 characters.' });
+  const [dup] = await q('SELECT 1 FROM staff_user WHERE email=$1', [login]);
+  if (dup) return res.status(400).json({ error: 'Someone already uses that email or username.' });
+  const [u] = await q('INSERT INTO staff_user (email, full_name, password_hash, role) VALUES ($1,$2,$3,$4) RETURNING staff_id', [login, name, await bcrypt.hash(pw, 12), role]);
+  await audit(req, 'Added staff account', `${login} (${role})`);
+  res.json({ id: u.staff_id });
+}));
+router.patch('/staff/:id', requireRole('admin'), wrap(async (req, res) => {
+  const id = +req.params.id, role = req.body.role, active = req.body.active;
+  if (id === req.session.staff.id && (active === false || (role && role !== 'admin'))) return res.status(400).json({ error: 'You can’t remove your own admin access.' });
+  if (role !== undefined) { if (!ROLES.includes(role)) return res.status(400).json({ error: 'Pick a role.' }); await q('UPDATE staff_user SET role=$1 WHERE staff_id=$2', [role, id]); }
+  if (active !== undefined) await q('UPDATE staff_user SET is_active=$1 WHERE staff_id=$2', [!!active, id]);
+  if (active === false) await q('DELETE FROM trusted_device WHERE staff_id=$1', [id]);
+  await audit(req, 'Changed staff account', `#${id} ${role ? 'role ' + role : ''} ${active !== undefined ? (active ? 'turned on' : 'turned off') : ''}`);
+  res.json({ ok: true });
+}));
+router.post('/staff/:id/reset-mfa', requireRole('admin'), wrap(async (req, res) => {
+  const id = +req.params.id;
+  await q('UPDATE staff_user SET mfa_secret=NULL WHERE staff_id=$1', [id]);
+  await q('DELETE FROM staff_backup_code WHERE staff_id=$1', [id]);
+  await q('DELETE FROM trusted_device WHERE staff_id=$1', [id]);
+  await audit(req, 'Reset two-step sign-in', `#${id}`);
+  res.json({ ok: true });
+}));
 
 // ---------- field reports ----------
 router.get('/entries', wrap(async (req, res) => {

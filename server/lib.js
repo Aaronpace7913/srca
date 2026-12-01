@@ -1,7 +1,7 @@
 // Shared helpers: role checks, audit logging, input checks.
 const { q } = require('./db');
 
-const RANK = { viewer: 0, editor: 1, admin: 2 };
+const RANK = { field: -1, viewer: 0, editor: 1, admin: 2 }; // field = field app only
 
 // Any signed-in staff member who has finished the MFA step.
 function requireStaff(req, res, next) {
@@ -9,11 +9,12 @@ function requireStaff(req, res, next) {
   res.status(401).json({ error: 'Please sign in.' });
 }
 
-// At least the given role (viewer < editor < admin).
+// At least the given role (field < viewer < editor < admin).
 const requireRole = role => (req, res, next) => {
   const s = req.session.staff;
   if (s && req.session.mfaPassed && RANK[s.role] >= RANK[role]) return next();
-  res.status(s ? 403 : 401).json({ error: s ? 'Your role cannot do that.' : 'Please sign in.' });
+  const inn = s && req.session.mfaPassed;
+  res.status(inn ? 403 : 401).json({ error: inn ? 'Your role cannot do that.' : 'Please sign in.' });
 };
 
 // Every change and export is written to the audit log (IS 404 / client security requirement).

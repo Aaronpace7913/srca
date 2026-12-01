@@ -12,7 +12,7 @@
 
 BEGIN;
 
-DROP TABLE IF EXISTS app_setting, audit_log, spending_line, document, board_member, site_contact,
+DROP TABLE IF EXISTS trusted_device, staff_backup_code, app_setting, audit_log, spending_line, document, board_member, site_contact,
   milestone, rubric_score, university_application, university_problem,
   page_version, page_content, inquiry_note, inquiry_message, inquiry_support, inquiry_pillar,
   inquiry, contact, consent_person, consent, photo, entry_metric, field_entry, metric, place, pillar,
@@ -24,7 +24,7 @@ CREATE TABLE staff_user (
   email         TEXT NOT NULL UNIQUE,
   full_name     TEXT NOT NULL,
   password_hash TEXT NOT NULL,                 -- bcrypt
-  role          TEXT NOT NULL CHECK (role IN ('admin','editor','viewer')),
+  role          TEXT NOT NULL CHECK (role IN ('admin','editor','viewer','field')), -- field = field app only
   mfa_secret    TEXT,                          -- TOTP secret; NULL until the user sets up MFA
   is_active     BOOLEAN NOT NULL DEFAULT TRUE,
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -233,6 +233,22 @@ CREATE TABLE milestone (
 );
 
 -- ---------- who did what ----------
+CREATE TABLE staff_backup_code (               -- one-time codes for signing in without the authenticator app
+  code_id   INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  staff_id  INTEGER NOT NULL REFERENCES staff_user(staff_id) ON DELETE CASCADE,
+  code_hash TEXT NOT NULL,                      -- SHA-256; the code itself is shown once
+  used_at   TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE trusted_device (                  -- phones where the 6-digit code step is skipped for 30 days
+  device_id  INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  staff_id   INTEGER NOT NULL REFERENCES staff_user(staff_id) ON DELETE CASCADE,
+  token_hash TEXT NOT NULL,
+  label      TEXT,
+  expires_at TIMESTAMPTZ NOT NULL,
+  last_used_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 CREATE TABLE app_setting (                     -- values the app creates for itself (e.g. the session secret)
   setting_key   TEXT PRIMARY KEY,
   setting_value TEXT NOT NULL,

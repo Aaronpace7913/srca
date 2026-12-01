@@ -18,16 +18,20 @@ server/test/api.test.js             ← end-to-end test, incl. the 10-offline-re
 
 ## Run it on your laptop
 
-1. Install Node 20+ and PostgreSQL, and create an empty database called `srca`.
-2. From the repo folder:
-   ```bash
-   npm install
-   export DATABASE_URL=postgres://postgres:YOURPASSWORD@localhost:5432/srca
-   npm run db:setup                 # creates tables + loads SR&C data (wipes the database!)
-   STAFF_EMAIL=you@example.org STAFF_NAME="Your Name" STAFF_ROLE=admin STAFF_PASSWORD='at-least-12-chars' npm run create-admin
-   npm start                        # http://localhost:8080
+Local `npm start` connects to the same RDS database as the live Elastic Beanstalk app. Use Node 20.12 or newer.
+
+1. Run `npm ci` and `Copy-Item .env.example .env.aws` once from the repo folder. If PowerShell blocks `npm.ps1`, use `npm.cmd ci` and `npm.cmd start`.
+2. Fill in `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_SECRET_ARN`, and `AWS_REGION` from the **currently running** Elastic Beanstalk environment. Match the active database after any migration. Set `AWS_PROFILE` if you use a named AWS profile and sign in with an AWS identity allowed to read that specific Secrets Manager secret. The app retrieves the password at runtime.
+3. Download the [Amazon RDS CA bundle](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.SSL.html#UsingWithRDS.SSL.CertificatesDownload) and set `DB_SSL_CA_FILE` to its path. The template expects `.env.rds-ca.pem` in the project folder.
+4. Connect to the AWS private network using an approved VPN or a [Session Manager port-forwarding session](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-sessions-start.html#sessions-start-port-forwarding-remote-host). For Session Manager, leave the tunnel running in a second terminal. This requires the AWS CLI, Session Manager plugin, and an authorized managed instance that can reach the RDS endpoint. Use the same AWS profile and region as in `.env.aws`, use the live `DB_HOST` as the tunnel destination, and set `DB_TUNNEL_PORT=15432` in `.env.aws` for the example below.
+
+   ```powershell
+   aws ssm start-session --target i-REPLACE_ME --document-name AWS-StartPortForwardingSessionToRemoteHost --parameters 'host=LIVE_RDS_ENDPOINT,portNumber=5432,localPortNumber=15432' --profile YOUR_PROFILE --region us-east-1
    ```
-3. Open `http://localhost:8080/admin`, sign in, and scan the QR code with Google or Microsoft Authenticator.
+
+5. Run `npm start`. Open `http://localhost:8080` for the public site, `/admin` for staff sign-in, and `/field` for field reporting.
+
+Startup checks database access with a read-only query. Changes submitted through the local website, including reports and approvals, use the live database. The old `.env` file is ignored by `npm start`. Shell environment variables take precedence over `.env.aws`. Keep both files out of Git. Use only a scratch database for `npm run db:setup` and `npm test`, which reset their target database.
 
 ## Tests
 

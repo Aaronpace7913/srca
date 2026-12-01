@@ -103,7 +103,7 @@ A.review=()=>{
   <div class="report-grid"><table aria-label="Field reports"><thead><tr>${columns.map(([key,label])=>`<th scope="col" ${f.sort===key?`aria-sort="${f.direction===1?'ascending':'descending'}"`:''}><button id="sort-${key}" data-act="report-sort" data-k="${key}">${label}${f.sort===key?(f.direction===1?' ↑':' ↓'):''}</button></th>`).join('')}<th scope="col">Consent</th></tr></thead>
   <tbody>${rows.map(e=>{const c=S.consents.find(c=>c.entry===e.id);return `<tr data-act="open-report" data-id="${esc(e.id)}">${columns.map(([key,,get])=>`<td>${key==='place'?`<button data-act="open-report" data-id="${esc(e.id)}">${esc(get(e))}</button>`:esc(get(e)||'—')}</td>`).join('')}<td>${!c?'—':c.withdrawn?'Withdrawn':c.child&&!c.guardian?'Guardian needed':'Recorded'}</td></tr>`}).join('')||'<tr><td colspan="7">No reports match these filters.</td></tr>'}</tbody></table></div>`;
 };
-A.settings=()=>`<h1>Settings</h1><div class="card row"><button class="ghost" data-act="tab" data-tab="content">Site content</button><button class="ghost" data-act="tab" data-tab="account">Change password</button></div>`;
+A.settings=()=>`<h1>Settings</h1><div class="card row"><button class="ghost" data-act="tab" data-tab="content">Site content</button><button class="ghost" data-act="tab" data-tab="account">My sign-in</button></div>`;
 A.content=()=>{const m=S.page.mission;return `<button class="sm ghost" data-act="tab" data-tab="settings">← Settings</button><h1>Site content</h1>${siteEditors()}<h2 style="margin-top:28px">Mission</h2><p>Change words on the public site. Edits wait as a draft until an editor or admin publishes.</p>
  <label for="mission">Mission (home and about pages)</label><textarea id="mission" rows="3">${esc(m.draft??m.live)}</textarea>
  <div class="row" style="margin-top:10px"><button class="ghost" data-act="draft">Save draft</button><button data-act="publish" ${can('editor')?'':'disabled'}>Publish</button>${m.draft!=null?'<span class="tag warn">Draft not published</span>':'<span class="tag ok">Live</span>'}</div>
@@ -113,12 +113,31 @@ A.university=()=>`<h1>University applications</h1><p>Score each application 1–
  ${S.apps.length?"":`<div class="card"><p>No applications yet. They arrive here from the University project board.</p></div>`}${S.apps.map(a=>{const u=S.problems.find(p=>p.id===a.problem)||{title:"(problem closed)",milestones:MS};return `<div class="card" style="margin:12px 0"><h3>${esc(a.team)} → ${esc(u.title)}</h3><p>${esc(a.pitch)}</p><span class="tag">${a.status}</span>
  ${a.status==='Submitted'?`<form data-form="score" data-id="${a.id}" class="row" style="margin-top:8px">${['Impact','Feasibility','Team fit','Local fit'].map(k=>`<label style="margin:0">${k} <select name="${k}" style="width:auto">${[1,2,3,4,5].map(n=>`<option>${n}</option>`).join('')}</select></label>`).join('')}<label style="margin:0">Funding if approved ($) <input name="amount" type="number" min="0" style="width:120px" required></label><button class="sm" ${can('editor')?'':'disabled'}>Score</button></form>`
  :`<p>Score ${a.score}/20</p>${a.milestones.map((m,i)=>`<div class="row" style="margin:6px 0"><span>${esc(m.name)} — $${fmt(m.amt)}</span>${m.paid?'<span class="tag ok">Report in · funds released</span>':`<button class="sm ghost" data-act="release" data-id="${a.id}" data-i="${i}" ${can('admin')?'':'disabled'}>Log report + release funds</button>`}</div>`).join('')}`}</div>`}).join('')}`;
-A.account=()=>`<button class="sm ghost" data-act="tab" data-tab="settings">← Settings</button><h1>Change password</h1><p>Signed in as <b>${esc(U.user||'')}</b>. You’ll still use your authenticator app code each time you sign in.</p>
+A.account=()=>{const si=U.signin,team=U.team;
+ return `<button class="sm ghost" data-act="tab" data-tab="settings">← Settings</button><h1>My sign-in</h1><p>Signed in as <b>${esc(U.user||'')}</b>.</p>
+ ${U.codesShown?backupList(U.codesShown):''}
+ ${U.api?`<div class="card" style="margin:12px 0;max-width:560px"><h3>Two-step sign-in</h3>
+ <ul style="margin:6px 0 10px;padding-left:20px;line-height:1.6"><li>Your authenticator app makes codes <b>with no signal or data</b>.</li>
+ <li>No phone? Use a <b>backup code</b>. You have <b>${si?si.left:'–'}</b> left.</li>
+ <li>Phones that skip the code step: <b>${si?si.trustedPhones:'–'}</b>.</li></ul>
+ <div class="row" style="gap:10px"><button class="ghost" data-act="newCodes">Make new backup codes</button>${si&&si.trustedPhones?`<button class="ghost" data-act="forgetPhones">Lost a phone? Stop trusting my phones</button>`:''}</div></div>`:''}
+ ${team&&can('admin')?`<div class="card" style="margin:12px 0"><h3>Staff accounts</h3><p class="muted">Give field officers the <b>Field app only</b> role. They can send reports but can’t open Staff admin.</p>
+ <div style="overflow-x:auto"><table><thead><tr><th>Name</th><th>Sign-in</th><th>Role</th><th>Two-step</th><th></th></tr></thead><tbody>${team.map(p=>`<tr${p.active?'':' style="opacity:.55"'}><td>${esc(p.name)}</td><td>${esc(p.email)}</td>
+  <td><select data-act="staffRole" data-id="${p.id}" aria-label="Role for ${esc(p.name)}" style="width:auto">${[['admin','Admin'],['editor','Editor'],['viewer','Viewer'],['field','Field app only']].map(([v,l])=>`<option value="${v}" ${p.role===v?'selected':''}>${l}</option>`).join('')}</select></td>
+  <td>${p.mfa?`Set up · ${p.backupLeft} backup codes`:'<span class="tag warn">Not set up yet</span>'}</td>
+  <td class="row" style="gap:6px">${p.mfa?`<button class="sm ghost" data-act="resetMfa" data-id="${p.id}">${U.armed===String(p.id)?'Tap again to reset':'Reset two-step (lost phone)'}</button>`:''}<button class="sm ghost" data-act="staffOff" data-id="${p.id}" data-on="${p.active?'0':'1'}">${p.active?'Turn off':'Turn on'}</button></td></tr>`).join('')}</tbody></table></div>
+ <form class="formcard" data-form="addStaff" style="max-width:440px;margin-top:14px"><h3 style="margin-top:0">Add a person</h3>
+ <label for="st-n">Name</label><input id="st-n" name="name" required maxlength="120">
+ <label for="st-e">Email or username</label><input id="st-e" name="email" required maxlength="200" autocapitalize="off" spellcheck="false">
+ <label for="st-r">Role</label><select id="st-r" name="role"><option value="field">Field app only</option><option value="viewer">Viewer</option><option value="editor">Editor</option><option value="admin">Admin</option></select>
+ <label for="st-p">First password <span class="muted" style="font-weight:400">(12+ characters; they can change it)</span></label><input id="st-p" name="password" type="password" required minlength="12" autocomplete="new-password">
+ <p id="serr" role="alert" style="color:var(--red);font-weight:600;margin:8px 0 0"></p><button style="margin-top:12px;width:100%">Add person</button></form></div>`:''}
+ <h2>Change password</h2>
  <form class="formcard" data-form="password" style="max-width:440px"><label for="pw-c">Current password</label><input id="pw-c" name="current" type="password" required autocomplete="current-password">
  <label for="pw-n">New password <span class="muted" style="font-weight:400">(12+ characters)</span></label><input id="pw-n" name="next" type="password" required minlength="12" autocomplete="new-password">
  <label for="pw-r">New password again</label><input id="pw-r" name="again" type="password" required minlength="12" autocomplete="new-password">
  <p id="ferr" role="alert" style="color:var(--red);font-weight:600;margin:8px 0 0"></p><button style="margin-top:14px;width:100%">Change password</button>
- ${U.api?'':'<p class="muted">In this demo nothing is saved.</p>'}</form>`;
+ ${U.api?'':'<p class="muted">In this demo nothing is saved.</p>'}</form>`};
 A.ai=()=>{const acc=S.overrides.length?Math.round(S.overrides.filter(o=>o.same).length/S.overrides.length*100)+'% of '+S.overrides.length+' decisions':'no decisions yet';
  return `<h1>AI tools</h1>
  ${U.api?`<div class="card" style="margin-bottom:12px"><h3>Staff chatbot</h3>

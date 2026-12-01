@@ -1,8 +1,9 @@
 // Database connection pool.
 // The existing Elastic Beanstalk environment identifies the original team database with
 // DB_HOST/DB_NAME/DB_PORT/DB_USER and keeps its password in DB_SECRET_ARN. Those settings take
-// priority when present. Locally, DATABASE_URL is still supported; the RDS_* settings remain as
-// a fallback for older deployments.
+// priority when present. DATABASE_URL is supported for scratch tests, and RDS_* remains as a
+// fallback for older deployments.
+const { readFileSync } = require('node:fs');
 const { GetSecretValueCommand, SecretsManagerClient } = require('@aws-sdk/client-secrets-manager');
 const knex = require('knex');
 const { Pool } = require('pg');
@@ -64,16 +65,25 @@ if (useOriginalAwsDatabase) {
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error('Original database configuration has an invalid DB_PORT');
   }
+  const localConnection = process.env.NODE_ENV !== 'production';
+  const tunnelPort = localConnection ? process.env.DB_TUNNEL_PORT : undefined;
+  if (tunnelPort && (!Number.isInteger(Number(tunnelPort)) || Number(tunnelPort) < 1 || Number(tunnelPort) > 65535)) {
+    throw new Error('DB_TUNNEL_PORT must be a port between 1 and 65535');
+  }
+  const ssl = localConnection && process.env.DB_SSL_CA_FILE
+    ? { ca: readFileSync(process.env.DB_SSL_CA_FILE, 'utf8'), servername: process.env.DB_HOST, rejectUnauthorized: true }
+    : { rejectUnauthorized: false };
 
   originalAwsConnection = {
-    host: process.env.DB_HOST,
-    port,
+    host: tunnelPort ? '127.0.0.1' : process.env.DB_HOST,
+    port: tunnelPort ? Number(tunnelPort) : port,
     database: process.env.DB_NAME,
     user: process.env.DB_USER,
     // node-postgres accepts an async password provider, so the secret never needs to be copied
     // into an Elastic Beanstalk plain-text environment property.
     password: loadOriginalDatabasePassword,
-    ssl: { rejectUnauthorized: false },
+    ssl,
+    ...(localConnection ? { connectionTimeoutMillis: 5000 } : {}),
   };
 }
 
