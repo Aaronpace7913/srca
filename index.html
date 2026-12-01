@@ -139,22 +139,61 @@ pre{white-space:pre-wrap;background:var(--sand);padding:14px;border-radius:12px;
 .msg.staff{align-self:flex-end;background:var(--teal);color:var(--teal-ink)}
 .msg small{display:block;opacity:.75;font-size:12px;margin-top:4px}
 .thumb{width:72px;height:54px;object-fit:cover;border-radius:8px}
-/* ---- field app ---- */
-.phone{max-width:420px;margin:0 auto;border:10px solid #1a1a1a;border-radius:32px;overflow:hidden;background:var(--bg);min-height:640px;display:flex;flex-direction:column}
-@media(max-width:480px){.phone{border:0;border-radius:0;max-width:none}.field-band{padding:0}}
-.phone .bar{background:var(--deep);color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.phone .body{padding:16px;flex:1;display:flex;flex-direction:column}
-.phone h2{font-family:system-ui,sans-serif;font-size:24px}
-.dots{display:flex;gap:6px;margin-bottom:12px}.dots i{flex:1;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--teal)}
-.choices{display:grid;gap:10px}
-.choice{min-height:68px;justify-content:flex-start;text-align:left;font-size:18px;background:var(--sand);color:var(--ink);border-color:var(--line);border-radius:16px}
-.choice.on{border-color:var(--teal);background:light-dark(#e2f2f4,#123a40)}
-.choice svg{flex:none}
-.stepper{display:flex;align-items:center;gap:8px}.stepper input{text-align:center;font-size:24px;font-weight:700}
-.stepper button{min-width:56px;font-size:24px;border-radius:14px}
-.foot{margin-top:auto;display:flex;gap:10px;padding-top:16px}.foot button{flex:1;min-height:58px;font-size:18px;border-radius:16px}
-.netpill{border:0;min-height:34px;padding:4px 12px;font-size:14px;border-radius:99px;color:#fff}
-.sendlist div{padding:10px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+[hidden]{display:none!important}
+body.fieldmode>header{position:static;border:0}
+/* ---- field app: full-screen, any phone width, same colours and fonts as the public site ---- */
+.fapp{min-height:100dvh;background:linear-gradient(180deg,var(--sand) 0,var(--bg) 340px);padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+@media(display-mode:standalone){.proto{display:none}}
+.fhead{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left));background:color-mix(in srgb,var(--sand) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.fbrand{display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;font:700 18px/1 Lora,Georgia,serif;min-width:0}.fbrand span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.netbadge{min-height:36px;padding:4px 12px;border-radius:99px;font-size:14px;gap:7px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.netbadge i{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}
+.netbadge.online i{background:#2F9E55;box-shadow:0 0 0 0 #2F9E5588;animation:netp 2.4s infinite}.netbadge.offline{border-color:#f0b9b4;background:light-dark(#FDEDEA,#3a1f1f)}.netbadge.offline i{background:var(--red)}
+.netbadge.checking i{background:var(--gold)}
+@keyframes netp{70%{box-shadow:0 0 0 7px #2F9E5500}100%{box-shadow:0 0 0 0 #2F9E5500}}
+.langbtn{min-height:36px;padding:4px 12px;font-size:14px;background:transparent;color:var(--navy);border-color:var(--line)}
+.fbody{max-width:640px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-left)) 0}
+.fcard{background:var(--bg);border-radius:20px;padding:16px;margin:0 0 14px;box-shadow:var(--shadow);scroll-margin-top:118px}
+.fcard h2{font:700 21px/1.2 Lora,Georgia,serif;margin:0 0 10px;color:var(--navy)}
+.fstatus .big{font:700 19px/1.3 Lora,Georgia,serif}.fstatus.ok .big{color:var(--green)}.fstatus.wait{border-left:6px solid var(--gold)}.fstatus.ok{border-left:6px solid var(--green)}
+.fprimary{width:100%;min-height:64px;font-size:20px;border-radius:18px;margin:2px 0 6px}
+.fh2{font:700 17px/1.2 Lora,Georgia,serif;color:var(--navy);margin:18px 2px 10px}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.quick button,.agrid button{flex-direction:column;gap:6px;min-height:92px;padding:10px 6px;border-radius:16px;background:var(--bg);color:var(--navy);border:1.5px solid var(--line);font-size:14px;line-height:1.15;box-shadow:var(--shadow)}
+.quick button svg{color:var(--teal)}
+@media(max-width:360px){.quick{grid-template-columns:repeat(2,1fr)}}
+.flist div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;background:var(--bg);border-radius:14px;margin-bottom:8px;box-shadow:var(--shadow)}
+.jump{position:sticky;top:57px;z-index:15;display:flex;gap:6px;overflow-x:auto;padding:8px 2px 10px;margin:0 -2px 6px;background:var(--sand);box-shadow:0 6px 10px -8px rgb(11 79 108/.25);scrollbar-width:none}
+.jump::-webkit-scrollbar{display:none}
+.jump button{flex:none;min-height:38px;padding:4px 14px;font-size:14.5px;background:var(--bg);color:var(--ink);border:1.5px solid var(--line)}
+.jump button.on{background:light-dark(#E6F2E8,#1d3323);border-color:var(--green);color:var(--green)}
+.gps{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:14.5px;margin-bottom:10px}.gps.on{color:var(--green)}
+.fsearch{margin-bottom:10px}
+.pgrid,.seg2{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.pgrid button,.seg2 button{justify-content:flex-start;text-align:left;min-height:52px;padding:8px 12px;border-radius:14px;background:var(--sand);color:var(--ink);border:1.5px solid transparent;font-size:15px;gap:8px;line-height:1.2}
+.pgrid button.on,.seg2 button.on,.agrid button.on{border-color:var(--teal);background:var(--blush);color:var(--teal)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.agrid button{box-shadow:none;background:var(--sand);border-color:transparent;color:var(--ink)}.agrid button svg{color:var(--navy)}.agrid button.on svg{color:var(--teal)}
+.counter{padding:12px 0;border-bottom:1px solid var(--line)}.counter:last-of-type{border-bottom:0}.counter label{margin-top:0}
+.crow{display:grid;grid-template-columns:56px 1fr 72px;gap:8px;align-items:center}
+.crow input{text-align:center;font:700 28px/1 Lora,Georgia,serif;min-height:56px;color:var(--navy)}
+.crow button{min-height:56px;padding:0;font-size:22px;border-radius:14px}
+.counter button.sm svg{width:18px;height:18px}
+.bigbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:60px;margin:0 0 10px;border-radius:16px;border:2px dashed var(--reef);background:light-dark(#F1FAF9,#12302e);color:var(--navy);font-weight:700;cursor:pointer;font-size:16px}
+.bigbtn.rec{border-style:solid;border-color:var(--red);color:var(--red);background:var(--blush)}
+.bigbtn svg{width:26px;height:26px}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.thumbs span{position:relative}.thumbs img{width:84px;height:84px;object-fit:cover;border-radius:12px;display:block}
+.thumbs button{position:absolute;top:-6px;right:-6px;min-height:28px;width:28px;padding:0;font-size:18px;border-radius:50%}
+.ferr{color:var(--red);font-weight:700;min-height:1px;margin:0 2px 10px}
+.savebar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;gap:10px;padding:10px max(14px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--line);justify-content:center}
+.savebar button{flex:1;max-width:310px;min-height:56px;font-size:18px;border-radius:16px}
+.tally{position:fixed;inset:0;z-index:50;background:var(--sand);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px 18px calc(24px + env(safe-area-inset-bottom))}
+.tally p{font:700 22px/1.2 Lora,Georgia,serif;color:var(--navy);margin:0;text-align:center}
+.tapper{width:min(78vw,340px);aspect-ratio:1;border-radius:50%;flex-direction:column;gap:4px;font-size:16px;box-shadow:0 10px 30px rgb(200 50 62/.3);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.tapper b{font:700 clamp(64px,22vw,110px)/1 Lora,Georgia,serif}.tapper:active{transform:scale(.97)}
+.tally .row button{min-width:130px;min-height:54px}
+@media(prefers-reduced-motion:reduce){.netbadge.online i{animation:none}}
 @media(prefers-reduced-motion:reduce){.pcard{transition:none}.pcard:hover{transform:none}}
 /* ---------- motion (all of it switches off for people who ask for reduced motion) ---------- */
 @keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
@@ -433,7 +472,7 @@ function fresh(){
 let S;try{S=JSON.parse(localStorage.getItem(STORE))||fresh()}catch{S=fresh()}
 S.site=S.site||{contacts:[],board:[],docs:[],spend:[],spendNote:''};
 /* UI-only state (not saved) */
-const U={role:null,user:null,mfa:false,tab:'today',open:null,f:{type:'',status:'',pillar:'',owner:''},focus:null,prefill:'',airplane:false,w:null,lang:'en',me:null,rec:null};
+const U={role:null,user:null,mfa:false,tab:'today',open:null,f:{type:'',status:'',pillar:'',owner:''},focus:null,prefill:'',airplane:false,rp:null,tally:null,lang:'en',me:null,rec:null};
 const STAFF=['Mele (Partnerships)','John (Programs)','Grace (Finance)'];
 const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(S))}catch{try{const s2={...S,queue:S.queue.map(q=>({...q,photos:[],voice:null}))};localStorage.setItem(STORE,JSON.stringify(s2))}catch{}}};
 const log=what=>S.audit.unshift({when:new Date().toLocaleString(),who:U.user?U.user+' ('+U.role+')':'Website',what});
@@ -442,6 +481,7 @@ const log=what=>S.audit.unshift({when:new Date().toLocaleString(),who:U.user?U.u
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=q=>document.querySelector(q);
 const place=r=>PLACES.find(p=>p.id===r)||{name:r,metrics:[]};
+const pname=e=>e.ref?place(e.ref).name:(e.placeLabel||'Other place'); /* field staff can report from places we don't list */
 const toast=t=>{const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,3500)};
 const bdays=from=>{let d=new Date(from),n=0;const t=new Date();while(d<t){d.setDate(d.getDate()+1);const w=d.getDay();if(w&&w<6)n++}return n};
 const fmt=n=>Number(n||0).toLocaleString();
@@ -450,7 +490,6 @@ const approved=()=>S.entries.filter(e=>e.status==='approved');
 const total=k=>approved().reduce((s,e)=>s+(+e.m[k]||0),0);
 const asOf=()=>approved().map(e=>e.date).sort().pop();
 const publicStories=()=>approved().filter(e=>e.story&&(U.api||S.consents.some(c=>c.entry===e.id&&!c.withdrawn&&(!c.child||c.guardian))));
-const online=()=>navigator.onLine!==false&&!U.airplane;
 const mline=m=>Object.entries(m||{}).filter(([,v])=>v!==''&&v!=null).map(([k,v])=>`${fmt(v)} ${esc(METRIC[k]||k)}`).join(' · ');
 const late=q=>!q.responded&&bdays(q.date)>5&&q.status!=='Closed';
 const lastFrom=q=>q.thread[q.thread.length-1]||{};
@@ -534,7 +573,7 @@ const pillar=k=>{const d=PILLAR[k],ps=PLACES.filter(p=>p.pillar===k),st=publicSt
  <section class="band"><div class="wrap"><h2>What we do</h2><dl class="rows">${d.rows.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>${SRC}
  ${k==='jobs'?`<p style="margin-top:18px"><a class="btn ghost" href="#businesses">See our businesses →</a></p>`:''}
  ${ps.filter(p=>p.kind!=='business').length?`<h2 style="margin-top:36px">Programs</h2><div class="grid" style="margin-top:14px">${ps.filter(p=>p.kind!=='business').map(p=>`<div class="card"><h3>${esc(p.name)}</h3><p>${esc(p.blurb)}</p><a class="more" href="#map" data-act="focus" data-id="${p.id}">See on the map →</a></div>`).join('')}</div>`:''}
- ${st.length?`<h2 style="margin-top:36px">Stories</h2>${st.map(e=>`<blockquote class="card" style="margin:0 0 14px;font:italic 19px/1.5 Lora,Georgia,serif">${esc(e.note)}<div class="muted" style="font:14px system-ui">${esc(place(e.ref).name)} · ${e.date} · shared with consent</div></blockquote>`).join('')}`:''}</div></section>`};
+ ${st.length?`<h2 style="margin-top:36px">Stories</h2>${st.map(e=>`<blockquote class="card" style="margin:0 0 14px;font:italic 19px/1.5 Lora,Georgia,serif">${esc(e.note)}<div class="muted" style="font:14px system-ui">${esc(pname(e))} · ${e.date} · shared with consent</div></blockquote>`).join('')}`:''}</div></section>`};
 V['work-education']=()=>pillar('education');V['work-needs']=()=>pillar('needs');V['work-jobs']=()=>pillar('jobs');
 
 /* ============ GET INVOLVED: three paths, each ends at the form with the type filled in ============ */
@@ -701,7 +740,7 @@ function drawMap(){
  $('#provs').setAttribute('font-size',Math.min(15,12+(1000/v.w)*0.6)*k);const rf=Math.sqrt(v.w/1000);[...document.querySelectorAll('#reefs path')].forEach((p,i)=>p.setAttribute('stroke-width',[16,9,3.2][i]*rf));document.querySelectorAll('.canoe-s').forEach(c=>c.setAttribute('transform',`scale(${(k*1.15).toFixed(3)})`));$('#provs').style.opacity=v.w<260?.3:1;
  let out='';
  /* field-report pins (small dots) */
- out+=reportPins().map(e=>{const[x,y]=xy(e.lng,e.lat);return `<circle cx="${x}" cy="${y}" r="${4.5*k}" fill="${PCOL[e.pillar]}" stroke="#fff" stroke-width="${1.5*k}"><title>${esc(place(e.ref).name)} · ${e.date}</title></circle>`}).join('');
+ out+=reportPins().map(e=>{const[x,y]=xy(e.lng,e.lat);return `<circle cx="${x}" cy="${y}" r="${4.5*k}" fill="${PCOL[e.pillar]}" stroke="#fff" stroke-width="${1.5*k}"><title>${esc(pname(e))} · ${e.date}</title></circle>`}).join('');
  /* hubs */
  Object.entries(HUBS).forEach(([hid,h])=>{const items=mapPlaces().filter(p=>p.hub===hid);if(!items.length)return;const[hx,hy]=xy(h.lng,h.lat);
   const open=items.length===1||MAP.open===hid||items.some(p=>p.id===MAP.sel);
@@ -772,7 +811,7 @@ V.accountability=()=>{const tab=U.acc||'results';
  <div class="acc-pane" role="tabpanel">${ACC[tab]()}</div></div></section>`};
 const askBtn=(label)=>`<button data-act="prefill" data-type="funder">${label}</button>`;
 const srcsHTML=sel=>{const es=approved().filter(e=>e.m[sel]).sort((a,b)=>b.date.localeCompare(a.date));return `<h3 style="font-size:19px;margin:0">${fmt(total(sel))} ${METRIC[sel]}</h3><p class="muted" style="margin:4px 0 0">is the sum of these approved reports:</p>
-  ${es.map(e=>`<div class="srcrow"><b class="v">${fmt(e.m[sel])}</b><span><b>${esc(place(e.ref).name)}</b> \u00b7 ${e.date}</span><span class="muted">${esc(e.by)} \u00b7 ${e.type==='baseline'?'program record':'field report'} ${e.id}</span></div>`).join('')}`};
+  ${es.map(e=>`<div class="srcrow"><b class="v">${fmt(e.m[sel])}</b><span><b>${esc(pname(e))}</b> \u00b7 ${e.date}</span><span class="muted">${esc(e.by)} \u00b7 ${e.type==='baseline'?'program record':'field report'} ${e.id}</span></div>`).join('')}`};
 /* swap only the part that changes, with a short crossfade (no full-page redraw) */
 const swap=(el,html)=>{if(!el)return;const reduce=!window.matchMedia||matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce){el.innerHTML=html;return}el.style.opacity=0;setTimeout(()=>{el.innerHTML=html;el.style.opacity=1},140)};
 const ACC={
@@ -825,8 +864,8 @@ V.admin=()=>{
 const A={};
 /* "Today" = one list of things that need a human, each with its action button. Replaces a dashboard. */
 function todo(){const T=[];
-  S.entries.filter(e=>e.conflict).forEach(e=>T.push({c:'var(--red)',t:`Two versions of ${e.id} (${esc(place(e.ref).name)}) — pick one`,b:`<button class="sm" data-act="tab" data-tab="review">Choose</button>`}));
-  S.entries.filter(e=>e.status==='pending'&&!e.conflict).forEach(e=>T.push({c:'var(--gold)',t:`Field report: ${esc(place(e.ref).name)} · ${mline(e.m)||e.type} <span class="muted">by ${esc(e.by)}</span>`,b:`<button class="sm ok" data-act="approve" data-id="${e.id}" ${can('editor')?'':'disabled'}>Approve</button><button class="sm ghost" data-act="tab" data-tab="review">Look first</button>`}));
+  S.entries.filter(e=>e.conflict).forEach(e=>T.push({c:'var(--red)',t:`Two versions of ${e.id} (${esc(pname(e))}) — pick one`,b:`<button class="sm" data-act="tab" data-tab="review">Choose</button>`}));
+  S.entries.filter(e=>e.status==='pending'&&!e.conflict).forEach(e=>T.push({c:'var(--gold)',t:`Field report: ${esc(pname(e))} · ${mline(e.m)||e.type} <span class="muted">by ${esc(e.by)}</span>`,b:`<button class="sm ok" data-act="approve" data-id="${e.id}" ${can('editor')?'':'disabled'}>Approve</button><button class="sm ghost" data-act="tab" data-tab="review">Look first</button>`}));
   S.inquiries.filter(late).forEach(q=>T.push({c:'var(--red)',t:`${esc(q.name)} has waited ${bdays(q.date)} business days`,b:`<button class="sm" data-act="open" data-id="${q.id}">Reply</button>`}));
   S.inquiries.filter(q=>!late(q)&&q.status!=='Closed'&&lastFrom(q).from==='donor').forEach(q=>{const t=triage(q);T.push({c:'var(--blue)',t:`${t.spam?'Likely spam: ':'New message from '}${esc(q.name)}${q.owner||t.spam?'':` — suggest <b>${t.owner}</b>`}`,b:t.spam?`<button class="sm ghost" data-act="spam" data-id="${q.id}" ${can('editor')?'':'disabled'}>Close as spam</button>`:`<button class="sm" data-act="open" data-id="${q.id}">Open</button>`})});
   S.consents.filter(c=>c.child&&!c.guardian&&!c.withdrawn).forEach(c=>T.push({c:'var(--gold)',t:`Child photo ${c.entry} needs a guardian’s consent`,b:`<button class="sm" data-act="tab" data-tab="consent">Fix</button>`}));
@@ -855,9 +894,9 @@ function qDetail(q){const t=triage(q),dis=can('editor')?'':'disabled';
  <div class="row"><input id="note" placeholder="Add a note or another contact person" aria-label="Note" style="flex:1"><button class="sm" data-act="note" data-id="${q.id}" ${dis}>Add</button></div>`}
 A.review=()=>{const pend=S.entries.filter(e=>e.status==='pending'||e.conflict),dis=can('editor')?'':'disabled';
  return `<h1>Field reports</h1><p>Only approved reports change the public site.</p>${pend.length?'':'<div class="card"><p>Nothing waiting. Reports from the field app land here after they sync.</p></div>'}
- ${pend.map(e=>e.conflict?`<div class="card" style="margin:12px 0"><h3>Two versions of ${e.id} — ${esc(place(e.ref).name)}</h3><p>Two people edited this report before syncing. Keep one; the other is saved in its history, never thrown away.</p>
+ ${pend.map(e=>e.conflict?`<div class="card" style="margin:12px 0"><h3>Two versions of ${e.id} — ${esc(pname(e))}</h3><p>Two people edited this report before syncing. Keep one; the other is saved in its history, never thrown away.</p>
  <div class="grid">${e.conflict.map((v,i)=>`<div class="card" style="background:var(--bg)"><b>${esc(v.by)}</b><p>${mline(v.m)}<br>${esc(v.note)}</p><button class="sm" data-act="keep" data-id="${e.id}" data-i="${i}" ${dis}>Keep this one</button></div>`).join('')}</div></div>`
- :`<div class="card" style="margin:12px 0"><div class="row" style="justify-content:space-between"><div style="flex:1;min-width:220px"><b>${esc(place(e.ref).name)}</b> · ${e.type} · ${e.date}<br>${mline(e.m)}${e.note?'<br>'+esc(e.note):''}
+ :`<div class="card" style="margin:12px 0"><div class="row" style="justify-content:space-between"><div style="flex:1;min-width:220px"><b>${esc(pname(e))}</b>${!e.ref&&e.placeLabel?' <span class="tag warn">New place</span>':''} · ${esc((e.activities||[]).map(actLabel).join(', ')||e.type)} · ${e.date}<br>${mline(e.m)}${e.note?'<br>'+esc(e.note):''}
  <div class="muted">${e.id} · by ${esc(e.by)} · GPS ${e.lat?(+e.lat).toFixed(3)+', '+(+e.lng).toFixed(3):'not captured'}${e.consentBy?' · consent: '+esc(e.consentBy):''}</div></div>
  <div class="row"><button class="sm ok" data-act="approve" data-id="${e.id}" ${dis}>Approve</button><button class="sm ghost" data-act="reject" data-id="${e.id}" ${dis}>Reject</button></div></div>
  <div class="row" style="margin-top:8px">${(e.photos||[]).map(s=>`<img class="thumb" src="${s}" alt="Field photo">`).join('')}${e.voice?`<audio controls src="${e.voice}" style="max-width:260px"></audio>`:''}</div></div>`).join('')}`};
@@ -867,7 +906,7 @@ A.content=()=>{const m=S.page.mission;return `<h1>Site content</h1>${siteEditors
  <h3 style="margin-top:22px">Earlier versions</h3>${m.history.length?`<table><tr><th>When</th><th>By</th><th>Text</th><th></th></tr>${m.history.map((h,i)=>`<tr><td>${h.when}</td><td>${esc(h.by)}</td><td>${esc(h.text)}</td><td><button class="sm ghost" data-act="restore" data-i="${i}" ${can('editor')?'':'disabled'}>Restore</button></td></tr>`).join('')}</table>`:'<p class="muted">None yet.</p>'}
  <p class="note">Next for the team: same draft → publish pattern for board list, documents, business profiles and photos.</p>`};
 A.consent=()=>`<h1>Consent</h1><p>Every story and photo records who agreed and when. Withdrawing takes it off the public site right away. Children need a guardian’s consent.</p>
- <table><thead><tr><th>Item</th><th>Agreed by</th><th>Date</th><th>Status</th><th></th></tr></thead><tbody>${S.consents.map(c=>{const e=S.entries.find(x=>x.id===c.entry)||{};return `<tr><td>${c.entry} · ${esc(place(e.ref).name)}${c.child?' · child':''}</td><td>${esc(c.who)}${c.guardian?'<br><span class="muted">Guardian: '+esc(c.guardian)+'</span>':''}</td><td>${c.date}</td>
+ <table><thead><tr><th>Item</th><th>Agreed by</th><th>Date</th><th>Status</th><th></th></tr></thead><tbody>${S.consents.map(c=>{const e=S.entries.find(x=>x.id===c.entry)||{};return `<tr><td>${c.entry} · ${esc(pname(e))}${c.child?' · child':''}</td><td>${esc(c.who)}${c.guardian?'<br><span class="muted">Guardian: '+esc(c.guardian)+'</span>':''}</td><td>${c.date}</td>
  <td>${c.withdrawn?'<span class="tag bad">Withdrawn</span>':c.child&&!c.guardian?'<span class="tag warn">Hidden: needs guardian</span>':'<span class="tag ok">On site</span>'}</td><td>${c.withdrawn?'':`<button class="sm ghost" data-act="withdraw" data-id="${c.id}" ${can('editor')?'':'disabled'}>Withdraw</button>`}</td></tr>`}).join('')}</tbody></table>`;
 A.university=()=>`<h1>University applications</h1><p>Score each application 1–5 on four questions. 14+ out of 20 is approved and gets milestone funding.</p>
  ${S.apps.map(a=>{const u=S.problems.find(p=>p.id===a.problem);return `<div class="card" style="margin:12px 0"><h3>${esc(a.team)} → ${esc(u.title)}</h3><p>${esc(a.pitch)}</p><span class="tag">${a.status}</span>
@@ -880,48 +919,186 @@ A.ai=()=>{const acc=S.overrides.length?Math.round(S.overrides.filter(o=>o.same).
 A.audit=()=>`<h1>Audit log</h1><p>Who changed, approved or exported what.</p><table><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>${S.audit.slice(0,200).map(a=>`<tr><td>${a.when}</td><td>${esc(a.who)}</td><td>${esc(a.what)}</td></tr>`).join('')||'<tr><td colspan="3">Nothing yet.</td></tr>'}</tbody></table>`;
 
 /* ============ FIELD APP ============
-   One task per screen: Where → What → Numbers → Photo & consent → Check & save.
-   Entries save to the phone first (localStorage here; IndexedDB in the real build),
-   then sync whenever there is signal. Each entry has a client ID, so a retry never duplicates. */
-const L={en:{where:'Where are you?',what:'What happened?',nums:'How many?',photo:'Photo or voice note',check:'Check and save',next:'Next',back:'Back',save:'Save report',skip:'Skip',home:'Reports',new:'New report',sent:'Sent',waiting:'Waiting for signal',visit:'Visit',served:'People helped',built:'Built or repaired',business:'Business numbers',story:'Story'},
- pij:{where:'Iu stap long wea?',what:'Wanem nao happen?',nums:'Hamas?',photo:'Foto o voice',check:'Lukim an seivim',next:'Go hed',back:'Go bak',save:'Seivim ripot',skip:'Lusim',home:'Olketa ripot',new:'Niu ripot',sent:'Hem go finis',waiting:'Weitim signal',visit:'Visit',served:'Pipol iumi helpem',built:'Bildim o fiksim',business:'Namba blong bisnis',story:'Stori'}};
-const tr=k=>L[U.lang][k]||L.en[k];
-const TYPES=['visit','served','built','business','story'];
-const fieldsFor=(w)=>{const p=place(w.ref);if(w.type==='business')return['employees','hours','revenue'];if(w.type==='built')return p.metrics.filter(m=>['wash','homes'].includes(m)).concat(p.id==='wash'?['washPeople']:[]).slice(0,2);if(w.type==='served')return[p.metrics.find(m=>['children','food','washPeople','served'].includes(m))||'served'];if(w.type==='visit')return['served'];return[]};
-const lastNums=(ref,k)=>{const e=[...S.entries,...S.queue].filter(x=>x.ref===ref&&x.m&&x.m[k]!=null&&x.type!=='baseline').sort((a,b)=>b.date.localeCompare(a.date))[0];return e?e.m[k]:''};
-V.field=()=>{const w=U.w;
- const bar=`<div class="bar"><b>SR&amp;C Field</b><div class="row" style="gap:6px"><button class="netpill" data-act="lang" style="background:#ffffff22">${U.lang==='en'?'Pijin':'English'}</button><button class="netpill" data-act="net" style="background:${online()?'var(--green)':'var(--red)'}">${online()?'Online':'No signal'}</button></div></div>`;
- return `<section class="band field-band"><div class="phone">${bar}<div class="body">${w?wizard(w):fieldHome()}</div></div>
- <p class="muted" style="text-align:center;margin-top:14px">Tap “Online” to fake losing signal. On a real phone: open this page in Chrome › menu › Add to Home screen.</p></section>`};
-function fieldHome(){const mine=S.entries.filter(e=>e.type!=='baseline'&&e.by==='You (field app)').slice(-6).reverse();
- return `<button style="min-height:76px;font-size:20px;width:100%" data-act="wnew">+ ${tr('new')}</button>
- <div class="card" style="margin-top:16px"><h3 style="margin:0 0 6px">${S.queue.length?`⏳ ${S.queue.length} ${tr('waiting')}`:'✓ Everything is sent'}</h3>
- <p class="muted" style="margin:0">${S.lastSync?'Last sent '+new Date(S.lastSync).toLocaleString():'Nothing sent yet'}${S.queue.length&&!online()?'. It will send by itself when you have signal.':''}</p>
- ${S.queue.length&&online()?'<button class="sm" style="margin-top:10px" data-act="sync">Send now</button>':''}
- ${S.queue.reduce((s,q)=>s+(q.photos||[]).reduce((a,p)=>a+p.length*0.75,0),0)>0?`<p class="muted">Photos to send: about ${(S.queue.reduce((s,q)=>s+(q.photos||[]).reduce((a,p)=>a+p.length*0.75,0),0)/1048576).toFixed(1)} MB</p>`:''}</div>
- <div class="sendlist" style="margin-top:12px">${S.queue.map(q=>`<div><span>${esc(place(q.ref).name)} · ${tr(q.type)}</span><span class="tag warn">${tr('waiting')}</span></div>`).join('')}
- ${mine.map(e=>`<div><span>${esc(place(e.ref).name)} · ${tr(e.type)}</span><span class="tag ${e.status==='approved'?'ok':''}">${e.status==='approved'?'On website':e.status==='rejected'?'Not approved':tr('sent')}</span></div>`).join('')}</div>
- <details style="margin-top:auto;padding-top:16px"><summary class="muted" style="cursor:pointer">Demo tools</summary><div class="row" style="margin-top:8px"><button class="sm ghost" data-act="ten">Acceptance test: 10 reports offline</button><button class="sm ghost" data-act="conflict">Make an edit conflict</button><button class="sm ghost" data-act="reset">Reset demo data</button></div></details>`}
-function wizard(w){const steps=[tr('where'),tr('what'),tr('nums'),tr('photo'),tr('check')];const s=w.step;
- const dots=`<div class="dots" aria-label="Step ${s+1} of 5">${steps.map((_,i)=>`<i class="${i<=s?'on':''}"></i>`).join('')}</div><h2>${steps[s]}</h2>`;
- const foot=(nextOk=true,label=tr('next'))=>`<div class="foot"><button class="ghost" data-act="wback">${s?tr('back'):'✕'}</button><button data-act="${s===4?'wsave':'wnext'}" ${nextOk?'':'disabled'}>${label}</button></div>`;
- if(s===0)return dots+`<div class="choices">${PLACES.map(p=>`<button class="choice ${w.ref===p.id?'on':''}" data-act="wpick" data-k="ref" data-v="${p.id}">${esc(p.name)}</button>`).join('')}</div>`+foot(!!w.ref);
- if(s===1)return dots+`<div class="choices">${TYPES.filter(t=>t!=='business'||place(w.ref).kind==='business').map(t=>`<button class="choice ${w.type===t?'on':''}" data-act="wpick" data-k="type" data-v="${t}">${ICON[t]} ${tr(t)}</button>`).join('')}</div>`+foot(!!w.type);
- if(s===2){const f=fieldsFor(w);return dots+(f.length?f.map(k=>{const last=lastNums(w.ref,k),v=w.m[k]??last??'';const warn=last&&v&&+v>(+last)*5;return `<label for="n-${k}">${esc(METRIC[k]||k)}${last!==''?` <span class="muted" style="font-weight:400">(last time: ${fmt(last)})</span>`:''}</label>
-   <div class="stepper"><button class="ghost" data-act="step" data-k="${k}" data-d="-1" aria-label="Less">−</button><input id="n-${k}" data-num="${k}" type="number" inputmode="numeric" min="0" value="${esc(v)}"><button class="ghost" data-act="step" data-k="${k}" data-d="1" aria-label="More">+</button></div>${warn?'<p style="color:var(--red)">That’s much higher than last time. Is it right?</p>':''}`}).join(''):'<p>No numbers needed for this one.</p>')+`<label for="w-note">Short note (optional)</label><textarea id="w-note" data-wnote rows="2">${esc(w.note||'')}</textarea>`+foot(true)}
- if(s===3){const needC=(w.photos.length||w.voice||w.type==='story');return dots+`<label class="btn ghost" style="width:100%;min-height:64px;margin:0" for="w-photo">📷 Take or add photo</label><input id="w-photo" type="file" accept="image/*" capture="environment" multiple hidden>
-   <div class="row" style="margin:10px 0">${w.photos.map(p=>`<img class="thumb" src="${p}" alt="New photo">`).join('')}</div><p class="muted" id="psize">${w.psize||'Photos are shrunk on the phone to save data.'}</p>
-   <button class="ghost" style="width:100%;min-height:64px" data-act="rec">${U.rec?'⏹ Stop recording':w.voice?'🎙 Record again':'🎙 Record a voice note'}</button>${w.voice?`<audio controls src="${w.voice}" style="width:100%;margin-top:8px"></audio>`:''}
-   ${needC?`<div class="card" style="margin-top:14px"><b>Consent</b><label for="w-cb" style="font-weight:400">Who agreed to share this?</label><input id="w-cb" data-wf="consentBy" value="${esc(w.consentBy||'')}" placeholder="Name(s)">
-   <label class="chk"><input type="checkbox" data-wc="child" ${w.child?'checked':''}>A child is in the photo or story</label>${w.child?`<label for="w-g" style="font-weight:400">Parent or guardian who agreed</label><input id="w-g" data-wf="guardian" value="${esc(w.guardian||'')}">`:''}</div>`:''}`+foot(!needC||(w.consentBy&&(!w.child||w.guardian)),(w.photos.length||w.voice)?tr('next'):tr('skip'))}
- return dots+`<div class="card"><p><b>${esc(place(w.ref).name)}</b><br>${tr(w.type)} · ${new Date().toISOString().slice(0,10)}</p><p>${mline(w.m)||'—'}</p>${w.note?`<p>${esc(w.note)}</p>`:''}<p class="muted">${w.photos.length} photo(s)${w.voice?' · voice note':''}${w.consentBy?' · consent: '+esc(w.consentBy):''}<br>GPS: ${w.gps||'finding…'}</p></div>`+foot(true,tr('save'));}
+   Built for a low-cost Android with patchy signal:
+   - One flexible report page. Every section is optional; staff jump straight to what they need
+     (a photo, a story, a head count) and save. Quick actions open the report on that section.
+   - Reports save to the phone first, then send by themselves whenever SR&C's server can be reached.
+     Each report has a client ID made on the phone, so a retry can never create a duplicate.
+   - The connection badge is live: it pings the server, not just the phone's "online" flag.
+   - No images or fonts beyond what the site already loaded; icons are inline SVG. */
+const FL={en:{title:'SR&C Field',online:'Online',offline:'Offline',checking:'Checking…',sim:'Offline (test)',allSent:'Everything is sent',waiting:'saved on this phone',autoSend:'They send by themselves when you’re back online.',sendNow:'Send now',
+  newReport:'New report',quick:'Quick add',qPhoto:'Photo',qStory:'Story',qCount:'Count people',qVisit:'Check in',recent:'Your recent reports',none:'No reports yet. Tap “New report” to start.',
+  where:'Where',what:'What happened',nums:'Numbers',media:'Photos & voice',story:'Story',consent:'Consent',note:'Note',save:'Save report',cancel:'Cancel',
+  searchPlace:'Search places',elsewhere:'Somewhere else',placeName:'Village or place name',area:'Focus area',gpsOn:'Location saved',gpsOff:'Location not available — that’s OK',gpsWait:'Finding location…',
+  pickMany:'Pick everything that happened',tapCount:'Tap to count',estimate:'These numbers are estimates',
+  addPhoto:'Take or add photo',record:'Record voice',stop:'Stop recording',storyHint:'What happened? What changed for this person or family?',
+  who:'Who agreed to share this?',child:'A child is shown or named',guardian:'Parent or guardian who agreed',
+  sent:'Sent',onSite:'On website',notApproved:'Not approved',waitingShort:'Waiting',needOne:'Add at least one thing: an activity, a number, a photo, a story or a note.',needConsent:'Photos, voice and stories need the name of who agreed.',needGuardian:'Add the parent or guardian’s name.',
+  savedOn:'Saved. Sending now…',savedOff:'Saved on this phone. It will send when you’re back online.',done:'Done',undo:'Undo'},
+ pij:{title:'SR&C Field',online:'Online',offline:'Nomoa signal',checking:'Lukim…',sim:'Nomoa signal (test)',allSent:'Evri samting hem go finis',waiting:'stap long fon',autoSend:'Bae hem go seleva taem signal hem kam bak.',sendNow:'Sendim nao',
+  newReport:'Niu ripot',quick:'Kuiktaem',qPhoto:'Foto',qStory:'Stori',qCount:'Kaontem pipol',qVisit:'Visit',recent:'Olketa ripot blong iu',none:'No eni ripot yet.',
+  where:'Long wea',what:'Wanem nao happen',nums:'Namba',media:'Foto an voice',story:'Stori',consent:'Olketa agri',note:'Smol toktok',save:'Seivim ripot',cancel:'Kansel',
+  searchPlace:'Lukaotem ples',elsewhere:'Narafala ples',placeName:'Nem blong vilij o ples',area:'Wanem wok',gpsOn:'Lokeson hem seiv',gpsOff:'No lokeson — hem oraet',gpsWait:'Lukaotem lokeson…',
+  pickMany:'Pikim evri samting wea happen',tapCount:'Tapim fo kaontem',estimate:'Olketa namba ia hem gess nomoa',
+  addPhoto:'Tekem foto',record:'Rekodim voice',stop:'Stopem',storyHint:'Wanem nao happen? Wanem nao hem cheinj?',
+  who:'Hu nao agri fo serem?',child:'Pikinini stap insaed',guardian:'Mami, dadi o gardian wea agri',
+  sent:'Go finis',onSite:'Long websait',notApproved:'No aprovim',waitingShort:'Weitim',needOne:'Putim wanfala samting: wok, namba, foto, stori o toktok.',needConsent:'Foto an stori nidim nem blong hu nao agri.',needGuardian:'Putim nem blong mami, dadi o gardian.',
+  savedOn:'Hem seiv. Sendim nao…',savedOff:'Hem seiv long fon. Bae hem go taem signal hem kam bak.',done:'Finis',undo:'Tekemaot'}};
+const ft=k=>(FL[U.lang]||FL.en)[k]||FL.en[k];
+const FICO={...ICON,
+ food:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11h16a8 8 0 0 1-16 0zM8 7c0-2 2-2 2-4M12 7c0-2 2-2 2-4"/></svg>',
+ school:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-5a2 2 0 0 0-2 2"/></svg>',
+ training:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
+ other:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>',
+ camera:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+ count:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4v16M9 4v16M13 4v16M17 4v16M3 18 19 6"/></svg>',
+ pin:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>'};
+const ACTS=[['visit','Visit','Visit','visit'],['helped','Helped people','Helpem pipol','served'],['built','Built or repaired','Bildim o fiksim','built'],['food','Food delivered','Kaikai','food'],['school','School support','Skul','school'],['training','Training or class','Trening','training'],['business','Business numbers','Bisnis','business'],['story','Story','Stori','story'],['other','Something else','Narafala samting','other']];
+const actLabel=k=>{const a=ACTS.find(x=>x[0]===k);return a?(U.lang==='pij'?a[2]:a[1]):k};
+/* which counters appear for which activities */
+const COUNTERS={served:'People helped',children:'Children supported',homes:'Homes built or repaired',wash:'WASH stations built',washPeople:'People with safe water',employees:'Employees',hours:'Hours worked',revenue:'Revenue this month (SBD)'};
+const countersFor=f=>{const a=new Set(f.acts),c=new Set();
+  if(a.has('helped')||a.has('food')||a.has('training')||a.has('visit'))c.add('served');
+  if(a.has('school'))c.add('children');
+  if(a.has('built')){c.add('homes');c.add('wash');c.add('washPeople')}
+  if(a.has('business')){c.add('employees');c.add('hours');c.add('revenue')}
+  Object.keys(f.m).forEach(k=>c.add(k));if(!c.size)c.add('served');return [...c]};
+
+/* ---------- live connection status ---------- */
+U.net=navigator.onLine===false?'offline':'checking';
+async function checkNet(){
+  if(U.airplane){U.net='offline';return paintNet()}
+  if(navigator.onLine===false){U.net='offline';return paintNet()}
+  try{const r=await fetch((U.api?'/api/health':'manifest.json')+'?ping='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(6000):undefined});U.net=r.ok?'online':'offline'}catch{U.net='offline'}
+  paintNet();if(U.net==='online'&&S.queue.length)sync();
+}
+function paintNet(){document.querySelectorAll('[data-net]').forEach(el=>{el.className='netbadge '+U.net;el.querySelector('b').textContent=U.airplane?ft('sim'):ft(U.net)});
+  const st=$('#fstatus');if(st)st.outerHTML=statusCard()}
+addEventListener('online',()=>{U.net='checking';paintNet();checkNet()});addEventListener('offline',()=>{U.net='offline';paintNet()});
+setInterval(checkNet,20000);setTimeout(checkNet,600);
+const online=()=>U.net==='online'||(U.net==='checking'&&navigator.onLine!==false&&!U.airplane);
+
+/* ---------- screens ---------- */
+const netBadge=()=>`<button class="netbadge ${U.net}" data-net data-f="ping" aria-live="polite"><i></i><b>${U.airplane?ft('sim'):ft(U.net)}</b></button>`;
+V.field=()=>`<div class="fapp"><header class="fhead"><a href="#field" data-f="home" class="fbrand"><img src="brand/logo/svg/srca-icon-color.svg" alt="" width="30" height="30"><span>${ft('title')}</span></a>
+ <div class="row" style="gap:6px">${netBadge()}<button class="langbtn" data-f="lang" aria-label="Language">${U.lang==='en'?'Pijin':'English'}</button></div></header>
+ <main class="fbody">${U.rp?composer(U.rp):fieldHome()}</main>${U.tally?tallyView():''}</div>`;
+function statusCard(){const n=S.queue.length,mb=S.queue.reduce((s,q)=>s+(q.photos||[]).reduce((a,p)=>a+p.length*0.75,0)+(q.voice?q.voice.length*0.75:0),0)/1048576;
+ return `<div id="fstatus" class="fcard fstatus ${n?'wait':'ok'}"><div class="big">${n?`<b>${n}</b> ${ft('waiting')}`:`✓ ${ft('allSent')}`}</div>
+ <p class="muted" style="margin:4px 0 0">${n?ft('autoSend')+(mb>0.05?` (~${mb.toFixed(1)} MB)`:''):S.lastSync?'Last sent '+new Date(S.lastSync).toLocaleString():''}</p>
+ ${n&&online()?`<button class="sm" style="margin-top:10px" data-f="sendnow">${ft('sendNow')}</button>`:''}${U.airplane?`<button class="sm ghost" style="margin-top:10px" data-act="net">Go back online (end test)</button>`:''}
+ ${U.api&&!U.user?`<p class="note" style="margin:12px 0 0">Reports save on this phone now. To send them, <a href="#admin">sign in</a> once with your staff account.</p>`:''}</div>`}
+function fieldHome(){
+ const mine=[...S.queue.map(q=>({...q,_s:'waiting'})),...S.entries.filter(e=>e.type!=='baseline'&&(e.mine||(U.user&&e.by===U.user))).map(e=>({...e,_s:e.status}))].sort((a,b)=>(b.saved||0)-(a.saved||0)).slice(0,8);
+ const chip=s=>s==='waiting'?`<span class="tag warn">${ft('waitingShort')}</span>`:s==='approved'?`<span class="tag ok">${ft('onSite')}</span>`:s==='rejected'?`<span class="tag bad">${ft('notApproved')}</span>`:`<span class="tag">${ft('sent')}</span>`;
+ return `${statusCard()}
+ <button class="fprimary" data-f="new">+ ${ft('newReport')}</button>
+ <h2 class="fh2">${ft('quick')}</h2>
+ <div class="quick">${[['photo','camera',ft('qPhoto')],['story','story',ft('qStory')],['count','count',ft('qCount')],['visit','visit',ft('qVisit')]].map(([k,ic,l])=>`<button data-f="quick" data-k="${k}">${FICO[ic]}<span>${l}</span></button>`).join('')}</div>
+ <h2 class="fh2">${ft('recent')}</h2>
+ ${mine.length?`<div class="flist">${mine.map(e=>`<div><span><b>${esc(pname(e))}</b><br><span class="muted">${esc((e.activities||[]).map(actLabel).join(', ')||e.type)} · ${e.date}</span></span>${chip(e._s)}</div>`).join('')}</div>`:`<p class="muted">${ft('none')}</p>`}`}
+
+/* ---------- the flexible report ---------- */
+const newReport=()=>({cid:uid(),ref:'',placeLabel:'',pillar:'',acts:[],m:{},est:false,photos:[],voice:null,story:'',note:'',consentBy:'',child:false,guardian:'',lat:null,lng:null,gps:'wait',search:'',other:false});
+function startReport(focus){U.rp=newReport();U.rp.focus=focus||'where';
+ if(focus==='story'&&!U.rp.acts.includes('story'))U.rp.acts.push('story');
+ if(focus==='count')U.rp.acts.push('helped');if(focus==='visit')U.rp.acts.push('visit');
+ render();locate();setTimeout(()=>{const t=document.getElementById('sec-'+(focus==='photo'?'media':focus==='count'?'nums':focus==='visit'?'where':focus||'where'));if(t&&focus)t.scrollIntoView({behavior:'smooth',block:'start'})},60);
+ if(focus==='photo')setTimeout(()=>$('#f-photo')?.click(),250);
+}
+function locate(){const f=U.rp;if(!f||!navigator.geolocation){if(f){f.gps='off';paintGps()}return}
+ try{navigator.geolocation.getCurrentPosition(p=>{if(U.rp!==f)return;f.lat=+p.coords.latitude.toFixed(5);f.lng=+p.coords.longitude.toFixed(5);f.acc=Math.round(p.coords.accuracy);f.gps='on';paintGps()},()=>{if(U.rp===f){f.gps='off';paintGps()}},{timeout:12000,maximumAge:300000,enableHighAccuracy:true})}catch{f.gps='off';paintGps()}}
+const gpsLine=f=>f.gps==='on'?`<span class="gps on">${FICO.pin} ${ft('gpsOn')} (±${f.acc||'?'} m)</span>`:f.gps==='wait'?`<span class="gps">${FICO.pin} ${ft('gpsWait')}</span>`:`<span class="gps">${FICO.pin} ${ft('gpsOff')}</span>`;
+function paintGps(){const g=$('#gpsline');if(g&&U.rp)g.innerHTML=gpsLine(U.rp)}
+const filled=f=>({where:!!(f.ref||f.placeLabel||f.gps==='on'),what:f.acts.length>0,nums:Object.values(f.m).some(v=>+v>0),media:f.photos.length>0||!!f.voice,story:!!f.story.trim(),consent:!!f.consentBy});
+function composer(f){
+ const done=filled(f),needConsent=f.photos.length||f.voice||f.story.trim(),secs=[['where',ft('where')],['what',ft('what')],['nums',ft('nums')],['media',ft('media')],['story',ft('story')]].concat(needConsent?[['consent',ft('consent')]]:[]);
+ const known=PLACES.filter(p=>!f.search||p.name.toLowerCase().includes(f.search.toLowerCase()));
+ const mine=(S.myPlaces||[]).filter(p=>!f.search||p.name.toLowerCase().includes(f.search.toLowerCase()));
+ return `<nav class="jump" aria-label="Sections">${secs.map(([k,l])=>`<button data-f="jump" data-k="${k}" class="${done[k]?'on':''}">${done[k]?'✓ ':''}${l}</button>`).join('')}</nav>
+ <section class="fcard" id="sec-where"><h2>${ft('where')}</h2><div id="gpsline">${gpsLine(f)}</div>
+  <input class="fsearch" data-fi="search" value="${esc(f.search)}" placeholder="${ft('searchPlace')}" aria-label="${ft('searchPlace')}">
+  <div class="pgrid">${known.map(p=>`<button class="${f.ref===p.id?'on':''}" data-f="place" data-k="${p.id}"><span class="dot" style="background:${PCOL[p.pillar]}"></span>${esc(p.name)}</button>`).join('')}
+  ${mine.map(p=>`<button class="${!f.ref&&f.placeLabel===p.name?'on':''}" data-f="myplace" data-k="${esc(p.name)}" data-p="${p.pillar}"><span class="dot" style="background:${PCOL[p.pillar]||'#999'}"></span>${esc(p.name)}</button>`).join('')}
+  <button class="${f.other?'on':''}" data-f="other">+ ${ft('elsewhere')}</button></div>
+  ${f.other?`<label for="f-pl">${ft('placeName')}</label><input id="f-pl" data-fi="placeLabel" value="${esc(f.placeLabel)}" autocomplete="off">
+   <p style="font-weight:700;margin:12px 0 6px">${ft('area')}</p><div class="seg2">${Object.entries(P).map(([k,v])=>`<button class="${f.pillar===k?'on':''}" data-f="pillar" data-k="${k}"><span class="dot" style="background:${PCOL[k]}"></span>${v}</button>`).join('')}</div>`:''}</section>
+ <section class="fcard" id="sec-what"><h2>${ft('what')}</h2><p class="muted" style="margin:0 0 10px">${ft('pickMany')}</p>
+  <div class="agrid">${ACTS.map(([k,,,ic])=>`<button class="${f.acts.includes(k)?'on':''}" data-f="act" data-k="${k}" aria-pressed="${f.acts.includes(k)}">${FICO[ic]}<span>${actLabel(k)}</span></button>`).join('')}</div></section>
+ <section class="fcard" id="sec-nums"><h2>${ft('nums')}</h2>
+  ${countersFor(f).map(k=>`<div class="counter"><label for="c-${k}">${COUNTERS[k]||k}</label>
+   <div class="crow"><button class="ghost" data-f="inc" data-k="${k}" data-d="-1" aria-label="Minus one">−</button><input id="c-${k}" data-fnum="${k}" type="number" inputmode="numeric" min="0" value="${f.m[k]??''}" placeholder="0"><button data-f="inc" data-k="${k}" data-d="1" aria-label="Plus one">+1</button></div>
+   <div class="row" style="gap:6px;margin-top:8px">${[5,10,20].map(n=>`<button class="sm ghost" data-f="inc" data-k="${k}" data-d="${n}">+${n}</button>`).join('')}${k!=='revenue'&&k!=='hours'?`<button class="sm" data-f="tally" data-k="${k}">${FICO.count} ${ft('tapCount')}</button>`:''}</div></div>`).join('')}
+  <label class="chk"><input type="checkbox" data-fc="est" ${f.est?'checked':''}>${ft('estimate')}</label></section>
+ <section class="fcard" id="sec-media"><h2>${ft('media')}</h2>
+  <label class="bigbtn" for="f-photo">${FICO.camera}<span>${ft('addPhoto')}</span></label><input id="f-photo" type="file" accept="image/*" capture="environment" multiple hidden>
+  ${f.photos.length?`<div class="thumbs">${f.photos.map((p,i)=>`<span><img src="${p}" alt="Photo ${i+1}"><button data-f="rmphoto" data-k="${i}" aria-label="Remove photo">×</button></span>`).join('')}</div>`:''}
+  ${f.psize?`<p class="muted">${f.psize}</p>`:''}
+  <button class="bigbtn ${U.rec?'rec':''}" data-f="rec">${FICO.story}<span>${U.rec?ft('stop'):ft('record')}</span></button>
+  ${f.voice?`<audio controls src="${f.voice}" style="width:100%;margin-top:8px"></audio>`:''}</section>
+ <section class="fcard" id="sec-story"><h2>${ft('story')}</h2><textarea data-fi="story" rows="4" placeholder="${ft('storyHint')}" aria-label="${ft('story')}">${esc(f.story)}</textarea>
+  <label for="f-note" style="margin-top:14px">${ft('note')}</label><textarea id="f-note" data-fi="note" rows="2">${esc(f.note)}</textarea></section>
+ ${needConsent?`<section class="fcard" id="sec-consent"><h2>${ft('consent')}</h2><label for="f-cb">${ft('who')}</label><input id="f-cb" data-fi="consentBy" value="${esc(f.consentBy)}">
+  <label class="chk"><input type="checkbox" data-fc="child" ${f.child?'checked':''}>${ft('child')}</label>${f.child?`<label for="f-g">${ft('guardian')}</label><input id="f-g" data-fi="guardian" value="${esc(f.guardian)}">`:''}</section>`:''}
+ <p id="ferr2" role="alert" class="ferr"></p>
+ <div class="savebar"><button class="ghost" data-f="cancel">${ft('cancel')}</button><button data-f="save">${ft('save')}</button></div>`}
+const tallyView=()=>`<div class="tally" role="dialog" aria-label="${ft('tapCount')}"><p>${COUNTERS[U.tally.k]||U.tally.k}</p>
+ <button class="tapper" data-f="tap" aria-label="Add one"><b>${U.tally.n}</b><span>${ft('tapCount')}</span></button>
+ <div class="row" style="justify-content:center"><button class="ghost" data-f="tundo">${ft('undo')}</button><button data-f="tdone">${ft('done')}</button></div></div>`;
+const primaryType=f=>f.story.trim()||f.voice?'story':f.acts.includes('business')?'business':f.acts.includes('built')?'built':['helped','food','school','training'].some(a=>f.acts.includes(a))?'served':f.acts.includes('visit')?'visit':'report';
+function saveReport(){const f=U.rp,err=$('#ferr2'),bad=m=>{err.textContent=m;err.scrollIntoView({behavior:'smooth',block:'center'})};
+ const m={};Object.entries(f.m).forEach(([k,v])=>{if(v!==''&&v!=null&&+v>0)m[k]=+v});
+ if(!f.acts.length&&!Object.keys(m).length&&!f.photos.length&&!f.voice&&!f.story.trim()&&!f.note.trim())return bad(ft('needOne'));
+ if((f.photos.length||f.voice||f.story.trim())&&!f.consentBy.trim())return bad(ft('needConsent'));
+ if(f.child&&!f.guardian.trim())return bad(ft('needGuardian'));
+ const p=f.ref?place(f.ref):null,pillar=p?p.pillar:(f.pillar||(f.acts.includes('school')?'education':f.acts.includes('business')?'jobs':'needs'));
+ const label=f.ref?'':(f.placeLabel.trim()||(f.gps==='on'?`GPS ${f.lat}, ${f.lng}`:'Place not given'));
+ if(!f.ref&&f.placeLabel.trim()){S.myPlaces=(S.myPlaces||[]).filter(x=>x.name!==f.placeLabel.trim());S.myPlaces.unshift({name:f.placeLabel.trim(),pillar});S.myPlaces=S.myPlaces.slice(0,8)}
+ const note=[f.story.trim(),f.note.trim()?(f.story.trim()?'Note: ':'')+f.note.trim():'',f.est?'(Numbers are estimates)':''].filter(Boolean).join('\n\n');
+ const acts=[...new Set([...f.acts,...(f.photos.length?['photo']:[]),...(f.story.trim()||f.voice?['story']:[])])];
+ S.queue.push({cid:f.cid,ref:f.ref||null,placeLabel:label,pillar,activities:acts,type:primaryType(f),date:new Date().toISOString().slice(0,10),m,note,photos:f.photos,voice:f.voice,story:primaryType(f)==='story',consentBy:f.consentBy.trim(),child:f.child,guardian:f.guardian.trim(),by:U.user||'You (field app)',lat:f.lat??(p?p.lat:null),lng:f.lng??(p?p.lng:null),mine:true,saved:Date.now()});
+ U.rp=null;save();toast(online()?ft('savedOn'):ft('savedOff'));render();scrollTo(0,0);if(online())setTimeout(sync,400)}
 async function compress(file){const img=await createImageBitmap(file);const k=Math.min(1,1024/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.6)}
-function gps(){const w=U.w;if(!w)return;const p=place(w.ref);const fall=()=>{w.lat=p.lat;w.lng=p.lng;w.gps='not available — using site location';};
- try{navigator.geolocation.getCurrentPosition(pos=>{w.lat=pos.coords.latitude;w.lng=pos.coords.longitude;w.gps=w.lat.toFixed(4)+', '+w.lng.toFixed(4);if(location.hash==='#field')render()},()=>{fall();if(location.hash==='#field')render()},{timeout:8000,maximumAge:600000})}catch{fall()}}
+/* re-render the report without losing scroll position or the keyboard */
+function refreshF(){const y=scrollY,a=document.activeElement?.id;render();scrollTo(0,y);if(a)document.getElementById(a)?.focus()}
+
+document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-f]');if(!b)return;const a=b.dataset.f,k=b.dataset.k,f=U.rp;
+ const F={
+  home(){ev.preventDefault();U.rp=null;render()},ping(){U.net='checking';paintNet();checkNet()},lang(){U.lang=U.lang==='en'?'pij':'en';f?refreshF():render()},
+  new(){startReport('where')},quick(){startReport(k)},sendnow(){sync()},
+  jump(){document.getElementById('sec-'+k)?.scrollIntoView({behavior:'smooth',block:'start'})},
+  place(){f.ref=f.ref===k?'':k;f.other=false;f.placeLabel='';refreshF()},
+  myplace(){f.ref='';f.other=true;f.placeLabel=k;f.pillar=b.dataset.p||'';refreshF()},
+  other(){f.other=!f.other;f.ref='';refreshF();if(f.other)setTimeout(()=>$('#f-pl')?.focus(),50)},
+  pillar(){f.pillar=k;refreshF()},
+  act(){f.acts=f.acts.includes(k)?f.acts.filter(x=>x!==k):[...f.acts,k];refreshF()},
+  inc(){f.m[k]=Math.max(0,(+f.m[k]||0)+(+b.dataset.d));refreshF()},
+  tally(){U.tally={k,n:+f.m[k]||0};render()},
+  tap(){U.tally.n++;const t=b.querySelector('b');if(t)t.textContent=U.tally.n;try{navigator.vibrate?.(15)}catch{}},
+  tundo(){U.tally.n=Math.max(0,U.tally.n-1);render()},
+  tdone(){f.m[U.tally.k]=U.tally.n;U.tally=null;render();setTimeout(()=>document.getElementById('sec-nums')?.scrollIntoView({block:'start'}),30)},
+  rmphoto(){f.photos.splice(+k,1);refreshF()},
+  async rec(){if(U.rec){U.rec.stop();return}
+   try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const r=new MediaRecorder(st,{audioBitsPerSecond:16000});const ch=[];r.ondataavailable=x=>ch.push(x.data);
+    r.onstop=()=>{st.getTracks().forEach(t=>t.stop());const fr=new FileReader();fr.onload=()=>{f.voice=fr.result;U.rec=null;refreshF()};fr.readAsDataURL(new Blob(ch,{type:r.mimeType}))};
+    r.start();U.rec=r;setTimeout(()=>{if(U.rec===r)r.stop()},90000);refreshF()}catch{toast('Microphone not available')}},
+  cancel(){U.rp=null;U.tally=null;render();scrollTo(0,0)},
+  save(){saveReport()},
+ };
+ if(F[a]){ev.preventDefault();await F[a]()}});
+document.addEventListener('input',ev=>{const t=ev.target,f=U.rp;if(!f)return;
+ if(t.dataset.fi){f[t.dataset.fi]=t.value;if(t.dataset.fi==='search'){const y=scrollY;render();const s=document.querySelector('[data-fi=search]');s.focus();s.setSelectionRange(s.value.length,s.value.length);scrollTo(0,y)}
+  if(['story','consentBy'].includes(t.dataset.fi)){const had=!!$('#sec-consent'),need=!!(f.photos.length||f.voice||f.story.trim());if(had!==need)refreshF()}}
+ if(t.dataset.fnum)f.m[t.dataset.fnum]=t.value===''?'':Math.max(0,+t.value)});
+document.addEventListener('change',async ev=>{const t=ev.target,f=U.rp;if(!f)return;
+ if(t.dataset.fc){f[t.dataset.fc]=t.checked;refreshF()}
+ if(t.id==='f-photo'){let before=0,after=0;for(const file of t.files){before+=file.size;try{const d=await compress(file);f.photos.push(d);after+=d.length*0.75}catch{}}
+  f.psize=`${(before/1024).toFixed(0)} KB → ${(after/1024).toFixed(0)} KB (shrunk to save data)`;refreshF()}});
+
+/* demo-mode sync (GitHub Pages, no server): move the queue into this browser's "database" */
 function sync(){if(U.api)return apiSync();if(!online()||!S.queue.length)return;const n=S.queue.length;
  S.queue.forEach(q=>{if(!S.entries.some(e=>e.cid===q.cid)){S.entries.push(Object.assign({},q,{id:'E-'+(++S.nid),status:'pending'}));if(q.consentBy)S.consents.push({id:'C-'+(++S.nid),entry:'E-'+S.nid,who:q.consentBy,date:q.date,child:!!q.child,guardian:q.guardian||'',withdrawn:false})}});
- S.queue=[];S.lastSync=Date.now();toast(`${n} report${n>1?'s':''} sent ✓`);render()}
-addEventListener('online',()=>setTimeout(sync,800));addEventListener('offline',()=>render());
+ S.queue=[];S.lastSync=Date.now();save();toast(`${n} report${n>1?'s':''} sent ✓`);if(location.hash==='#field'&&(U.rp||U.tally))paintNet();else render()}
 setInterval(()=>{if(S.queue.length&&online())sync()},15000);
 
 /* ============ REQUIREMENTS MAP ============ */
@@ -936,15 +1113,17 @@ V.checklist=()=>{const R=[
 ['Admin','Separate staff login with MFA and 3 roles','#admin','Code 482913'],['Admin','Today screen (instead of a dashboard)','#admin','Could Have → built'],
 ['Admin','Inquiries: thread, reply, notes, owner, status, filters, CSV','#admin',''],['Admin','5-business-day flag','#admin',''],
 ['Admin','Drafts → publish → version history','#admin',''],['Admin','Consent + guardian rule + withdraw','#admin',''],['Admin','Audit log','#admin',''],
-['Field','One task per screen (5 steps)','#field','Was missing from the backlog'],['Field','Clear “did my stuff send?”','#field',''],
-['Field','Works offline; queue saved on phone; real online/offline detection','#field','OKR 2 test under Demo tools'],['Field','Photo shrink on phone + data estimate','#field',''],
+['Field','One flexible report: jump to any part (place, activities, numbers, photos, story)','#field','Quick actions: Photo, Story, Count people, Check in'],['Field','Unlisted places + several activities per report','#field','Typed place names are remembered on the phone'],['Field','Tap-to-count for crowds','#field',''],['Field','Clear “did my stuff send?”','#field',''],
+['Field','Works offline; queue saved on phone; live online/offline badge (pings the server)','#field','OKR 2 test under Demo tools below'],['Field','Photo shrink on phone + data estimate','#field',''],
 ['Field','Voice note','#field','Uses the phone mic on the live site'],['Field','Real GPS (falls back to site location)','#field',''],['Field','Pijin / English toggle','#field','Pijin wording needs a native speaker to check'],
 ['Field','Installable app (PWA)','#field','manifest.json + sw.js'],['Field','Conflict: see both, choose','#field',''],
 ['AI','Sorting suggestions + override log','#admin',''],['AI','Draft replies, human sends','#admin',''],['AI','Donor update with linked figures','#admin',''],
 ['Brand','Logo (full + icon; colour, black, white), palette, fonts, photo style','brand/','SVG, PNG, PDF + editable source in /brand'],
 ['Later','PostgreSQL + Node backend, AWS, real email, docs','','Team deliverables']];
-return `<section class="band"><div class="wrap"><h1>Requirements map</h1><p>Where each requirement lives in this prototype. Data is saved in this browser only; use “Reset demo data” in the field app to start over.</p>
-<table><thead><tr><th>Area</th><th>Requirement</th><th>Try it</th><th>Notes</th></tr></thead><tbody>${R.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]?`<a href="${r[2]}">Open</a>`:''}</td><td class="muted">${r[3]}</td></tr>`).join('')}</tbody></table></div></section>`};
+return `<section class="band"><div class="wrap"><h1>Requirements map</h1><p>Where each requirement lives in this prototype. Data is saved in this browser only; use “Reset demo data” below to start over.</p>
+<table><thead><tr><th>Area</th><th>Requirement</th><th>Try it</th><th>Notes</th></tr></thead><tbody>${R.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]?`<a href="${r[2]}">Open</a>`:''}</td><td class="muted">${r[3]}</td></tr>`).join('')}</tbody></table>
+${U.api?'':`<div class="card" style="margin-top:24px"><h2 style="margin-top:0">Demo tools</h2><p class="muted">For testing in this browser only. They are not part of the field app staff use.</p><div class="row">
+<button class="sm ghost" data-act="ten">OKR 2 test: save 10 reports with no signal</button><button class="sm ghost" data-act="net">${U.airplane?'Go back online':'Pretend to be offline'}</button><button class="sm ghost" data-act="conflict">Make a sync conflict</button><button class="sm ghost" data-act="reset">Reset demo data</button></div></div>`}</div></section>`};
 
 /* ============ ROUTER ============ */
 function render(){
@@ -952,7 +1131,7 @@ function render(){
   const mode=r==='checklist'?'checklist':r==='admin'?'admin':r==='field'?'field':'public';
   document.querySelectorAll('.proto a').forEach(a=>a.classList.toggle('on',a.dataset.m===mode));
   $('#pnav').innerHTML=mode==='public'?NAV.map(([k,v])=>`<a href="#${k}" class="${pillarOf(r)===k?'on':''} ${k==='involved'?'cta':''}">${v}</a>`).join(''):'';
-  $('#topbar').hidden=mode==='field';$('#foot').hidden=$('#shore').hidden=mode!=='public';
+  $('#topbar').hidden=mode==='field';document.body.classList.toggle('fieldmode',mode==='field');$('#foot').hidden=$('#shore').hidden=mode!=='public';
   const entered=U.route!==r;U.route=r;if(r!=='map')stopTour();
   $('#main').innerHTML=V[r]();
   if(r==='contact')formToggle();
@@ -965,22 +1144,15 @@ addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 
 /* ============ EVENTS ============ */
 let submits=[];
-document.addEventListener('input',ev=>{const t=ev.target,w=U.w;if(!w)return;
-  if(t.dataset.num){w.m[t.dataset.num]=t.value===''?undefined:+t.value}
-  if(t.dataset.wnote!=null)w.note=t.value;
-  if(t.dataset.wf){w[t.dataset.wf]=t.value;const nb=document.querySelector('.foot button:last-child');if(nb)nb.disabled=!(w.consentBy&&(!w.child||w.guardian))}
-});
-document.addEventListener('change',async ev=>{const t=ev.target,w=U.w;
+document.addEventListener('change',async ev=>{const t=ev.target;
   if(t.name==='type'&&t.type==='radio')formToggle();
-  if(t.dataset.wc){w[t.dataset.wc]=t.checked;render()}
-  if(t.id==='w-photo'&&w){let before=0,after=0;for(const f of t.files){before+=f.size;try{const d=await compress(f);w.photos.push(d);after+=d.length*0.75}catch{}}w.psize=`${(before/1024).toFixed(0)} KB → ${(after/1024).toFixed(0)} KB after shrinking`;render()}
   const a=t.dataset.act;if(!a)return;
   if(a==='filter'){U.f[t.dataset.k]=t.value;render()}
   if(a==='status'||a==='owner'){const q=S.inquiries.find(x=>x.id===t.dataset.id);const old=q[a];q[a]=t.value;
     if(a==='owner'){S.overrides.push({id:q.id,same:t.value===triage(q).owner});toast('Email sent to '+t.value+' (preview)')}
     if(a==='status'&&t.value!=='New'&&!q.responded)q.responded=day(0);log(`${q.id} ${a}: ${old||'—'} → ${t.value}`);render()}
 });
-document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;const a=b.dataset.act,i=b.dataset.id,w=U.w;
+document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;const a=b.dataset.act,i=b.dataset.id;
   const q=()=>S.inquiries.find(x=>x.id===i),e=()=>S.entries.find(x=>x.id===i);
   const act={
    prefill(){U.prefill=b.dataset.type;location.hash='contact'},
@@ -1007,25 +1179,12 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-ac
    withdraw(){const c=S.consents.find(x=>x.id===i);c.withdrawn=true;log(`Consent ${c.id} withdrawn — removed from site`);render()},
    release(){const ap=S.apps.find(x=>x.id===i);ap.milestones[+b.dataset.i].paid=true;log(`${ap.id} milestone funds released`);render()},
    donor(){const d=+$('#per').value,cut=day(d),es=approved().filter(x=>x.date>=cut&&x.type!=='baseline'&&!x.story);
-     $('#donorbox').innerHTML=`<h3 style="margin-top:14px">Draft — staff must approve before sending</h3><p>Here’s what your support made possible in the last ${d} days:</p><ul>${es.map(x=>`<li>${esc(place(x.ref).name)}: ${mline(x.m)} <span class="muted">[${x.id}]</span></li>`).join('')||'<li class="muted">No new approved reports in this period.</li>'}</ul>${publicStories().filter(x=>x.date>=cut).map(x=>`<blockquote>${esc(x.note)} <span class="muted">[${x.id}]</span></blockquote>`).join('')}`},
-   net(){U.airplane=!U.airplane;render();if(online())setTimeout(sync,700)},
-   lang(){U.lang=U.lang==='en'?'pij':'en';render()},
+     $('#donorbox').innerHTML=`<h3 style="margin-top:14px">Draft — staff must approve before sending</h3><p>Here’s what your support made possible in the last ${d} days:</p><ul>${es.map(x=>`<li>${esc(pname(x))}: ${mline(x.m)} <span class="muted">[${x.id}]</span></li>`).join('')||'<li class="muted">No new approved reports in this period.</li>'}</ul>${publicStories().filter(x=>x.date>=cut).map(x=>`<blockquote>${esc(x.note)} <span class="muted">[${x.id}]</span></blockquote>`).join('')}`},
+   net(){U.airplane=!U.airplane;checkNet();render()},
    sync(){sync()},
-   wnew(){U.w={step:0,ref:'',type:'',m:{},photos:[],cid:uid()};render()},
-   wpick(){w[b.dataset.k]=b.dataset.v;if(b.dataset.k==='ref'){w.type='';w.m={};gps()}w.step++;render()},
-   wnext(){w.step++;render()},
-   wback(){if(w.step===0){U.w=null}else w.step--;render()},
-   step(){const k=b.dataset.k,cur=+(w.m[k]??lastNums(w.ref,k)??0)||0;w.m[k]=Math.max(0,cur+(+b.dataset.d));render()},
-   async rec(){if(U.rec){U.rec.stop();return}
-     try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const r=new MediaRecorder(st,{audioBitsPerSecond:16000});const ch=[];r.ondataavailable=x=>ch.push(x.data);
-       r.onstop=()=>{st.getTracks().forEach(t=>t.stop());const fr=new FileReader();fr.onload=()=>{w.voice=fr.result;U.rec=null;render()};fr.readAsDataURL(new Blob(ch,{type:r.mimeType}))};
-       r.start();U.rec=r;setTimeout(()=>{if(U.rec===r)r.stop()},60000);render()}catch{toast('Microphone not available here — try the live site on a phone')}},
-   wsave(){const m={};Object.entries(w.m).forEach(([k,v])=>{if(v!=null&&v!=='')m[k]=+v});const p=place(w.ref);
-     S.queue.push({cid:w.cid,ref:w.ref,pillar:p.pillar,type:w.type,date:new Date().toISOString().slice(0,10),m,note:w.note||'',photos:w.photos,voice:w.voice||null,story:w.type==='story',consentBy:w.consentBy||'',child:!!w.child,guardian:w.guardian||'',by:'You (field app)',lat:w.lat??p.lat,lng:w.lng??p.lng});
-     U.w=null;toast(online()?'Saved — sending…':'Saved on this phone. It will send when you have signal.');render();if(online())setTimeout(sync,600)},
-   ten(){U.airplane=true;for(let k=0;k<10;k++)S.queue.push({cid:uid(),ref:'wash',pillar:'needs',type:'visit',date:day(0),m:{served:k+1},note:'Acceptance test '+(k+1),photos:[],by:'You (field app)',lat:-9.5,lng:160.15});toast('10 reports saved with no signal. Tap “No signal” to reconnect.');render()},
+   ten(){U.airplane=true;U.net='offline';for(let k=0;k<10;k++)S.queue.push({cid:uid(),ref:'wash',pillar:'needs',type:'visit',activities:['visit'],date:day(0),m:{served:k+1},note:'Acceptance test '+(k+1),photos:[],by:'You (field app)',lat:-9.5,lng:160.15,mine:true,saved:Date.now()});save();toast('10 reports saved with no signal. Open the field app, then tap “Go back online”.');render()},
    conflict(){const x=S.entries.find(z=>z.ref==='homes'&&z.type==='built');if(!x)return;x.conflict=[{by:'Daka M.',m:{homes:4},note:'One more roof finished'},{by:'Peter K.',m:{homes:3},note:'Third roof only half done'}];toast('Conflict made — see Staff admin › Today');render()},
-   reset(){S=fresh();U.w=null;U.airplane=false;save();toast('Demo data reset');render()}
+   reset(){S=fresh();U.rp=null;U.airplane=false;save();checkNet();toast('Demo data reset');render()}
   };
   if(act[a]){if(b.tagName==='A'&&a!=='focus')ev.preventDefault();await act[a]()}
 });
@@ -1106,7 +1265,7 @@ async function apiSync(){
     toast(`${r.saved.length} report${r.saved.length===1?'':'s'} sent ✓`+(r.rejected.length?` · ${r.rejected.length} need a fix`:''));
     if(U.user)await loadAdmin();
   }catch(e){toast(e.status===401?'Sign in (Staff admin) once to send reports':'Not sent yet — will retry: '+e.message)}
-  U.syncing=false;render();
+  U.syncing=false;if(location.hash==='#field'&&(U.rp||U.tally))paintNet();else render();
 }
 
 document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target,kind=f.dataset.form;

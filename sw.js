@@ -1,7 +1,7 @@
 // Service worker: keeps the app working with no signal.
 // Strategy: serve the saved copy first (fast, works offline), then refresh it in the background.
 // Bump VERSION whenever you change cached files so phones pick up the new version.
-const VERSION = 'srca-v12';
+const VERSION = 'srca-v14';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './favicon.ico',
   './brand/logo/svg/srca-logo-full-color.svg', './brand/logo/svg/srca-logo-full-white.svg', './brand/logo/svg/srca-icon-color.svg',
   './img/team.jpg', './img/water.jpg', './img/crew.jpg', './img/cafe.jpg'];
@@ -18,10 +18,14 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return; // never cache uploads or API writes
+  const url = new URL(e.request.url);
+  // Live data and the connection check always go to the network: a saved copy would say
+  // "online" when the phone has no signal, and staff data should never sit in a cache.
+  if (url.origin !== location.origin || url.pathname.startsWith('/api/') || url.searchParams.has('ping')) return;
   e.respondWith(caches.open(VERSION).then(async cache => {
     const saved = await cache.match(e.request, { ignoreSearch: true });
     const fresh = fetch(e.request).then(res => {
-      if (res.ok && new URL(e.request.url).origin === location.origin) cache.put(e.request, res.clone());
+      if (res.ok) cache.put(e.request, res.clone());
       return res;
     }).catch(() => saved);
     return saved || fresh;

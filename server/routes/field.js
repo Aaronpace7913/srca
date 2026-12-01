@@ -7,7 +7,9 @@ const router = require('express').Router();
 const { q, tx } = require('../db');
 const { requireStaff, audit, clean, wrap } = require('../lib');
 
-const TYPES = ['visit', 'served', 'built', 'business', 'story'];
+const TYPES = ['visit', 'served', 'built', 'business', 'story', 'report'];
+const ACTIVITIES = ['visit', 'helped', 'built', 'food', 'school', 'training', 'business', 'story', 'photo', 'other'];
+const PILLARS = ['education', 'needs', 'jobs'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Places and metrics the app can offer (cached on the phone for offline use).
@@ -21,15 +23,19 @@ router.post('/entries', requireStaff, wrap(async (req, res) => {
   const saved = [], duplicates = [], rejected = [], photos = [];
   for (const e of items) {
     if (!UUID.test(String(e.cid)) || !TYPES.includes(e.type) || !/^\d{4}-\d{2}-\d{2}$/.test(String(e.date))) { rejected.push(e.cid); continue; }
-    const hasMedia = (e.photos || []).length || e.type === 'story';
+    const hasMedia = (e.photos || []).length || e.type === 'story' || e.voice;
     if (hasMedia && !clean(e.consentBy)) { rejected.push(e.cid); continue; }           // consent required for photos and stories
     if (e.child && !clean(e.guardian)) { rejected.push(e.cid); continue; }              // children need a guardian's consent
     const result = await tx(async t => {
-      const [place] = await t('SELECT place_id FROM place WHERE code=$1', [String(e.ref)]);
-      if (!place) return 'rejected';
-      const ins = await t(`INSERT INTO field_entry (client_id, place_id, entry_type, entry_date, latitude, longitude, note, recorded_by)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (client_id) DO NOTHING RETURNING entry_id`,
-        [e.cid, place.place_id, e.type, e.date, num(e.lat), num(e.lng), clean(e.note, 4000) || null, req.session.staff.id]);
+      // A listed place (ref) or a place the field worker typed in (placeLabel + focus area).
+      const [place] = e.ref ? await t('SELECT place_id FROM place WHERE code=$1', [String(e.ref)]) : [];
+      const label = clean(e.placeLabel, 200);
+      if (!place && !label) return 'rejected';
+      const pillarCode = PILLARS.includes(e.pillar) ? e.pillar : null;
+      const acts = (Array.isArray(e.activities) ? e.activities : []).filter(a => ACTIVITIES.includes(a));
+      const ins = await t(`INSERT INTO field_entry (client_id, place_id, place_label, pillar_id, activities, entry_type, entry_date, latitude, longitude, note, recorded_by)
+        VALUES ($1,$2,$3,(SELECT pillar_id FROM pillar WHERE code=$4),$5,$6,$7,$8,$9,$10,$11) ON CONFLICT (client_id) DO NOTHING RETURNING entry_id`,
+        [e.cid, place ? place.place_id : null, place ? null : label, place ? null : pillarCode, acts, e.type, e.date, num(e.lat), num(e.lng), clean(e.note, 4000) || null, req.session.staff.id]);
       if (!ins.length) return 'duplicate';
       const id = ins[0].entry_id;
       for (const [code, v] of Object.entries(e.m || {})) {
