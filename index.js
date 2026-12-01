@@ -2,18 +2,38 @@
 // One Node app serves three things: the public website, the staff admin site, and the field app's
 // sync API. Keeping them in one app means one deployment, one database and one login system.
 const path = require('path');
+const { existsSync } = require('fs');
+const PROD = process.env.NODE_ENV === 'production';
+const localStart = require.main === module && !PROD;
+
+// Local npm start targets the same RDS database as Elastic Beanstalk.
+if (localStart) {
+  const envFile = path.join(__dirname, '.env.aws');
+  if (existsSync(envFile)) process.loadEnvFile(envFile);
+  if (process.env.NODE_ENV === 'production') {
+    console.error('Remove NODE_ENV=production from .env.aws for local startup.');
+    process.exit(1);
+  }
+  const required = ['DB_HOST', 'DB_NAME', 'DB_USER', 'DB_SECRET_ARN', 'DB_SSL_CA_FILE'];
+  const missing = required.filter(key => !process.env[key]);
+  if (!process.env.AWS_REGION && !process.env.AWS_DEFAULT_REGION) missing.push('AWS_REGION');
+  if (missing.length) {
+    console.error(`Configure .env.aws for the live AWS database. Missing: ${missing.join(', ')}`);
+    process.exit(1);
+  }
+}
+
 const express = require('express');
 const helmet = require('helmet');
 const compression = require('compression');
 const session = require('express-session');
 const PgSession = require('connect-pg-simple')(session);
-const { sessionPool } = require('./server/db');
+const { db, q, sessionPool } = require('./server/db');
 
 const app = express();
 app.set('views', path.join(__dirname, 'views'));
 app.set('view engine', 'ejs');
 app.locals.siteTitle = 'Solomon Rise & Care';
-const PROD = process.env.NODE_ENV === 'production';
 
 // Elastic Beanstalk puts a load balancer in front of the app. Trusting it lets Express see the
 // real visitor IP (for rate limits) and know the original request was HTTPS (for secure cookies).
@@ -31,8 +51,10 @@ app.use(helmet({
       imgSrc: ["'self'", 'data:', 'blob:'],
       mediaSrc: ["'self'", 'data:', 'blob:'],
       connectSrc: ["'self'"],
+      upgradeInsecureRequests: PROD ? [] : null,
     },
   },
+  strictTransportSecurity: PROD,
 }));
 app.use(compression()); // smaller downloads matter on slow, expensive connections
 
@@ -99,8 +121,19 @@ app.use((err, req, res, next) => {
 
 const port = process.env.PORT || 8080; // Beanstalk's Node platform expects 8080
 if (require.main === module) {
-  // Set up an empty database (first deploy) before taking traffic; keep running even if the DB is briefly unreachable.
-  require('./server/bootstrap')().catch(e => console.error('Database bootstrap failed:', e.message))
-    .finally(() => app.listen(port, () => console.log(`SR&C running on port ${port}`)));
+  const listen = () => {
+    if (localStart) return app.listen(port, 'localhost', () => console.log(`SR&C running at http://localhost:${port} using the configured AWS database`));
+    return app.listen(port, () => console.log(`SR&C running on port ${port}`));
+  };
+  // Verify access before listening locally. Only the deployed app runs bootstrap/migrations.
+  const ready = localStart ? q('SELECT 1 FROM public.place LIMIT 0') : require('./server/bootstrap')();
+  ready.then(listen, async error => {
+    console.error('Database startup failed:', error.message);
+    // Keep the deployed health endpoint available during transient database outages.
+    if (PROD) return listen();
+    console.error('Check your AWS sign-in, .env.aws settings, and network access to RDS (VPN or tunnel).');
+    await Promise.allSettled([db.destroy(), sessionPool.end()]);
+    process.exitCode = 1;
+  });
 }
 module.exports = app;
