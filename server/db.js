@@ -2,6 +2,7 @@
 // On AWS, Elastic Beanstalk passes the database settings as environment properties
 // (RDS_HOSTNAME, RDS_PORT, RDS_DB_NAME, RDS_USERNAME, RDS_PASSWORD), and the username and
 // password come from AWS Secrets Manager (IS 404). Locally you can set DATABASE_URL instead.
+const knex = require('knex');
 const { Pool } = require('pg');
 
 const useUrl = !!process.env.DATABASE_URL;
@@ -11,8 +12,8 @@ const onAws = !!process.env.RDS_HOSTNAME;
 // Secrets Manager secret that RDS created, which is JSON like {"username":"...","password":"..."}.
 const fromSecret = (v, key) => { try { const j = JSON.parse(v); return j && typeof j === 'object' ? j[key] : v; } catch { return v; } };
 
-const pool = new Pool(useUrl
-  ? { connectionString: process.env.DATABASE_URL }
+const connection = useUrl
+  ? process.env.DATABASE_URL
   : {
       host: process.env.RDS_HOSTNAME || 'localhost',
       port: +(process.env.RDS_PORT || 5432),
@@ -22,27 +23,27 @@ const pool = new Pool(useUrl
       // RDS requires encrypted connections; Amazon's certificate is trusted by Node's default store
       // when using the rds-ca bundle, but rejectUnauthorized:false keeps setup simple for the class.
       ssl: onAws ? { rejectUnauthorized: false } : false,
-    });
+    };
 
-pool.on('error', err => console.error('Unexpected database error', err));
+const db = knex({ client: 'pg', connection });
 
-// Small helper: run a query and return rows.
-const q = (text, params) => pool.query(text, params).then(r => r.rows);
+// connect-pg-simple retains the existing PostgreSQL session table and cookie behavior.
+const sessionPool = new Pool(useUrl ? { connectionString: connection } : connection);
+sessionPool.on('error', err => console.error('Unexpected session database error', err));
 
-// Run several statements in one transaction; rolls back if anything throws.
-async function tx(fn) {
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    const result = await fn((text, params) => client.query(text, params).then(r => r.rows));
-    await client.query('COMMIT');
-    return result;
-  } catch (e) {
-    await client.query('ROLLBACK');
-    throw e;
-  } finally {
-    client.release();
-  }
+// Translate the existing PostgreSQL positional parameters to Knex bindings.
+// Repeated and out-of-order parameters keep their original values.
+function queryRows(executor, sql, params = []) {
+  if (params.length === 0) return executor.raw(sql).then(result => result.rows);
+  const bindings = [];
+  const statement = sql.replace(/\$(\d+)/g, (_, position) => {
+    bindings.push(params[Number(position) - 1]);
+    return '?';
+  });
+  return executor.raw(statement, bindings).then(result => result.rows);
 }
 
-module.exports = { pool, q, tx };
+const q = (sql, params) => queryRows(db, sql, params);
+const tx = work => db.transaction(trx => work((sql, params) => queryRows(trx, sql, params)));
+
+module.exports = { db, q, tx, sessionPool };

@@ -1,7 +1,7 @@
 // Small, safe database updates that run every time the server starts.
 // Each statement is idempotent (IF NOT EXISTS / DROP IF EXISTS), so running it twice changes nothing.
 // This is how the live database picks up new columns without anyone opening a database console.
-const { pool } = require('./db');
+const { q } = require('./db');
 
 const STEPS = [
   // 2026-12: flexible field reports - a report can be at a place we don't list yet,
@@ -30,5 +30,5 @@ const STEPS = [
 ];
 
 module.exports = async function migrate() {
-  for (const sql of STEPS) await pool.query(sql);
+  for (const sql of STEPS) await q(sql);
 };

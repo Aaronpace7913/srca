@@ -7,9 +7,12 @@ const helmet = require('helmet');
 const compression = require('compression');
 const session = require('express-session');
 const PgSession = require('connect-pg-simple')(session);
-const { pool } = require('./db');
+const { sessionPool } = require('./server/db');
 
 const app = express();
+app.set('views', path.join(__dirname, 'views'));
+app.set('view engine', 'ejs');
+app.locals.siteTitle = 'Solomon Rise & Care';
 const PROD = process.env.NODE_ENV === 'production';
 
 // Elastic Beanstalk puts a load balancer in front of the app. Trusting it lets Express see the
@@ -45,7 +48,7 @@ app.use(express.json({ limit: '8mb' }));
 // Login sessions are stored in PostgreSQL so they survive restarts and work across
 // several servers behind the load balancer.
 app.use(session({
-  store: new PgSession({ pool, tableName: 'session' }),
+  store: new PgSession({ pool: sessionPool, tableName: 'session' }),
   name: 'srca.sid',
   secret: process.env.SESSION_SECRET || 'dev-only-secret-change-me',
   resave: false,
@@ -55,21 +58,21 @@ app.use(session({
 
 // ---------- API ----------
 app.get('/api/health', (req, res) => res.json({ ok: true })); // used by Beanstalk's health check
-app.use('/api/auth', require('./routes/auth'));
-app.use('/api/public', require('./routes/public'));
-app.use('/api/field', require('./routes/field'));
-app.use('/api/admin', require('./routes/admin'));
+app.use('/api/auth', require('./server/routes/auth'));
+app.use('/api/public', require('./server/routes/public'));
+app.use('/api/field', require('./server/routes/field'));
+app.use('/api/admin', require('./server/routes/admin'));
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
 // ---------- website ----------
 // Only these files and folders are public. The server code and database scripts are never served.
-const root = path.join(__dirname, '..');
-const pub = ['index.html', 'sw.js', 'manifest.json', 'favicon.ico', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
-pub.forEach(f => app.get('/' + f, (req, res) => res.sendFile(path.join(root, f), { maxAge: f === 'sw.js' || f === 'index.html' ? 0 : '7d' })));
+const root = __dirname;
+const pub = ['sw.js', 'manifest.json', 'favicon.ico', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+pub.forEach(f => app.get('/' + f, (req, res) => res.sendFile(path.join(root, f), { maxAge: f === 'sw.js' ? 0 : '7d' })));
 app.use('/img', express.static(path.join(root, 'img'), { maxAge: '30d' }));
 app.use('/fonts', express.static(path.join(root, 'fonts'), { maxAge: '365d', immutable: true }));
 app.use('/brand', express.static(path.join(root, 'brand'), { maxAge: '7d', index: 'index.html' }));
-app.get('/', (req, res) => res.sendFile(path.join(root, 'index.html')));
+app.get(['/', '/index.html'], (req, res) => res.render('index'));
 
 // Errors: log the details for us, show a plain message to the visitor.
 app.use((err, req, res, next) => {
@@ -80,7 +83,7 @@ app.use((err, req, res, next) => {
 const port = process.env.PORT || 8080; // Beanstalk's Node platform expects 8080
 if (require.main === module) {
   // Set up an empty database (first deploy) before taking traffic; keep running even if the DB is briefly unreachable.
-  require('./bootstrap')().catch(e => console.error('Database bootstrap failed:', e.message))
+  require('./server/bootstrap')().catch(e => console.error('Database bootstrap failed:', e.message))
     .finally(() => app.listen(port, () => console.log(`SR&C running on port ${port}`)));
 }
 module.exports = app;

@@ -1,10 +1,12 @@
 # Running the SR&C server
 
-One Node.js app serves the public website, the staff admin site, and the field app's sync API, backed by PostgreSQL.
+One Express app serves the public website, the staff admin site, and the field app's sync API. EJS renders the page, Knex handles application queries, and express-session stores sessions in PostgreSQL through connect-pg-simple.
 
 ```
-index.html, img/, brand/, sw.js …   ← the website (also works alone on GitHub Pages as a demo)
-server/server.js                    ← Express app: security headers, sessions, static files, API
+index.js                            ← Express entry point: EJS, sessions, static files, API
+views/index.ejs                     ← public, admin and field interface
+index.html                          ← generated GitHub Pages demo (npm run build:demo)
+server/db.js                        ← Knex connection and PostgreSQL session pool
 server/routes/auth.js               ← staff sign-in: password + authenticator app (TOTP MFA)
 server/routes/public.js             ← approved results, inquiry form, donor conversation link, exchange rate
 server/routes/field.js              ← field app sync (idempotent: client_id UNIQUE)
@@ -36,7 +38,7 @@ DATABASE_URL=postgres://postgres:pw@localhost:5432/srca_test npm test
 
 ## How the page knows where it is
 
-When `index.html` is served by this server, it detects `/api/health` and switches to **API mode**, where everything goes to the database. On GitHub Pages there's no API, so it runs as the self-contained demo.
+Express renders `views/index.ejs` at both `/` and `/index.html`. The page detects `/api/health` and switches to **API mode**. On GitHub Pages, the generated `index.html` runs as a self-contained demo. After editing the view, run `npm run build:demo` and commit the generated HTML if it changes.
 
 **In API mode today:** public results, the inquiry form, the donor conversation link, staff sign-in with MFA, the field app sync, report approval, the CRM (status, owner, replies, notes, CSV export), site-content lists, mission publishing, the audit log, university applications, and the live exchange rate.
 

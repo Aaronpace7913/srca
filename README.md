@@ -8,7 +8,9 @@ Website, staff admin and offline field app for **Solomon Rise & Care**, a non-pr
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | The whole prototype: public site, staff admin and field app in one file. No build step. |
+| `index.js` | Node.js and Express entry point. |
+| `views/index.ejs` | The public site, staff admin and offline field app. |
+| `index.html` | Generated copy for the GitHub Pages demo. Run `npm run build:demo` after editing the EJS view. |
 | `img/` | Photos from SR&C's deck, cropped and compressed to about 100 KB each. |
 | `brand/` | Logo and brand kit: guide (`brand/index.html`, PDF), logos in SVG/PNG/PDF, editable source. See `brand/README.md`. |
 | `manifest.json`, `sw.js`, `icon-*.png`, `favicon.ico` | Make the field app installable on Android ("Add to Home screen") and able to open with no signal. |
@@ -30,7 +32,7 @@ Website, staff admin and offline field app for **Solomon Rise & Care**, a non-pr
 
 ## Server and database
 
-The Node.js + PostgreSQL server (staff login with MFA, field app sync, CRM, approvals) is in `server/` and `db/`. See **[docs/SERVER.md](docs/SERVER.md)** to run it and test it.
+Express renders EJS and serves the API from `index.js`. Application queries use Knex with PostgreSQL. Staff sessions are stored in PostgreSQL using `express-session` and `connect-pg-simple`. See **[docs/SERVER.md](docs/SERVER.md)** to run it and test it.
 
 ## Still to build (team)
 

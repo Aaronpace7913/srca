@@ -7,11 +7,11 @@ const { authenticator } = require('otplib');
 
 const env = { ...process.env };
 execSync('node server/scripts/db-setup.js', { env, stdio: 'inherit' });
-execSync('node -e "require(\'./server/migrate\')().then(()=>require(\'./server/db\').pool.end())"', { env, stdio: 'inherit' }); // migrations are safe on a fresh schema
+execSync('node -e "require(\'./server/migrate\')().then(()=>require(\'./server/db\').db.destroy())"', { env, stdio: 'inherit' }); // migrations are safe on a fresh schema
 execSync('node server/scripts/create-admin.js', { env: { ...env, STAFF_EMAIL: 'admin@test.local', STAFF_NAME: 'Test Admin', STAFF_ROLE: 'admin', STAFF_PASSWORD: 'correct-horse-battery' }, stdio: 'inherit' });
 execSync('node server/scripts/create-admin.js', { env: { ...env, STAFF_EMAIL: 'viewer@test.local', STAFF_NAME: 'Test Viewer', STAFF_ROLE: 'viewer', STAFF_PASSWORD: 'correct-horse-battery' }, stdio: 'inherit' });
 
-const app = require('../server');
+const app = require('../../index');
 const server = app.listen(0);
 const base = `http://127.0.0.1:${server.address().port}`;
 

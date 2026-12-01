@@ -3,22 +3,27 @@
   "version": "1.0.0",
   "private": true,
   "description": "Solomon Rise & Care: public site, staff admin and offline field app",
-  "main": "server/server.js",
-  "engines": { "node": ">=20" },
+  "main": "index.js",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "start": "node server/server.js",
+    "start": "node index.js",
     "db:setup": "node server/scripts/db-setup.js",
     "create-admin": "node server/scripts/create-admin.js",
-    "test": "node server/test/api.test.js"
+    "test": "node server/test/api.test.js",
+    "build:demo": "node server/scripts/build-demo.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
     "compression": "^1.7.5",
     "connect-pg-simple": "^10.0.0",
+    "ejs": "^3.1.10",
     "express": "^4.21.2",
     "express-rate-limit": "^7.5.0",
     "express-session": "^1.18.1",
     "helmet": "^8.0.0",
+    "knex": "^3.3.0",
     "otplib": "^12.0.1",
     "pg": "^8.13.1",
     "qrcode": "^1.5.4"
