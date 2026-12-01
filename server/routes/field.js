@@ -1,0 +1,70 @@
+// Field app sync API.
+// The phone saves every report locally first, then sends a batch whenever it has signal.
+// Each report carries a client_id (UUID made on the phone). The database has a UNIQUE
+// constraint on client_id, so if a batch is sent twice (dropped connection, retry), the second
+// copy is ignored: nothing is lost and nothing is duplicated (client acceptance test).
+const router = require('express').Router();
+const { q, tx } = require('../db');
+const { requireStaff, audit, clean, wrap } = require('../lib');
+
+const TYPES = ['visit', 'served', 'built', 'business', 'story'];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Places and metrics the app can offer (cached on the phone for offline use).
+router.get('/places', requireStaff, wrap(async (req, res) => {
+  res.json(await q(`SELECT p.code AS id, p.name, p.kind, pl.code AS pillar, p.hub, p.latitude::float AS lat, p.longitude::float AS lng
+    FROM place p JOIN pillar pl USING (pillar_id) ORDER BY p.place_id`));
+}));
+
+router.post('/entries', requireStaff, wrap(async (req, res) => {
+  const items = Array.isArray(req.body.entries) ? req.body.entries.slice(0, 50) : [];
+  const saved = [], duplicates = [], rejected = [], photos = [];
+  for (const e of items) {
+    if (!UUID.test(String(e.cid)) || !TYPES.includes(e.type) || !/^\d{4}-\d{2}-\d{2}$/.test(String(e.date))) { rejected.push(e.cid); continue; }
+    const hasMedia = (e.photos || []).length || e.type === 'story';
+    if (hasMedia && !clean(e.consentBy)) { rejected.push(e.cid); continue; }           // consent required for photos and stories
+    if (e.child && !clean(e.guardian)) { rejected.push(e.cid); continue; }              // children need a guardian's consent
+    const result = await tx(async t => {
+      const [place] = await t('SELECT place_id FROM place WHERE code=$1', [String(e.ref)]);
+      if (!place) return 'rejected';
+      const ins = await t(`INSERT INTO field_entry (client_id, place_id, entry_type, entry_date, latitude, longitude, note, recorded_by)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (client_id) DO NOTHING RETURNING entry_id`,
+        [e.cid, place.place_id, e.type, e.date, num(e.lat), num(e.lng), clean(e.note, 4000) || null, req.session.staff.id]);
+      if (!ins.length) return 'duplicate';
+      const id = ins[0].entry_id;
+      for (const [code, v] of Object.entries(e.m || {})) {
+        if (num(v) == null || num(v) < 0) continue;
+        await t('INSERT INTO entry_metric (entry_id, metric_id, value) SELECT $1, metric_id, $3 FROM metric WHERE code=$2', [id, code, num(v)]);
+      }
+      if (hasMedia) await t('INSERT INTO consent (entry_id, given_by, given_on, is_child, guardian_name) VALUES ($1,$2,$3,$4,$5)',
+        [id, clean(e.consentBy, 200), e.date, !!e.child, clean(e.guardian, 200) || null]);
+      (e.photos || []).slice(0, 6).forEach((p, i) => photos.push([id, p, i]));
+      return 'saved';
+    });
+    ({ saved, duplicates, rejected })[result === 'saved' ? 'saved' : result === 'duplicate' ? 'duplicates' : 'rejected'].push(e.cid);
+  }
+  // Photos are stored after the report itself, so a slow photo never blocks the numbers.
+  for (const [id, dataUrl, i] of photos) await savePhoto(id, dataUrl, 'p' + i);
+  if (saved.length) await audit(req, 'Field reports synced', `${saved.length} new, ${duplicates.length} already had`);
+  res.json({ saved, duplicates, rejected });
+}));
+
+// Background photo upload for a report that already synced (lets photos resume after a dropout).
+router.post('/entries/:cid/photos', requireStaff, wrap(async (req, res) => {
+  const [fe] = await q('SELECT entry_id FROM field_entry WHERE client_id=$1', [req.params.cid]);
+  if (!fe) return res.status(404).json({ error: 'Report not found' });
+  await savePhoto(fe.entry_id, req.body.data, clean(req.body.photoId, 80) || 'p0');
+  res.json({ ok: true });
+}));
+
+const num = v => (v === '' || v == null || isNaN(+v) ? null : +v);
+async function savePhoto(entryId, dataUrl, clientPhotoId) {
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(dataUrl || ''));
+  if (!m) return;
+  const buf = Buffer.from(m[2], 'base64');
+  if (buf.length > 1.5e6) return; // the phone shrinks photos first; anything this big is a mistake
+  await q(`INSERT INTO photo (entry_id, client_photo_id, mime_type, data) VALUES ($1,$2,$3,$4)
+    ON CONFLICT (entry_id, client_photo_id) DO NOTHING`, [entryId, clientPhotoId, m[1], buf]);
+}
+
+module.exports = router;

@@ -449,7 +449,7 @@ const can=r=>({viewer:0,editor:1,admin:2}[U.role]??-1)>=({viewer:0,editor:1,admi
 const approved=()=>S.entries.filter(e=>e.status==='approved');
 const total=k=>approved().reduce((s,e)=>s+(+e.m[k]||0),0);
 const asOf=()=>approved().map(e=>e.date).sort().pop();
-const publicStories=()=>approved().filter(e=>e.story&&S.consents.some(c=>c.entry===e.id&&!c.withdrawn&&(!c.child||c.guardian)));
+const publicStories=()=>approved().filter(e=>e.story&&(U.api||S.consents.some(c=>c.entry===e.id&&!c.withdrawn&&(!c.child||c.guardian))));
 const online=()=>navigator.onLine!==false&&!U.airplane;
 const mline=m=>Object.entries(m||{}).filter(([,v])=>v!==''&&v!=null).map(([k,v])=>`${fmt(v)} ${esc(METRIC[k]||k)}`).join(' · ');
 const late=q=>!q.responded&&bdays(q.date)>5&&q.status!=='Closed';
@@ -545,7 +545,7 @@ V.involved=()=>pageHead('Get involved','Choose how you’d like to help','Pick o
 <div class="paths">
  <div class="path"><div class="pico">${ICO.give}</div><h2>Donors &amp; foundations</h2><p>Help keep children in school, build WASH stations, repair homes, and support widows and single mothers.</p>
   <ul class="ticks"><li>977 children kept in school through school fees</li><li>105 WASH stations built for 450+ people</li><li>65 widows and single mothers receiving food support</li></ul>
-  <button data-act="prefill" data-type="donor">Talk to us about giving</button></div>
+  ${U.fx?`<p class="muted" style="margin:0 0 10px">Live rate: US$100 \u2248 SBD ${fmt(Math.round(100*U.fx))}</p>`:''}<button data-act="prefill" data-type="donor">Talk to us about giving</button></div>
  <div class="path"><div class="pico">${ICO.uni}</div><h2>Universities</h2><p>Student teams take on real problems from our project board. Approved teams receive funding at each milestone.</p>
   <ul class="ticks">${S.problems.slice(0,3).map(u=>`<li>${esc(u.title)}</li>`).join('')}</ul>
   <div class="row"><button data-act="prefill" data-type="university">Contact us</button><a class="btn ghost" href="#projects">See all problems</a></div></div>
@@ -918,7 +918,7 @@ function wizard(w){const steps=[tr('where'),tr('what'),tr('nums'),tr('photo'),tr
 async function compress(file){const img=await createImageBitmap(file);const k=Math.min(1,1024/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.6)}
 function gps(){const w=U.w;if(!w)return;const p=place(w.ref);const fall=()=>{w.lat=p.lat;w.lng=p.lng;w.gps='not available — using site location';};
  try{navigator.geolocation.getCurrentPosition(pos=>{w.lat=pos.coords.latitude;w.lng=pos.coords.longitude;w.gps=w.lat.toFixed(4)+', '+w.lng.toFixed(4);if(location.hash==='#field')render()},()=>{fall();if(location.hash==='#field')render()},{timeout:8000,maximumAge:600000})}catch{fall()}}
-function sync(){if(!online()||!S.queue.length)return;const n=S.queue.length;
+function sync(){if(U.api)return apiSync();if(!online()||!S.queue.length)return;const n=S.queue.length;
  S.queue.forEach(q=>{if(!S.entries.some(e=>e.cid===q.cid)){S.entries.push(Object.assign({},q,{id:'E-'+(++S.nid),status:'pending'}));if(q.consentBy)S.consents.push({id:'C-'+(++S.nid),entry:'E-'+S.nid,who:q.consentBy,date:q.date,child:!!q.child,guardian:q.guardian||'',withdrawn:false})}});
  S.queue=[];S.lastSync=Date.now();toast(`${n} report${n>1?'s':''} sent ✓`);render()}
 addEventListener('online',()=>setTimeout(sync,800));addEventListener('offline',()=>render());
@@ -1055,7 +1055,112 @@ document.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target,fd
 });
 /* installable app + offline: only on the real (https) site */
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch{}}
-render();
+/* =====================================================================
+   API MODE
+   When this page is served by our Node server (AWS or local), it talks to the real database.
+   On GitHub Pages (no server) it stays a self-contained demo that saves to this browser only.
+   Handlers below run in the capture phase, so in API mode they take over before the demo
+   handlers further up; in demo mode they do nothing.
+   ===================================================================== */
+const api=async(method,url,body)=>{const r=await fetch(url,{method,headers:{'content-type':'application/json'},credentials:'same-origin',body:body?JSON.stringify(body):undefined});
+  const j=(r.headers.get('content-type')||'').includes('json')?await r.json():null;if(!r.ok){const e=new Error((j&&j.error)||'Something went wrong');e.status=r.status;throw e}return j};
+const STAFF_IDS={};
+async function loadPublic(){
+  const [entries,site]=await Promise.all([api('GET','/api/public/entries'),api('GET','/api/public/site')]);
+  S.entries=entries;S.consents=[];
+  if(site.mission)S.page.mission.live=site.mission;
+  S.site={contacts:site.contacts,board:site.board,docs:site.docs,spend:site.spend,spendNote:''};
+  S.problems=site.problems.map(p=>({...p,milestones:MS}));
+}
+async function loadAdmin(){
+  const [pending,inq,staff]=await Promise.all([api('GET','/api/admin/entries?status=pending'),api('GET','/api/admin/inquiries'),api('GET','/api/admin/staff')]);
+  S.entries=S.entries.filter(e=>e.status==='approved').concat(pending);
+  S.inquiries=inq.map(q=>({...q,owner:q.owner||''}));
+  STAFF.length=0;staff.forEach(s=>{STAFF.push(s.name);STAFF_IDS[s.name]=s.id});
+}
+const refresh=async()=>{try{await loadPublic();if(U.user)await loadAdmin()}catch(e){toast(e.message)}render()};
+const fail=e=>toast(e.message||'Something went wrong');
+
+/* staff sign-in screen (real accounts + authenticator app) */
+const _adminView=V.admin;
+V.admin=()=>{if(!U.api||U.user)return _adminView();
+  return `<section class="band"><div class="wrap form" style="max-width:440px"><h1>Staff login</h1><p class="muted">For SR&amp;C staff and board. Donors don’t need an account.</p>
+  ${U.step==='mfa-setup'?`<form data-form="mfa"><p><b>Set up two-step verification.</b> Scan this with Google Authenticator or Microsoft Authenticator, then enter the 6-digit code.</p>${U.qr?`<img src="${U.qr}" alt="QR code for your authenticator app" width="200" height="200">`:'<p class="muted">Loading…</p>'}<label for="l-c">Code</label><input id="l-c" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required><button style="width:100%;margin-top:12px">Verify</button></form>`
+  :U.step==='mfa'?`<form data-form="mfa"><p>Enter the 6-digit code from your authenticator app.</p><label for="l-c">Code</label><input id="l-c" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required><button style="width:100%;margin-top:12px">Verify</button></form>`
+  :`<form data-form="login"><label for="l-e">Work email</label><input id="l-e" name="email" type="email" required autocomplete="username"><label for="l-p">Password</label><input id="l-p" name="pw" type="password" required autocomplete="current-password"><button style="margin-top:16px;width:100%">Continue</button></form>`}</div></section>`};
+
+/* donor's private conversation page: /?c=TOKEN#conversation */
+const _convView=V.conversation;
+V.conversation=()=>{if(!U.api)return _convView();const c=U.conv;
+  if(!c)return `<section class="band"><div class="wrap form"><h1>Your conversation</h1><p>${U.token?'Loading…':'Open the private link we emailed you to see your conversation with SR&amp;C.'}</p></div></section>`;
+  return `<section class="band"><div class="wrap form"><h1>Your conversation with SR&amp;C</h1><p class="muted">Private link for ${esc(c.email)} · ${c.owner?esc(c.owner)+' is looking after you':'A team member will reply within 2 business days'}</p>
+  <div class="thread">${c.thread.map(m=>`<div class="msg" style="${m.from==='staff'?'align-self:flex-start':'align-self:flex-end;background:var(--teal);color:#fff'}">${esc(m.text)}<small>${m.from==='staff'?esc(m.by):'You'} · ${m.date}</small></div>`).join('')}</div>
+  <form data-form="donorReply"><label for="dr">Reply</label><textarea id="dr" name="text" rows="3" required></textarea><button style="margin-top:10px">Send reply</button></form></div></section>`};
+const loadConv=async()=>{if(!U.token)return;try{U.conv=await api('GET','/api/public/conversation/'+encodeURIComponent(U.token))}catch(e){fail(e)}render()};
+
+/* field app: send the queue to the server; saved or already-received reports leave the phone */
+async function apiSync(){
+  if(!online()||!S.queue.length||U.syncing)return;U.syncing=true;
+  try{const r=await api('POST','/api/field/entries',{entries:S.queue});
+    const done=new Set([...r.saved,...r.duplicates]);S.queue=S.queue.filter(x=>!done.has(x.cid));S.lastSync=Date.now();
+    toast(`${r.saved.length} report${r.saved.length===1?'':'s'} sent ✓`+(r.rejected.length?` · ${r.rejected.length} need a fix`:''));
+    if(U.user)await loadAdmin();
+  }catch(e){toast(e.status===401?'Sign in (Staff admin) once to send reports':'Not sent yet — will retry: '+e.message)}
+  U.syncing=false;render();
+}
+
+document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target,kind=f.dataset.form;
+  const mine=['login','mfa','inquiry','donorReply','site','apply'];if(!mine.includes(kind))return;
+  ev.preventDefault();ev.stopImmediatePropagation();const fd=new FormData(f);
+  try{
+    if(kind==='login'){const r=await api('POST','/api/auth/login',{email:fd.get('email'),password:fd.get('pw')});U.step=r.next;U.qr=null;render();
+      if(r.next==='mfa-setup'){U.qr=(await api('POST','/api/auth/mfa/setup')).qr;render()}}
+    if(kind==='mfa'){const r=await api('POST','/api/auth/mfa',{code:fd.get('code')});U.user=r.staff.name;U.role=r.staff.role;U.step=null;U.tab='today';await loadAdmin();render();if(S.queue.length)apiSync()}
+    if(kind==='inquiry'){const err=$('#ferr');if(!fd.get('consent')){err.textContent='Please tick the box so we can reply to you.';return}
+      const r=await api('POST','/api/public/inquiries',{type:fd.get('type'),name:fd.get('name'),email:fd.get('email'),message:fd.get('message'),phone:fd.get('phone'),org:fd.get('org'),country:fd.get('country'),giving:fd.get('giving'),university:fd.get('university'),pillars:fd.getAll('pillars'),support:fd.getAll('support'),consent:true,website:fd.get('website'),source:U.prefill?'#involved':'#contact'});
+      U.token=r.token;U.conv=null;U.lastOwner='';U.lastReply=`Your private conversation link:\n${location.origin}/?c=${r.token}#conversation`;U.prefill='';location.hash='thanks'}
+    if(kind==='donorReply'){await api('POST','/api/public/conversation/'+encodeURIComponent(U.token),{text:fd.get('text')});toast('Sent');loadConv()}
+    if(kind==='site'){const k=f.dataset.k,b={};[...fd.keys()].forEach(x=>b[x]=fd.get(x));if(k==='contacts')b.for=fd.getAll('for');await api('POST','/api/admin/site/'+k,b);toast('Saved — now on the public site');await refresh()}
+    if(kind==='apply'){await api('POST','/api/public/applications',{problem:f.dataset.id,team:fd.get('team'),contact:fd.get('contact'),pitch:fd.get('pitch')});toast('Application received');f.reset()}
+  }catch(e){const err=f.querySelector('#ferr');if(err)err.textContent=e.message;else fail(e)}
+},true);
+
+document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=b.dataset.id;
+  const H={
+    approve:()=>api('POST',`/api/admin/entries/${i}/review`,{decision:'approved'}).then(()=>toast('Approved — now on the public site')),
+    reject:()=>api('POST',`/api/admin/entries/${i}/review`,{decision:'rejected'}),
+    send:()=>{const t=$('#reply').value.trim();return t&&api('POST',`/api/admin/inquiries/${i}/reply`,{text:t}).then(()=>toast('Reply saved and sent'))},
+    note:()=>{const t=$('#note').value.trim();return t&&api('POST',`/api/admin/inquiries/${i}/notes`,{text:t})},
+    spam:()=>api('PATCH',`/api/admin/inquiries/${i}`,{status:'Closed',spam:true}),
+    csv:()=>{location.href='/api/admin/inquiries.csv'},
+    draft:()=>api('PUT','/api/admin/content/mission',{body:$('#mission').value,publish:false}).then(()=>toast('Draft saved')),
+    publish:()=>api('PUT','/api/admin/content/mission',{body:$('#mission').value,publish:true}).then(()=>toast('Published')),
+    logout:()=>api('POST','/api/auth/logout').then(()=>{U.user=null;U.role=null;U.step=null}),
+    tab:()=>b.dataset.tab==='audit'?api('GET','/api/admin/audit').then(r=>{S.audit=r;U.tab='audit'}):null,
+    sync:()=>apiSync(),
+  };
+  if(!H[a]||(a==='tab'&&b.dataset.tab!=='audit'))return;
+  ev.preventDefault();ev.stopImmediatePropagation();
+  try{await H[a]();if(!['csv','sync'].includes(a)){if(a!=='tab')await refresh();else render()}}catch(e){fail(e)}
+},true);
+
+document.addEventListener('change',async ev=>{if(!U.api)return;const t=ev.target,a=t.dataset.act;if(a!=='status'&&a!=='owner')return;ev.stopImmediatePropagation();
+  try{await api('PATCH',`/api/admin/inquiries/${t.dataset.id}`,a==='status'?{status:t.value}:{owner:STAFF_IDS[t.value]||null});await refresh()}catch(e){fail(e)}},true);
+
+async function boot(){
+  try{if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname)){const h=await fetch('/api/health');U.api=h.ok&&(await h.json()).ok===true}}catch{U.api=false}
+  if(U.api){
+    U.token=new URLSearchParams(location.search).get('c');
+    try{const me=await api('GET','/api/auth/me');if(me.staff){U.user=me.staff.name;U.role=me.staff.role}
+      await loadPublic();if(U.user)await loadAdmin()}catch(e){fail(e)}
+    if(U.token)loadConv();
+    api('GET','/api/public/rates').then(r=>{if(r.sbdPerUsd){U.fx=r.sbdPerUsd;if(location.hash==='#involved')render()}}).catch(()=>{}); /* external API (IS 403) */
+    setInterval(()=>{if(S.queue.length&&online())apiSync()},15000);addEventListener('online',()=>setTimeout(apiSync,800));
+  }
+  render();
+}
+boot();
+
 }
 </script>
 </body>

@@ -1,0 +1,66 @@
+# Running the SR&C server
+
+One Node.js app serves the public website, the staff admin site, and the field app's sync API, backed by PostgreSQL.
+
+```
+index.html, img/, brand/, sw.js …   ← the website (also works alone on GitHub Pages as a demo)
+server/server.js                    ← Express app: security headers, sessions, static files, API
+server/routes/auth.js               ← staff sign-in: password + authenticator app (TOTP MFA)
+server/routes/public.js             ← approved results, inquiry form, donor conversation link, exchange rate
+server/routes/field.js              ← field app sync (idempotent: client_id UNIQUE)
+server/routes/admin.js              ← review/approve, CRM, CSV export (admins), content, audit log
+db/schema.sql, db/seed.sql          ← PostgreSQL schema (3NF) and SR&C's starting data (IS 402)
+server/test/api.test.js             ← end-to-end test, incl. the 10-offline-reports acceptance test
+```
+
+## Run it on your laptop
+
+1. Install Node 20+ and PostgreSQL, and create an empty database called `srca`.
+2. From the repo folder:
+   ```bash
+   npm install
+   export DATABASE_URL=postgres://postgres:YOURPASSWORD@localhost:5432/srca
+   npm run db:setup                 # creates tables + loads SR&C data (wipes the database!)
+   STAFF_EMAIL=you@example.org STAFF_NAME="Your Name" STAFF_ROLE=admin STAFF_PASSWORD='at-least-12-chars' npm run create-admin
+   npm start                        # http://localhost:8080
+   ```
+3. Open `http://localhost:8080/#admin`, sign in, and scan the QR code with Google or Microsoft Authenticator.
+
+## Tests
+
+Use a **scratch** database. The test resets it.
+
+```bash
+DATABASE_URL=postgres://postgres:pw@localhost:5432/srca_test npm test
+```
+
+## How the page knows where it is
+
+When `index.html` is served by this server, it detects `/api/health` and switches to **API mode**, where everything goes to the database. On GitHub Pages there's no API, so it runs as the self-contained demo.
+
+**In API mode today:** public results, the inquiry form, the donor conversation link, staff sign-in with MFA, the field app sync, report approval, the CRM (status, owner, replies, notes, CSV export), site-content lists, mission publishing, the audit log, university applications, and the live exchange rate.
+
+**Still demo-only (next steps):** the consent tab's withdraw button (the API endpoint exists), university scoring and milestone release, AI tools, and removing items from the site-content lists.
+
+## Environment variables (set in Elastic Beanstalk → Configuration → Environment properties)
+
+| Name | What |
+| --- | --- |
+| `NODE_ENV` | `production` (turns on secure cookies and HTTPS redirect) |
+| `SESSION_SECRET` | long random string |
+| `RDS_HOSTNAME`, `RDS_PORT`, `RDS_DB_NAME` | from the RDS database |
+| `RDS_USERNAME`, `RDS_PASSWORD` | referenced from **AWS Secrets Manager** (never typed into code) |
+
+## First deploy on AWS
+
+On first start, the server checks the database. If it's empty, it creates the tables and loads SR&C's data (`server/bootstrap.js`). If there are no staff accounts and `INIT_ADMIN_EMAIL` / `INIT_ADMIN_PASSWORD` are set, it creates that first admin. **Delete those two settings in Beanstalk after the first sign-in.** A database that already has data is never touched.
+
+`.ebextensions/01-healthcheck.config` points the load balancer's health check at `/api/health`.
+
+## Security notes
+
+- Passwords are hashed with bcrypt. Staff must set up MFA at first sign-in. Login attempts are rate-limited.
+- Sessions are stored in PostgreSQL and use httpOnly cookies (secure when deployed).
+- Roles: viewer (read), editor (approve, reply, publish), admin (also CSV export). Every change and export is written to `audit_log`.
+- Public API returns only approved reports; photos and stories need active consent (and a guardian for a child).
+- Helmet security headers and a strict content security policy. Only the website files are served, never the server code or database scripts.

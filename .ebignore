@@ -1,0 +1,6 @@
+# Files Elastic Beanstalk does not need (keeps the upload small)
+.git/
+node_modules/
+server/test/
+docs/
+*.zip
