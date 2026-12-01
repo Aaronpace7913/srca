@@ -1,4 +1,4 @@
-/* Google basemap. Keep the bundled map visible until Google has usable tiles and markers. */
+/* Google basemap. Show the loading message until Google has usable tiles and markers. */
 let googleLibraries, googleView, googleUnavailable=false;
 const googleMapActive=()=>!!googleView?.ready;
 const googleOpenGroup=()=>googleMapActive()&&placeGroups().get(MAP.open);
@@ -12,7 +12,7 @@ function loadGoogleLibraries(apiKey){
   url.search=new URLSearchParams({key:apiKey,v:'weekly',loading:'async',callback:'srcaGoogleMapsReady'});
   const fail=()=>{googleUnavailable=true;reject(new Error('Google Maps could not load'));};
   const timeout=setTimeout(fail,12000);
-  window.gm_authFailure=()=>{fail();if(googleView)fallbackToSvg(googleView);};
+  window.gm_authFailure=()=>{fail();if(googleView)failGoogleMap(googleView);};
   window.srcaGoogleMapsReady=async()=>{
    try{
     const [maps,markers]=await Promise.all(['maps','marker'].map(name=>window.google.maps.importLibrary(name)));
@@ -35,25 +35,32 @@ function disposeGoogleMap(){
  googleView=null;
 }
 
-function fallbackToSvg(view){
+function showMapUnavailable(stage){
+ const status=stage.querySelector('[data-map-status]');
+ status.textContent='Google Maps could not load. Choose a place below.';
+ status.hidden=false;
+}
+
+function failGoogleMap(view){
  if(googleView!==view)return;
  googleUnavailable=true;
  disposeGoogleMap();
  view.stage.classList.remove('google-active');
  view.element.remove();
+ showMapUnavailable(view.stage);
  refreshUI();
- drawMap();
 }
 
 async function initGoogleMap(stage){
  const config=MAP.data?.googleMaps,element=stage.querySelector('#googlemap');
- if(!config||!element||googleUnavailable)return;
+ if(!config||!element)return;
+ if(googleUnavailable){showMapUnavailable(stage);return;}
  const view={stage,element,listeners:[],markers:[],ready:false};
  googleView=view;
  try{
   const libraries=await loadGoogleLibraries(config.apiKey);
   if(googleView!==view)return;
-  if(googleUnavailable){fallbackToSvg(view);return;}
+  if(googleUnavailable){failGoogleMap(view);return;}
   Object.assign(view,libraries);
   view.map=new view.Map(element,{
    mapId:config.mapId,center:{lat:-9.4,lng:161},zoom:6,
@@ -61,24 +68,25 @@ async function initGoogleMap(stage){
    mapTypeControl:false,streetViewControl:false,fullscreenControl:false,zoomControl:true,
   });
   view.listeners.push(view.map.addListener('dragstart',stopTour));
-  view.timeout=setTimeout(()=>fallbackToSvg(view),12000);
+  view.timeout=setTimeout(()=>failGoogleMap(view),12000);
   const loaded=view.map.addListener('tilesloaded',()=>{
    loaded.remove();
    if(googleView!==view)return;
-   if(view.map.getMapCapabilities()?.isAdvancedMarkersAvailable===false){fallbackToSvg(view);return;}
+   if(view.map.getMapCapabilities()?.isAdvancedMarkersAvailable===false){failGoogleMap(view);return;}
    clearTimeout(view.timeout);
    try{
     view.ready=true;
     drawGooglePins();
     stage.classList.add('google-active');
     element.removeAttribute('aria-hidden');
+    stage.querySelector('[data-map-status]').hidden=true;
     const selected=mapPlace(MAP.sel);
     if(selected)focusGooglePlace(selected);
     refreshUI();
-   }catch{fallbackToSvg(view);}
+   }catch{failGoogleMap(view);}
   });
   view.listeners.push(loaded);
- }catch{fallbackToSvg(view);}
+ }catch{failGoogleMap(view);}
 }
 
 function resetGoogleView(){
