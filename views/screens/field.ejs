@@ -19,7 +19,7 @@ const FL={en:{title:'SR&C Field',online:'Online',offline:'No signal',checking:'C
   sentTitle:'Sent to the office',sentHelp:'The office has these reports. A manager checks each one before anything goes on the website.',sentNone:'No sent reports yet.',
   tapEdit:'Tap a report to see it or change it.',lastSent:'Last sent',
   stepOf:'Step {a} of {b}',next:'Next',back:'Back',cancel:'Cancel',change:'Change',
-  kind:'What are you reporting?',where:'Where were you?',pickPlace:'Tap to choose a project or place',placeLabel2:'Project or place',recentPlaces:'Places you used before',elsewhere:'Somewhere else (type the name)',placeName:'Name of the village or place',
+  kind:'What are you reporting?',where:'Where were you?',pickPlace:'Tap to choose a project or place',placeLabel2:'Project or place',tapPlace:'Tap the project or place.',notListed:'Not on the list?',changePlace:'Choose a different place',recentPlaces:'Places you used before',elsewhere:'Somewhere else (type the name)',placeName:'Name of the village or place',
   area:'What kind of work was it?',areaSet:'This project already has one.',areaPick:'Choose one',
   gpsOn:'Your location is saved',gpsWait:'Finding your location…',gpsOff:'Could not find your location.',gpsFallback:'That’s OK. We will use the project’s location.',gpsKept:'Location saved from before',tryAgain:'Try again',
   date:'What day did it happen?',dateHint:'Today is already chosen. Change it if it was another day.',
@@ -46,7 +46,7 @@ const FL={en:{title:'SR&C Field',online:'Online',offline:'No signal',checking:'C
   waitTitle:'No go yet',waitHelp:'Olketa ripot ia sef long fon. Olketa no kasem ofis yet. Bae olketa go seleva taem signal hem kam.',waitNone:'Nating hem weit. Evri ripot hem kasem ofis.',
   sentTitle:'Go finis long ofis',sentHelp:'Ofis hem garem olketa ripot ia. Manija bae lukim evriwan.',sentNone:'No eni ripot hem go yet.',tapEdit:'Tapim ripot fo lukim o cheinjim.',
   stepOf:'Step {a} long {b}',next:'Next',back:'Go bak',cancel:'Kansel',change:'Cheinjim',
-  kind:'Wanem kaen ripot?',where:'Iu stap long wea?',pickPlace:'Tapim fo pikim projek o ples',placeLabel2:'Projek o ples',recentPlaces:'Olketa ples iu go',elsewhere:'Narafala ples (raetem nem)',placeName:'Nem blong vilij o ples',
+  kind:'Wanem kaen ripot?',where:'Iu stap long wea?',pickPlace:'Tapim fo pikim projek o ples',placeLabel2:'Projek o ples',tapPlace:'Tapim projek o ples.',notListed:'No stap long list?',changePlace:'Pikim narafala ples',recentPlaces:'Olketa ples iu go',elsewhere:'Narafala ples (raetem nem)',placeName:'Nem blong vilij o ples',
   area:'Wanem kaen wok?',areaSet:'Projek nao hem setim.',areaPick:'Pikim wanfala',
   gpsOn:'Lokeson hem seiv',gpsWait:'Lukaotem lokeson…',gpsOff:'No save faendem lokeson.',gpsFallback:'Hem oraet. Bae iumi iusim lokeson blong projek.',gpsKept:'Lokeson hem stap yet',tryAgain:'Traem moa',
   date:'Wanem day nao hem happen?',nums:'Kaontem olketa namba',estimate:'Samfala namba hem gess nomoa',tapCount:'Tapim fo kaontem',
@@ -156,18 +156,21 @@ const gpsLine=f=>f.gps==='kept'?`<span class="gps on">${FICO.pin} ${ft('gpsKept'
  :`<span class="gps off">${FICO.pin} ${ft('gpsOff')} ${f.ref&&f.ref!=='__other'?ft('gpsFallback'):''} <button class="linkbtn" data-f="gps">${ft('tryAgain')}</button></span>`;
 function paintGps(){const g=$('#gpsline');if(g&&U.rp)g.innerHTML=gpsLine(U.rp)}
 const tag=req=>`<span class="reqtag ${req?'':'opt'}">${req?ft('required'):ft('optional')}</span>`;
+/* "Where were you?" as big tap buttons (no long dropdown). After a choice, the list folds away. */
 function placeSelect(f){
- const rec=(S.myPlaces||[]).slice(0,4),opt=(v,l,sel)=>`<option value="${esc(v)}" ${sel?'selected':''}>${esc(l)}</option>`;
- return `<label for="f-place">${ft('placeLabel2')} ${tag(true)}</label><select id="f-place" data-fsel="place" class="${f.ref?'':'empty'}">
-  <option value="" ${f.ref?'':'selected'} disabled>${ft('pickPlace')}</option>
-  ${rec.length?`<optgroup label="${ft('recentPlaces')}">${rec.map(p=>p.ref?opt(p.ref,place(p.ref).name,false):opt('mine:'+p.name,p.name,false)).join('')}</optgroup>`:''}
-  ${Object.entries(P).map(([k,v])=>`<optgroup label="${v}">${PLACES.filter(p=>p.pillar===k).map(p=>opt(p.id,p.name,f.ref===p.id)).join('')}</optgroup>`).join('')}
-  <optgroup label="—">${opt('__other',ft('elsewhere'),f.ref==='__other')}</optgroup></select>
-  ${f.ref==='__other'?`<label for="f-pl">${ft('placeName')} ${tag(true)}</label><input id="f-pl" data-fi="placeLabel" value="${esc(f.placeLabel)}" autocomplete="off" enterkeyhint="done">`:''}
-  ${f.ref?`<label for="f-area">${ft('area')} ${tag(true)}</label><select id="f-area" data-fsel="pillar" ${f.ref!=='__other'?'disabled':''}>
-   <option value="" disabled ${f.pillar?'':'selected'}>${ft('areaPick')}</option>${Object.entries(P).map(([k,v])=>`<option value="${k}" ${f.pillar===k?'selected':''}>${v}</option>`).join('')}</select>
-  ${f.ref!=='__other'?`<p class="hint">${ft('areaSet')}</p>`:''}`:''}
-  <div id="gpsline" class="gpswrap">${gpsLine(f)}</div>`}
+ const picked=f.ref&&!f.pickOpen,p=f.ref&&f.ref!=='__other'?place(f.ref):null;
+ const btn=(k,label,sub,on)=>`<button class="pbtn ${on?'on':''}" data-f="pickplace" data-k="${esc(k)}" aria-pressed="${on}"><span><b>${esc(label)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span><i aria-hidden="true">${on?'✓':''}</i></button>`;
+ if(picked)return `<div class="pchosen"><span class="muted">${ft('placeLabel2')}</span><b>${esc(p?p.name:ft('elsewhere'))}</b>
+   ${p?`<span class="muted" style="margin-top:6px">${ft('area')}</span><b>${esc(P[p.pillar]||'')}</b>`:''}
+   <button class="linkbtn" data-f="changeplace" style="margin-top:8px;align-self:flex-start">${ft('changePlace')}</button></div>
+  ${f.ref==='__other'?`<label for="f-pl">${ft('placeName')} ${tag(true)}</label><input id="f-pl" data-fi="placeLabel" value="${esc(f.placeLabel)}" autocomplete="off" enterkeyhint="done">
+   <p class="flabel">${ft('area')} ${tag(true)}</p><div class="plist">${Object.entries(P).map(([k,v])=>`<button class="pbtn ${f.pillar===k?'on':''}" data-f="pickarea" data-k="${k}" aria-pressed="${f.pillar===k}"><span><b>${v}</b></span><i aria-hidden="true">${f.pillar===k?'✓':''}</i></button>`).join('')}</div>`:''}
+  <div id="gpsline" class="gpswrap">${gpsLine(f)}</div>`;
+ const rec=(S.myPlaces||[]).slice(0,3);
+ return `<p class="hint" style="margin:0 0 4px">${ft('tapPlace')}</p>
+  ${rec.length?`<p class="pgroup">${ft('recentPlaces')}</p><div class="plist">${rec.map(r=>r.ref&&place(r.ref)?btn(r.ref,place(r.ref).name,P[place(r.ref).pillar],f.ref===r.ref):btn('mine:'+r.name,r.name,P[r.pillar]||'',false)).join('')}</div>`:''}
+  ${Object.entries(P).map(([k,v])=>{const ps=PLACES.filter(x=>x.pillar===k);return ps.length?`<p class="pgroup">${v}</p><div class="plist">${ps.map(x=>btn(x.id,x.name,'',f.ref===x.id)).join('')}</div>`:''}).join('')}
+  <p class="pgroup">${ft('notListed')}</p><div class="plist">${btn('__other',ft('elsewhere'),'',f.ref==='__other')}</div>`}
 function counter(k,req){const f=U.rp;return `<div class="counter"><label for="c-${k}">${COUNTERS[k]||k} ${tag(req)}</label>
  <div class="crow"><button class="ghost" data-f="inc" data-k="${k}" data-d="-1" aria-label="Minus one">−</button><input id="c-${k}" data-fnum="${k}" type="number" inputmode="numeric" min="0" value="${f.m[k]??''}"><button data-f="inc" data-k="${k}" data-d="1" aria-label="Plus one">+1</button></div>
  ${k!=='revenue'&&k!=='hours'?`<div class="row" style="gap:6px;margin-top:8px">${[5,10].map(n=>`<button class="sm ghost" data-f="inc" data-k="${k}" data-d="${n}">+${n}</button>`).join('')}<button class="sm" data-f="tally" data-k="${k}">${FICO.count} ${ft('tapCount')}</button></div>`:''}</div>`}
@@ -259,6 +262,11 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-f]
   next(){nextStep()},prev(){const st=STEPS(f);goStep(st[Math.max(0,st.indexOf(f.si)-1)])},goto(){goStep(k)},ping(){U.net='checking';paintNet();checkNet()},lang(){U.lang=U.lang==='en'?'pij':'en';f?refreshF():render()},
   signin(){U.back='field';navigate('admin')},sendnow(){sync(true)},edit(){editReport(k)},new(){startReport(k)},gps(){locate()},
   type(){f.type=k;f.err='';goStep('where')},
+  pickplace(){f.err='';f.pickOpen=false;if(k.startsWith('mine:')){const mp=(S.myPlaces||[]).find(x=>x.name===k.slice(5));f.ref='__other';f.placeLabel=mp.name;f.pillar=mp.pillar||''}
+   else{f.ref=k;if(k!=='__other'){f.placeLabel='';f.pillar=place(k).pillar}else{f.pillar='';f.placeLabel=''}}
+   render();scrollTo(0,0);if(k==='__other')setTimeout(()=>$('#f-pl')?.focus(),60)},
+  changeplace(){f.pickOpen=true;render();scrollTo(0,0)},
+  pickarea(){f.pillar=k;f.err='';refreshF()},
   inc(){f.m[k]=Math.max(0,(+f.m[k]||0)+(+b.dataset.d));const el=document.getElementById('c-'+k);if(el)el.value=f.m[k];else refreshF()},
   tally(){U.tally={k,n:+f.m[k]||0};render()},
   tap(){U.tally.n++;const t=b.querySelector('b');if(t)t.textContent=U.tally.n;try{navigator.vibrate?.(15)}catch{}},
