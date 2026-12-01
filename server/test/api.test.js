@@ -144,6 +144,11 @@ const ok = m => console.log('  ✓', m);
   await admin('POST', `/api/admin/consent/${first.id}/withdraw`);
   r = await pub('GET', photoUrl); assert.equal(r.status, 404); ok('withdrawing consent removes the photo from the public site');
 
+  r = await admin('GET', '/api/admin/entries?status=all');
+  assert.ok(r.body.some(e => e.id === first.id && e.status === 'approved'));
+  assert.ok(r.body.some(e => e.status === 'pending') && r.body.every(e => e.type !== 'baseline'));
+  ok('staff report grid includes pending and reviewed reports and excludes baseline totals');
+
   // Inquiry form, repeat matching, private conversation link, staff reply.
   r = await pub('POST', '/api/public/inquiries', { type: 'donor', name: 'Sam', email: 'sam@example.com', message: 'Hi', pillars: ['education'], consent: true });
   assert.ok(r.body.token); const token = r.body.token; ok('inquiry saved; private conversation link issued');

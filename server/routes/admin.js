@@ -102,7 +102,7 @@ router.post('/staff/:id/reset-mfa', requireRole('admin'), wrap(async (req, res) 
 // ---------- field reports ----------
 router.get('/entries', wrap(async (req, res) => {
   // ?status=recent gives the last 30 reports already reviewed, so a reviewer can change a decision.
-  const status = ['pending', 'approved', 'rejected', 'recent'].includes(req.query.status) ? req.query.status : 'pending';
+  const status = ['pending', 'approved', 'rejected', 'recent', 'all'].includes(req.query.status) ? req.query.status : 'pending';
   const rows = await q(`
     SELECT fe.entry_id, fe.client_id, p.code AS ref, COALESCE(pl.code, epl.code) AS pillar, fe.place_label, fe.activities, fe.updated_at IS NOT NULL AS edited, fe.entry_type AS type, to_char(fe.entry_date,'YYYY-MM-DD') AS date,
       fe.latitude::float AS lat, fe.longitude::float AS lng, fe.note, COALESCE(su.full_name, fe.recorded_label) AS by, fe.review_status AS status,
@@ -112,8 +112,8 @@ router.get('/entries', wrap(async (req, res) => {
       (SELECT json_agg(json_build_object('name',cp.person_name,'agreed',cp.agreed,'child',cp.is_child,'guardian',cp.guardian_name)) FROM consent_person cp WHERE cp.consent_id=c.consent_id) AS people
     FROM field_entry fe LEFT JOIN place p ON p.place_id=fe.place_id LEFT JOIN pillar pl ON pl.pillar_id=p.pillar_id LEFT JOIN pillar epl ON epl.pillar_id=fe.pillar_id
     LEFT JOIN staff_user su ON su.staff_id=fe.recorded_by LEFT JOIN consent c ON c.entry_id=fe.entry_id
-    WHERE ${status === 'recent' ? "fe.review_status<>'pending' AND fe.entry_type<>'baseline'" : 'fe.review_status=$1'}
-    ORDER BY ${status === 'recent' ? 'fe.reviewed_at DESC NULLS LAST LIMIT 30' : 'fe.created_at'}`, status === 'recent' ? [] : [status]);
+    WHERE ${status === 'recent' ? "fe.review_status<>'pending' AND fe.entry_type<>'baseline'" : status === 'all' ? "fe.entry_type<>'baseline'" : 'fe.review_status=$1'}
+    ORDER BY ${status === 'recent' ? 'fe.reviewed_at DESC NULLS LAST LIMIT 30' : 'fe.created_at'}`, ['recent', 'all'].includes(status) ? [] : [status]);
   res.json(rows.map(r => ({ id: 'E-' + r.entry_id, cid: r.client_id, ref: r.ref, placeLabel: r.place_label, activities: r.activities || [], edited: r.edited, pillar: r.pillar, type: r.type, date: r.date, lat: r.lat, lng: r.lng,
     note: r.note, by: r.by, status: r.status, story: r.type === 'story', consentBy: r.given_by, child: r.is_child, guardian: r.guardian_name, people: r.people || [], approx: r.location_approx,
     m: Object.fromEntries(Object.entries(r.m || {}).map(([k, v]) => [k, +v])), photos: (r.photo_ids || []).map(id => `/api/admin/photo/${id}`) })));

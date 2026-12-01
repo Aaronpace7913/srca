@@ -137,6 +137,22 @@ pre{white-space:pre-wrap;background:var(--sand);padding:14px;border-radius:12px;
 .side nav{display:flex;flex-direction:column;gap:4px}
 .side nav button{justify-content:flex-start;background:transparent;color:var(--ink);border-color:transparent;font-weight:600;border-radius:12px}
 .side nav button.on{background:var(--sand);color:var(--teal)}
+.admin-band .side{max-width:none;width:100%;padding-inline:clamp(16px,2.5vw,38px)}
+.admin-body{min-width:0}
+.admin-filters{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
+.admin-filters label{margin:0}
+.admin-filters select,.admin-filters input{width:auto;max-width:100%}
+.report-grid{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.report-grid table{min-width:700px;margin:0}
+.report-grid tbody tr[data-act]{cursor:pointer}
+.report-grid tbody tr:hover{box-shadow:inset 3px 0 var(--teal)}
+.report-grid tbody tr:nth-child(even){background:var(--sand)}
+.report-grid th button,.report-grid td button{background:transparent;color:var(--teal);border:0;padding:3px;text-align:left}
+.report-grid td button{text-decoration:underline}
+.dashboard-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.dashboard-bar{display:grid;grid-template-columns:8em minmax(48px,1fr) 2em;align-items:center;width:100%;gap:8px;margin-top:6px;background:transparent;color:var(--ink);border:1px solid var(--line);text-align:left}
+.dashboard-bar:hover{background:var(--sand)}
+.dashboard-bar i{display:block;height:10px;background:var(--teal);border-radius:8px}
 .side nav .count{margin-left:auto;background:var(--gold);color:#1d2b3a;border-radius:99px;padding:0 8px;font-size:13px}
 @media(max-width:800px){.side{grid-template-columns:1fr}.side nav{flex-direction:row;overflow-x:auto}.side nav button{flex:none}}
 .todo{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:14px 18px;border-radius:14px;background:var(--bg);border:1px solid var(--line);margin:10px 0;flex-wrap:wrap}
@@ -682,6 +698,8 @@ let submits=[];
 document.addEventListener('change',async ev=>{const t=ev.target;
   if(t.name==='type'&&t.type==='radio')formToggle();
   const a=t.dataset.act;if(!a)return;
+  if(a==='report-filter'){reportFilters[t.dataset.k]=t.value;render();document.getElementById(t.id)?.focus();return}
+  if(a==='dashboard-range'){U.dashboardDays=Number(t.value);render();document.getElementById(t.id)?.focus();return}
   if(a==='filter'){U.f[t.dataset.k]=t.value;render()}
   if(a==='rstatus'){const x=S.entries.find(z=>z.id===t.dataset.id);const old=x.status;x.status=t.value;log(`${x.id} review status: ${old} → ${t.value}`);toast(t.value==='approved'?'Approved — now on the public site':`Marked ${t.value}`);render();return}
   if(a==='status'||a==='owner'){const q=S.inquiries.find(x=>x.id===t.dataset.id);const old=q[a];q[a]=t.value;
@@ -696,7 +714,11 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-ac
    siterm(){const k=b.dataset.k;const r=S.site[k].splice(+b.dataset.i,1)[0];log(`Removed from ${k}: ${Object.values(r)[0]}`);render()},
    accm(){U.accm=b.dataset.k;document.querySelectorAll('[data-act=accm]').forEach(t=>t.classList.toggle('on',t===b));swap(document.querySelector('.srcs'),srcsHTML(U.accm))},
    focus(){ev.preventDefault();U.focus=i;navigate('map')},
-   tab(){U.tab=b.dataset.tab;U.open=null;render()},
+   tab(){U.tab=b.dataset.tab;U.open=null;U.openReport=null;render()},
+   'open-report'(){U.tab='review';U.openReport=i;render();scrollTo(0,0);$('#main h1')?.focus()},
+   'report-list'(){U.openReport=null;render();$('#main h1')?.focus()},
+   'report-sort'(){const key=b.dataset.k;reportFilters.direction=reportFilters.sort===key?-reportFilters.direction:1;reportFilters.sort=key;render();document.getElementById('sort-'+key)?.focus()},
+   'report-drill'(){Object.assign(reportFilters,{status:'',program:b.dataset.program||'',from:b.dataset.from,to:b.dataset.to});U.tab='review';U.openReport=null;render();scrollTo(0,0);$('#main h1')?.focus()},
    back(){U.open=null;render()},
    logout(){log('Logged out');U.user=null;U.mfa=false;render()},
    open(){U.tab='inbox';U.open=i;render();scrollTo(0,0)},
@@ -771,13 +793,13 @@ async function loadPublic(){
 }
 async function loadAdmin(){
   if(U.role==='field')return; /* field-only accounts use the field app, not Staff admin */
-  const [pending,inq,staff,recent]=await Promise.all([api('GET','/api/admin/entries?status=pending'),api('GET','/api/admin/inquiries'),api('GET','/api/admin/staff'),api('GET','/api/admin/entries?status=recent')]);
-  S.reviewed=recent.reverse();
+  const [reports,inq,staff]=await Promise.all([api('GET','/api/admin/entries?status=all'),api('GET','/api/admin/inquiries'),api('GET','/api/admin/staff')]);
+  U.reports=reports;
   /* Everything Staff admin shows comes from the database, so the live site never shows the demo's sample data. */
   const [cons,apps,mission]=await Promise.all([api('GET','/api/admin/consents'),api('GET','/api/admin/applications'),api('GET','/api/admin/content/mission')]);
   S.consents=cons;S.apps=apps;S.page.mission={live:mission.live||S.page.mission.live,draft:mission.draft,history:mission.history};
   S.overrides=S.overrides||[];
-  S.entries=S.entries.filter(e=>e.status==='approved').concat(pending);
+  S.entries=S.entries.filter(e=>e.status==='approved').concat(reports.filter(e=>e.status==='pending'));
   S.inquiries=inq.map(q=>({...q,owner:q.owner||''}));
   STAFF.length=0;staff.forEach(s=>{STAFF.push(s.name);STAFF_IDS[s.name]=s.id});
 }
