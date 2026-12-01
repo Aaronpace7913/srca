@@ -991,7 +991,14 @@ A.account=()=>`<h1>Change password</h1><p>Signed in as <b>${esc(U.user||'')}</b>
  <p id="ferr" role="alert" style="color:var(--red);font-weight:600;margin:8px 0 0"></p><button style="margin-top:14px;width:100%">Change password</button>
  ${U.api?'':'<p class="muted">In this demo nothing is saved.</p>'}</form>`;
 A.ai=()=>{const acc=S.overrides.length?Math.round(S.overrides.filter(o=>o.same).length/S.overrides.length*100)+'% of '+S.overrides.length+' decisions':'no decisions yet';
- return `<h1>AI tools</h1><div class="card"><h3>Inquiry sorting accuracy</h3><p>Suggestions kept unchanged: ${acc}. (Assignment: test on 30+ realistic inquiries.)</p></div>
+ return `<h1>AI tools</h1>
+ ${U.api?`<div class="card" style="margin-bottom:12px"><h3>Staff chatbot</h3>
+ <p>Ask a writing or planning question. Your question is sent to OpenAI. Leave out personal details and private records.</p>
+ <form data-form="staffChat"><label for="staff-chat-question">Your question</label>
+ <textarea id="staff-chat-question" name="message" maxlength="2000" rows="3" required></textarea>
+ <button type="submit">Ask chatbot</button>
+ <p role="status" aria-live="polite" style="white-space:pre-wrap"></p></form></div>`:''}
+ <div class="card"><h3>Inquiry sorting accuracy</h3><p>Suggestions kept unchanged: ${acc}. (Assignment: test on 30+ realistic inquiries.)</p></div>
  <div class="card" style="margin-top:12px"><h3>Draft a donor update</h3><p>Builds a newsletter draft from approved reports. Every number links to its report.</p><label for="per">Period</label><select id="per" style="width:auto"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select> <button data-act="donor">Draft update</button><div id="donorbox"></div></div>
  <p class="note">For handoff: name the AI service, what it receives (inquiry text and approved, consented results only), monthly cost, and what happens when it’s down (staff sort by hand; nothing breaks).</p>`};
 A.audit=()=>`<h1>Audit log</h1><p>Who changed, approved or exported what.</p><table><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>${S.audit.slice(0,200).map(a=>`<tr><td>${a.when}</td><td>${esc(a.who)}</td><td>${esc(a.what)}</td></tr>`).join('')||'<tr><td colspan="3">Nothing yet.</td></tr>'}</tbody></table>`;
@@ -1432,8 +1439,17 @@ async function loadMine(force){if(!U.api||!U.user)return;if(!force&&Date.now()-(
     if(!same&&location.hash==='#field'&&!U.rp&&!U.tally)render()}catch{}}
 
 document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target,kind=f.dataset.form;
-  const mine=['login','mfa','inquiry','donorReply','site','apply','score','password'];if(!mine.includes(kind))return;
+  const mine=['login','mfa','inquiry','donorReply','site','apply','score','password','staffChat'];if(!mine.includes(kind))return;
   ev.preventDefault();ev.stopImmediatePropagation();const fd=new FormData(f);
+  if(kind==='staffChat'){
+    const button=f.querySelector('button'), status=f.querySelector('[role="status"]');
+    if(button.disabled)return;
+    button.disabled=true;status.textContent='Waiting for a reply…';
+    try{const {reply}=await api('POST','/api/admin/chat',{message:fd.get('message')});status.textContent=reply}
+    catch(e){status.textContent=e.message}
+    finally{button.disabled=false}
+    return;
+  }
   try{
     if(kind==='login'){const r=await api('POST','/api/auth/login',{email:fd.get('email'),password:fd.get('pw')});U.step=r.next;U.qr=null;render();
       if(r.next==='mfa-setup'){U.qr=(await api('POST','/api/auth/mfa/setup')).qr;render()}}

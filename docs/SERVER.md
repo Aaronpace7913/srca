@@ -51,6 +51,20 @@ When `index.html` is served by this server, it detects `/api/health` and switche
 | `RDS_HOSTNAME`, `RDS_PORT`, `RDS_DB_NAME` | from the RDS database |
 | `RDS_USERNAME`, `RDS_PASSWORD` | referenced from **AWS Secrets Manager** (never typed into code) |
 
+## Staff chatbot
+
+Set `OPENAI_API_KEY` as a server environment secret to enable the chatbot under
+**Staff admin → AI tools**. On Elastic Beanstalk, use a Secrets Manager secret
+containing just the key as plain text and reference it as the environment secret
+named `OPENAI_API_KEY`. For local testing, supply it in the shell before
+`npm start`. The OpenAI API project must have billing enabled and access to
+`gpt-5-mini` (the default). Set `OPENAI_MODEL` to a compatible Responses API
+reasoning model if needed.
+
+The chatbot sends only the submitted question and fixed instructions. It has no
+access to staff records and does not save chat history in PostgreSQL. Staff can
+continue using the other tools if the key is missing or OpenAI is unavailable.
+
 ## First deploy on AWS
 
 On first start, the server checks the database. If it's empty, it creates the tables and loads SR&C's data (`server/bootstrap.js`). If there are no staff accounts and `INIT_ADMIN_EMAIL` / `INIT_ADMIN_PASSWORD` are set, it creates that first admin. **Delete those two settings in Beanstalk after the first sign-in.** A database that already has data is never touched.

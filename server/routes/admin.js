@@ -1,9 +1,61 @@
 // Staff admin API. Viewers can read; editors can approve and reply; admins can also export.
 const router = require('express').Router();
+const rateLimit = require('express-rate-limit');
 const { q, tx } = require('../db');
 const { requireStaff, requireRole, audit, clean, wrap } = require('../lib');
 
 router.use(requireStaff);
+
+const chatLimit = rateLimit({
+  windowMs: 60_000,
+  limit: 6,
+  keyGenerator: req => String(req.session.staff.id),
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many questions. Try again in a minute.' },
+});
+
+router.post('/chat', chatLimit, wrap(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+  if (!message || message.length > 2000) {
+    return res.status(400).json({ error: 'Enter a question of 1 to 2,000 characters.' });
+  }
+  const key = process.env.OPENAI_API_KEY;
+  if (!key) return res.status(503).json({ error: 'The chatbot has not been configured.' });
+
+  try {
+    const response = await fetch('https://api.openai.com/v1/responses', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: process.env.OPENAI_MODEL || 'gpt-5-mini',
+        instructions: 'You are a writing and brainstorming assistant for Solomon Rise & Care Association staff. Keep answers concise. You have no access to SRCA records. Never invent SRCA facts or imply you performed an action.',
+        input: message,
+        max_output_tokens: 650,
+        reasoning: { effort: 'low' },
+        store: false,
+      }),
+      signal: AbortSignal.timeout(25_000),
+    });
+    if (!response.ok) {
+      console.warn('OpenAI chat request failed with status', response.status);
+      return res.status(502).json({ error: 'The chatbot is temporarily unavailable.' });
+    }
+    const result = await response.json();
+    const reply = (result.output || [])
+      .filter(item => item.type === 'message' && item.role === 'assistant')
+      .flatMap(item => item.content || [])
+      .map(part => part.type === 'output_text' ? part.text : part.type === 'refusal' ? part.refusal : '')
+      .filter(Boolean).join('\n').trim();
+    if (!reply) return res.status(502).json({ error: 'No answer was returned. Try a shorter question.' });
+    res.json({ reply });
+  } catch (error) {
+    console.warn('OpenAI chat request failed:', error.name);
+    res.status(502).json({ error: 'The chatbot is temporarily unavailable.' });
+  }
+}));
+
 
 router.get('/staff', wrap(async (req, res) => res.json(await q('SELECT staff_id AS id, full_name AS name, role FROM staff_user WHERE is_active ORDER BY full_name'))));
 
