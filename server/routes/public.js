@@ -4,6 +4,7 @@ const router = require('express').Router();
 const crypto = require('crypto');
 const rateLimit = require('express-rate-limit');
 const { q, tx } = require('../db');
+const googleMaps = require('../google-maps');
 const { clean, isEmail, wrap } = require('../lib');
 
 // Approved reports in the shape the front end already understands.
@@ -58,7 +59,7 @@ router.get('/site', wrap(async (req, res) => {
   ]);
   res.json({
     mission: mission?.live_body,
-    map: { places, pillars, metrics },
+    map: { places, pillars, metrics, googleMaps },
     contacts: await q('SELECT site_contact_id AS id, full_name AS name, role, email, handles AS "for" FROM site_contact ORDER BY site_contact_id'),
     board: await q('SELECT board_member_id AS id, full_name AS name, role FROM board_member ORDER BY board_member_id'),
     docs: await q('SELECT document_id AS id, title, doc_year AS year, url FROM document ORDER BY document_id'),

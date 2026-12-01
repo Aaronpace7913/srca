@@ -62,6 +62,12 @@ Express renders the EJS shell and its screen partials for each website route, in
 If the `DB_*` settings are present, they take priority over `DATABASE_URL` and the legacy
 `RDS_HOSTNAME` / `RDS_PORT` / `RDS_DB_NAME` / `RDS_USERNAME` / `RDS_PASSWORD` configuration.
 
+## Google Maps on the Impact map
+
+Enable the Maps JavaScript API in a Google Cloud project and create a browser API key and a JavaScript Map ID. Restrict the key to the Maps JavaScript API and the website referrers that will use it, such as `http://localhost:8080/*` for development or `https://srcasolomon.org/*` for production. Google offers `DEMO_MAP_ID` for local prototyping. See [key setup](https://developers.google.com/maps/documentation/javascript/get-api-key) and [Map ID setup](https://developers.google.com/maps/documentation/javascript/advanced-markers/start).
+
+Set `GOOGLE_MAPS_API_KEY` and `GOOGLE_MAPS_MAP_ID` in `.env.aws` for `npm start` or in the Elastic Beanstalk environment properties for production. Restart the app after changing the settings. The browser loads Google Maps only when the Impact map opens and both settings are present. If the map is unavailable, visitors can still choose a place from the list to see its details.
+
 ## Staff chatbot
 
 Set `OPENAI_API_KEY` as a server environment secret to enable the chatbot under
