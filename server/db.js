@@ -1,20 +1,91 @@
 // Database connection pool.
-// On AWS, Elastic Beanstalk passes the database settings as environment properties
-// (RDS_HOSTNAME, RDS_PORT, RDS_DB_NAME, RDS_USERNAME, RDS_PASSWORD), and the username and
-// password come from AWS Secrets Manager (IS 404). Locally you can set DATABASE_URL instead.
+// The existing Elastic Beanstalk environment identifies the original team database with
+// DB_HOST/DB_NAME/DB_PORT/DB_USER and keeps its password in DB_SECRET_ARN. Those settings take
+// priority when present. Locally, DATABASE_URL is still supported; the RDS_* settings remain as
+// a fallback for older deployments.
+const { GetSecretValueCommand, SecretsManagerClient } = require('@aws-sdk/client-secrets-manager');
 const knex = require('knex');
 const { Pool } = require('pg');
 
-const useUrl = !!process.env.DATABASE_URL;
-const onAws = !!process.env.RDS_HOSTNAME;
+const useOriginalAwsDatabase = !!(process.env.DB_HOST || process.env.DB_SECRET_ARN);
+const useUrl = !useOriginalAwsDatabase && !!process.env.DATABASE_URL;
+const onAws = useOriginalAwsDatabase || !!process.env.RDS_HOSTNAME;
+
+let secretCache;
+let secretsManagerClient;
+const secretCacheMs = 5 * 60 * 1000;
+
+async function loadOriginalDatabasePassword() {
+  const now = Date.now();
+  if (secretCache && secretCache.expiresAt > now) return secretCache.promise;
+
+  const promise = secretsManagerClient
+    .send(new GetSecretValueCommand({ SecretId: process.env.DB_SECRET_ARN }))
+    .then(result => {
+      const value = result.SecretString
+        || (result.SecretBinary && Buffer.from(result.SecretBinary).toString('utf8'));
+      if (!value) throw new Error('The database secret is empty');
+
+      let parsed;
+      try {
+        parsed = JSON.parse(value);
+      } catch {
+        if (value.trim()) return value;
+        throw new Error('The database secret is empty');
+      }
+
+      if (parsed && typeof parsed.password === 'string' && parsed.password) return parsed.password;
+      throw new Error('The database secret does not contain a password');
+    })
+    .catch(error => {
+      const reason = error && error.name ? error.name : 'request failed';
+      throw new Error(`Unable to load the database password from Secrets Manager (${reason})`);
+    });
+
+  secretCache = { promise, expiresAt: now + secretCacheMs };
+  promise.catch(() => {
+    if (secretCache && secretCache.promise === promise) secretCache = undefined;
+  });
+  return promise;
+}
+
+let originalAwsConnection;
+if (useOriginalAwsDatabase) {
+  const required = ['DB_HOST', 'DB_NAME', 'DB_USER', 'DB_SECRET_ARN'];
+  const missing = required.filter(name => !process.env[name]);
+  const region = process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION;
+  if (!region) missing.push('AWS_REGION');
+  if (missing.length) {
+    throw new Error(`Original database configuration is incomplete: missing ${missing.join(', ')}`);
+  }
+  secretsManagerClient = new SecretsManagerClient({ region });
+
+  const port = Number(process.env.DB_PORT || 5432);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error('Original database configuration has an invalid DB_PORT');
+  }
+
+  originalAwsConnection = {
+    host: process.env.DB_HOST,
+    port,
+    database: process.env.DB_NAME,
+    user: process.env.DB_USER,
+    // node-postgres accepts an async password provider, so the secret never needs to be copied
+    // into an Elastic Beanstalk plain-text environment property.
+    password: loadOriginalDatabasePassword,
+    ssl: { rejectUnauthorized: false },
+  };
+}
 
 // On AWS, RDS_USERNAME and RDS_PASSWORD are Beanstalk "environment secrets": each holds the
 // Secrets Manager secret that RDS created, which is JSON like {"username":"...","password":"..."}.
 const fromSecret = (v, key) => { try { const j = JSON.parse(v); return j && typeof j === 'object' ? j[key] : v; } catch { return v; } };
 
-const connection = useUrl
-  ? process.env.DATABASE_URL
-  : {
+const connection = useOriginalAwsDatabase
+  ? originalAwsConnection
+  : useUrl
+    ? process.env.DATABASE_URL
+    : {
       host: process.env.RDS_HOSTNAME || 'localhost',
       port: +(process.env.RDS_PORT || 5432),
       database: process.env.RDS_DB_NAME || 'srca',
