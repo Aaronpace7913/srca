@@ -77,5 +77,9 @@ app.use((err, req, res, next) => {
 });
 
 const port = process.env.PORT || 8080; // Beanstalk's Node platform expects 8080
-if (require.main === module) app.listen(port, () => console.log(`SR&C running on port ${port}`));
+if (require.main === module) {
+  // Set up an empty database (first deploy) before taking traffic; keep running even if the DB is briefly unreachable.
+  require('./bootstrap')().catch(e => console.error('Database bootstrap failed:', e.message))
+    .finally(() => app.listen(port, () => console.log(`SR&C running on port ${port}`)));
+}
 module.exports = app;

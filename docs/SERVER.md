@@ -51,6 +51,12 @@ When `index.html` is served by this server, it detects `/api/health` and switche
 | `RDS_HOSTNAME`, `RDS_PORT`, `RDS_DB_NAME` | from the RDS database |
 | `RDS_USERNAME`, `RDS_PASSWORD` | referenced from **AWS Secrets Manager** (never typed into code) |
 
+## First deploy on AWS
+
+On first start, the server checks the database. If it's empty, it creates the tables and loads SR&C's data (`server/bootstrap.js`). If there are no staff accounts and `INIT_ADMIN_EMAIL` / `INIT_ADMIN_PASSWORD` are set, it creates that first admin. **Delete those two settings in Beanstalk after the first sign-in.** A database that already has data is never touched.
+
+`.ebextensions/01-healthcheck.config` points the load balancer's health check at `/api/health`.
+
 ## Security notes
 
 - Passwords are hashed with bcrypt. Staff must set up MFA at first sign-in. Login attempts are rate-limited.
