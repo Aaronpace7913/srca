@@ -71,9 +71,11 @@ router.get('/inquiries', wrap(async (req, res) => {
 }));
 
 const STATUSES = ['New', 'Contacted', 'In conversation', 'Partner/Donor', 'Closed'];
+const INQ_TYPES = ['donor', 'funder', 'university', 'business', 'volunteer/mentor', 'other'];
 router.patch('/inquiries/:id', requireRole('editor'), wrap(async (req, res) => {
   const id = +String(req.params.id).replace(/\D/g, ''), b = req.body || {};
   if (b.status && !STATUSES.includes(b.status)) return res.status(400).json({ error: 'Unknown status.' });
+  if (b.type && INQ_TYPES.includes(b.type)) await q('UPDATE inquiry SET inquiry_type=$1 WHERE inquiry_id=$2', [b.type, id]);
   await q(`UPDATE inquiry SET status=COALESCE($1,status), owner_id=CASE WHEN $2::boolean THEN $3::int ELSE owner_id END,
     is_spam=COALESCE($4,is_spam), first_response_at=CASE WHEN $1 IS NOT NULL AND $1<>'New' THEN COALESCE(first_response_at, now()) ELSE first_response_at END
     WHERE inquiry_id=$5`, [b.status || null, 'owner' in b, b.owner || null, typeof b.spam === 'boolean' ? b.spam : null, id]);
@@ -144,6 +146,65 @@ router.post('/site/:list', requireRole('editor'), wrap(async (req, res) => {
   if (!vals[0]) return res.status(400).json({ error: 'Please fill in the first field.' });
   await q(`INSERT INTO ${L.table} (${L.cols.join(',')}) VALUES (${L.cols.map((_, i) => '$' + (i + 1)).join(',')})`, vals);
   await audit(req, `Added to ${req.params.list}`, vals[0]);
+  res.json({ ok: true });
+}));
+
+router.delete('/site/:list/:id', requireRole('editor'), wrap(async (req, res) => {
+  const L = LISTS[req.params.list];
+  if (!L) return res.status(404).json({ error: 'Unknown list' });
+  const [row] = await q(`DELETE FROM ${L.table} WHERE ${L.table}_id=$1 RETURNING ${L.cols[0]} AS name`, [+req.params.id || 0]);
+  if (!row) return res.status(404).json({ error: 'Already removed.' });
+  await audit(req, `Removed from ${req.params.list}`, row.name);
+  res.json({ ok: true });
+}));
+
+// Draft, live text and earlier published versions (for "Restore").
+router.get('/content/:key', wrap(async (req, res) => {
+  const key = clean(req.params.key, 50);
+  const [c] = await q('SELECT live_body, draft_body FROM page_content WHERE content_key=$1', [key]);
+  const history = await q(`SELECT to_char(v.published_at,'YYYY-MM-DD HH24:MI') AS when, COALESCE(s.full_name,'') AS by, v.body AS text
+    FROM page_version v LEFT JOIN staff_user s ON s.staff_id=v.published_by WHERE v.content_key=$1 ORDER BY v.published_at DESC LIMIT 20`, [key]);
+  res.json({ live: c?.live_body || '', draft: c?.draft_body ?? null, history });
+}));
+
+// ---------- consent list ----------
+router.get('/consents', wrap(async (req, res) => {
+  res.json(await q(`SELECT 'E-'||c.entry_id AS id, 'E-'||c.entry_id AS entry, c.given_by AS who, to_char(c.given_on,'YYYY-MM-DD') AS date, c.is_child AS child,
+      COALESCE(c.guardian_name,'') AS guardian, c.withdrawn_at IS NOT NULL AS withdrawn, COALESCE(p.name, fe.place_label) AS place
+    FROM consent c JOIN field_entry fe USING (entry_id) LEFT JOIN place p ON p.place_id=fe.place_id ORDER BY c.consent_id DESC`));
+}));
+
+// ---------- university applications: score, approve, release milestone funds ----------
+const MILESTONES = ['Proposal', 'Midpoint progress report', 'Final report and handoff'];
+router.get('/applications', wrap(async (req, res) => {
+  const rows = await q(`SELECT a.application_id, 'u'||a.problem_id AS problem, a.team_name AS team, a.contact_email AS contact, a.pitch, a.status,
+      (SELECT SUM(score)::int FROM rubric_score r WHERE r.application_id=a.application_id) AS score,
+      COALESCE((SELECT json_agg(json_build_object('seq',m.seq,'name',m.name,'amt',m.amount::float,'paid',m.funds_released_at IS NOT NULL) ORDER BY m.seq) FROM milestone m WHERE m.application_id=a.application_id),'[]') AS milestones
+    FROM university_application a ORDER BY a.created_at DESC`);
+  res.json(rows.map(r => ({ ...r, id: 'A-' + r.application_id })));
+}));
+router.post('/applications/:id/score', requireRole('editor'), wrap(async (req, res) => {
+  const id = +String(req.params.id).replace(/\D/g, ''), b = req.body || {}, crit = ['Impact', 'Feasibility', 'Team fit', 'Local fit'];
+  const sc = crit.map(k => Math.round(+b[k]));
+  if (sc.some(n => !(n >= 1 && n <= 5))) return res.status(400).json({ error: 'Score each question 1 to 5.' });
+  const total = sc.reduce((a, n) => a + n, 0), amount = Math.max(0, +b.amount || 0), status = total >= 14 ? 'Approved' : 'Declined';
+  await tx(async t => {
+    const [a] = await t(`SELECT status FROM university_application WHERE application_id=$1 FOR UPDATE`, [id]);
+    if (!a || a.status !== 'Submitted') throw Object.assign(new Error('This application was already scored.'), { status: 409, expose: true });
+    for (let i = 0; i < crit.length; i++) await t('INSERT INTO rubric_score (application_id, criterion, score, reviewer_id) VALUES ($1,$2,$3,$4)', [id, crit[i], sc[i], req.session.staff.id]);
+    await t('UPDATE university_application SET status=$2, funding_total=$3 WHERE application_id=$1', [id, status, status === 'Approved' ? amount : null]);
+    if (status === 'Approved') for (let i = 0; i < MILESTONES.length; i++)
+      await t('INSERT INTO milestone (application_id, seq, name, amount) VALUES ($1,$2,$3,$4)', [id, i + 1, MILESTONES[i], Math.round(amount / MILESTONES.length)]);
+  });
+  await audit(req, `Application A-${id} scored ${total}/20`, status);
+  res.json({ ok: true, total, status });
+}));
+router.post('/applications/:id/milestones/:seq/release', requireRole('admin'), wrap(async (req, res) => {
+  const id = +String(req.params.id).replace(/\D/g, ''), seq = +req.params.seq;
+  const r = await q(`UPDATE milestone SET report_received_at=COALESCE(report_received_at, now()), funds_released_at=now()
+    WHERE application_id=$1 AND seq=$2 AND funds_released_at IS NULL RETURNING name`, [id, seq]);
+  if (!r.length) return res.status(409).json({ error: 'Already released.' });
+  await audit(req, `A-${id} milestone funds released`, r[0].name);
   res.json({ ok: true });
 }));
 
