@@ -57,6 +57,16 @@ On first start, the server checks the database. If it's empty, it creates the ta
 
 `.ebextensions/01-healthcheck.config` points the load balancer's health check at `/api/health`.
 
+## Updating the live site
+
+After merging to `main`, open AWS CloudShell (us-east-1) and run:
+
+```bash
+cd ~/srca && bash infra/deploy.sh
+```
+
+It uploads the new version to Elastic Beanstalk, waits until the site is healthy, and checks https://srcasolomon.org/api/health. To delete everything after grading, run `bash infra/aws-teardown.sh`.
+
 ## Security notes
 
 - Passwords are hashed with bcrypt. Staff must set up MFA at first sign-in. Login attempts are rate-limited.
