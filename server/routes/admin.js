@@ -11,7 +11,7 @@ router.get('/staff', wrap(async (req, res) => res.json(await q('SELECT staff_id 
 router.get('/entries', wrap(async (req, res) => {
   const status = ['pending', 'approved', 'rejected'].includes(req.query.status) ? req.query.status : 'pending';
   const rows = await q(`
-    SELECT fe.entry_id, fe.client_id, p.code AS ref, COALESCE(pl.code, epl.code) AS pillar, fe.place_label, fe.activities, fe.entry_type AS type, to_char(fe.entry_date,'YYYY-MM-DD') AS date,
+    SELECT fe.entry_id, fe.client_id, p.code AS ref, COALESCE(pl.code, epl.code) AS pillar, fe.place_label, fe.activities, fe.updated_at IS NOT NULL AS edited, fe.entry_type AS type, to_char(fe.entry_date,'YYYY-MM-DD') AS date,
       fe.latitude::float AS lat, fe.longitude::float AS lng, fe.note, COALESCE(su.full_name, fe.recorded_label) AS by, fe.review_status AS status,
       (SELECT json_object_agg(m.code, em.value) FROM entry_metric em JOIN metric m USING (metric_id) WHERE em.entry_id=fe.entry_id) AS m,
       (SELECT json_agg(photo_id) FROM photo WHERE entry_id=fe.entry_id) AS photo_ids,
@@ -19,7 +19,7 @@ router.get('/entries', wrap(async (req, res) => {
     FROM field_entry fe LEFT JOIN place p ON p.place_id=fe.place_id LEFT JOIN pillar pl ON pl.pillar_id=p.pillar_id LEFT JOIN pillar epl ON epl.pillar_id=fe.pillar_id
     LEFT JOIN staff_user su ON su.staff_id=fe.recorded_by LEFT JOIN consent c ON c.entry_id=fe.entry_id
     WHERE fe.review_status=$1 ORDER BY fe.created_at`, [status]);
-  res.json(rows.map(r => ({ id: 'E-' + r.entry_id, cid: r.client_id, ref: r.ref, placeLabel: r.place_label, activities: r.activities || [], pillar: r.pillar, type: r.type, date: r.date, lat: r.lat, lng: r.lng,
+  res.json(rows.map(r => ({ id: 'E-' + r.entry_id, cid: r.client_id, ref: r.ref, placeLabel: r.place_label, activities: r.activities || [], edited: r.edited, pillar: r.pillar, type: r.type, date: r.date, lat: r.lat, lng: r.lng,
     note: r.note, by: r.by, status: r.status, story: r.type === 'story', consentBy: r.given_by, child: r.is_child, guardian: r.guardian_name,
     m: Object.fromEntries(Object.entries(r.m || {}).map(([k, v]) => [k, +v])), photos: (r.photo_ids || []).map(id => `/api/admin/photo/${id}`) })));
 }));

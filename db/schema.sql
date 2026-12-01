@@ -79,6 +79,7 @@ CREATE TABLE field_entry (
   reviewed_by   INTEGER REFERENCES staff_user(staff_id),
   reviewed_at   TIMESTAMPTZ,
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at    TIMESTAMPTZ,                   -- set when field staff edit a report after it synced
   CONSTRAINT field_entry_place_check CHECK (place_id IS NOT NULL OR place_label IS NOT NULL)
 );
 CREATE INDEX field_entry_status_idx ON field_entry(review_status);
