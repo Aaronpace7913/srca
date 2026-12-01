@@ -667,11 +667,10 @@ V.map=()=>`<section class="band" style="padding-top:clamp(18px,2.5vw,28px);paddi
    <g id="reefs" fill="none" stroke-linejoin="round"><path d="${GEO.main}" stroke="#7fdcd2" stroke-width="16" opacity=".32"/><path d="${GEO.main}" stroke="#bff1e9" stroke-width="9" opacity=".6"/><path class="surf" d="${GEO.main}" stroke="#ffffff" stroke-width="3.2" opacity=".85"/></g>
    <g filter="url(#lsh)"><path d="${GEO.main}" fill="#f3e2b2" stroke="#f3e2b2" stroke-width="2.4" stroke-linejoin="round"/></g>
    <path class="land" d="${GEO.main}" filter="url(#terrain)"/>
-   ${motionOK()?`<g class="canoes"><g><animateMotion dur="95s" repeatCount="indefinite" path="M-80,640 C 220,600 480,690 1080,625"/><use href="#canoe" class="canoe-s"/></g><g><animateMotion dur="130s" begin="-40s" repeatCount="indefinite" path="M1080,120 C 820,150 560,95 -80,135"/><g transform="scale(-1 1)"><use href="#canoe" class="canoe-s"/></g></g></g>`:''}
+   ${motionOK()?`<g class="canoes"><g><animateMotion dur="95s" repeatCount="indefinite" path="M-80,560 C 150,600 380,640 600,800"/><use href="#canoe" class="canoe-s"/></g><g><animateMotion dur="130s" begin="-40s" repeatCount="indefinite" path="M1080,60 C 950,95 820,70 700,-60"/><g transform="scale(-1 1)"><use href="#canoe" class="canoe-s"/></g></g></g>`:''}
    <g id="provs">${PROV.map(([n,lg,lt])=>{const[x,y]=xy(lg,lt);return `<text class="prov" x="${x}" y="${y}" text-anchor="middle">${n}</text>`}).join('')}</g>
    <g id="pins"></g>
   </svg>
-  <div class="clouds" aria-hidden="true"><i style="top:12%;--t:110s;--d:-20s"></i><i style="top:46%;--t:140s;--d:-90s;--s:1.4"></i><i style="top:74%;--t:125s;--d:-55s;--s:.8"></i></div>
   <svg class="compass" viewBox="-30 -30 60 60" aria-hidden="true"><circle r="27" fill="#ffffffd9"/><path d="M0-22 5 0 0 22-5 0z" fill="#1A5E7A"/><path d="M0-22 5 0H-5z" fill="#C8323E"/><path d="M-22 0 0-4 22 0 0 4z" fill="#1A5E7A" opacity=".45"/><circle r="3" fill="#fff"/></svg>
   <div class="maphint" id="maphint">Tap a pin · drag to explore · scroll or pinch to zoom</div>
   <div class="inset" aria-hidden="true"><svg viewBox="0 0 290 230"><path d="${GEO.ins}" fill="#6cbf88" stroke="#d4f0dc" stroke-width=".7"/></svg>Temotu Province</div>
