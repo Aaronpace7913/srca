@@ -17,6 +17,7 @@ const mapPillar=code=>MAP.data?.pillars.find(p=>p.code===code)?.name||'';
 const mapColor=code=>PCOL[code]||'#1A5E7A';
 const locationLabel=hub=>hub.replace(/\b\w/g,c=>c.toUpperCase());
 const coordinateKey=p=>`${p.lat},${p.lng}`;
+const groupName=items=>[...new Set(items.map(p=>locationLabel(p.hub)))].join(' / ');
 const reportPins=()=>(MAP.data?.entries||[]).filter(e=>e.type!=='baseline'&&Number.isFinite(e.lat)&&Number.isFinite(e.lng)&&(!MAP.filter||e.pillar===MAP.filter));
 function placeGroups(){
  const groups=new Map();
@@ -32,6 +33,7 @@ V.map=()=>`<section class="band" style="padding-top:clamp(18px,2.5vw,28px);paddi
  <div class="row"><div class="chips" role="group" aria-label="Filter by focus area" style="margin:0"><button class="chip ${MAP.filter?'':'on'}" data-mf="">All</button>${(MAP.data?.pillars||[]).map(({code,name})=>`<button class="chip ${MAP.filter===code?'on':''}" data-mf="${esc(code)}"><i style="background:${mapColor(code)}"></i> ${esc(name)}</button>`).join('')}</div>
  <button class="sm" data-tour ${mapPlaces().length?'':'disabled'}>${MAP.tour?'⏸ Stop tour':'▶ Take the tour'}</button></div></div>
  <div class="mapbox"><div class="mapstage" id="mapstage">
+  ${MAP.data?.googleMaps?'<div id="googlemap" class="google-map" aria-label="Interactive map of the Solomon Islands" aria-hidden="true"></div>':''}
   <svg id="mapsvg" viewBox="0 0 1000 740" role="img" aria-label="Interactive map of the Solomon Islands showing SR&C programs and businesses">
    <defs><linearGradient id="land" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#b8e59c"/><stop offset=".55" stop-color="#7cc47c"/><stop offset="1" stop-color="#559f63"/></linearGradient>
    <filter id="terrain" x="-5%" y="-5%" width="110%" height="115%"><feMorphology in="SourceAlpha" operator="erode" radius="3" result="e1"/><feGaussianBlur in="e1" stdDeviation="4" result="b1"/><feFlood flood-color="#3d8a55" flood-opacity=".75"/><feComposite in2="b1" operator="in" result="hill"/>
@@ -62,6 +64,10 @@ const placeChips=()=>mapPlaces().map(p=>`<button class="pchip ${MAP.sel===p.id?'
 function placeCard(){
  const list=mapPlaces(),i=list.findIndex(p=>p.id===MAP.sel),p=list[i];
  if(!p){
+  const group=googleOpenGroup();
+  if(group)return `<button class="pc-x" data-mback aria-label="Close">×</button><div class="pc-in">
+   <h3>${esc(groupName(group))}</h3><p class="muted">Choose a place</p>
+   <div class="map-group-list">${group.map(item=>`<button class="pchip" data-mlist="${esc(item.id)}"><span class="dot" style="background:${mapColor(item.pillar)}"></span>${esc(item.name)}</button>`).join('')}</div></div>`;
   const title=MAP.data?`${list.length} places`:'Map data unavailable';
   const hint=MAP.data?(list.length?'Tap a pin or a name below':'No listed places for this focus area'):'Reconnect or reload to see current locations';
   return `<div class="pc-empty"><img src="/brand/logo/svg/srca-icon-color.svg" alt="" width="40"><div><b>${title}</b><br><span class="muted">${hint}</span></div></div>`;
@@ -70,17 +76,18 @@ function placeCard(){
  const recent=reports.filter(e=>e.type!=='baseline'&&!e.story).slice(0,3);
  const totals=MAP.data.metrics.map(({code,label})=>({label,value:reports.reduce((sum,e)=>sum+(e.m[code]||0),0)})).filter(m=>m.value);
  const reportMetrics=e=>MAP.data.metrics.filter(({code})=>e.m[code]!=null).map(({code,label})=>`${fmt(e.m[code])} ${esc(label)}`).join(' · ');
- return `<button class="pc-x" data-mback aria-label="Close">×</button>
+ return `<button class="pc-x" data-mback aria-label="Close">×</button>${ph(p.id,p.name,'16/9')}
  <div class="pc-in"><p style="margin:0 0 4px"><span class="tag" style="background:${mapColor(p.pillar)};color:#fff">${esc(mapPillar(p.pillar))}</span>${p.status?`<span class="tag warn">${esc(p.status)}</span>`:''}</p>
  <h3>${esc(p.name)}</h3><p class="muted" style="margin:0 0 6px">📍 ${esc(locationLabel(p.hub))}</p><p style="font-size:15.5px">${esc(p.blurb)}</p>
  ${totals.length?`<div class="mini">${totals.map(({label,value})=>`<div><b>${fmt(value)}</b><span>${esc(label)}</span></div>`).join('')}</div>`:''}
- ${recent.length?`<p style="font-weight:700;margin:8px 0 4px">Latest field reports</p>${recent.map(e=>`<div class="muted" style="font-size:14px">${esc(e.date)} · ${reportMetrics(e)||esc(e.type)}${(e.photos||[]).map(s=>`<img class="thumb" src="${esc(s)}" alt="Photo from this field report (shared with consent)">`).join('')}</div>`).join('')}`:''}
+ ${recent.length?`<p style="font-weight:700;margin:8px 0 4px">Latest field reports</p>${recent.map(e=>`<div class="muted" style="font-size:14px">${esc(e.date)} · ${reportMetrics(e)||esc(e.type)}${e.note?`<p class="map-report-note">${esc(e.note)}</p>`:''}${(e.photos||[]).map(s=>`<img class="thumb" src="${esc(s)}" alt="Photo from this field report (shared with consent)">`).join('')}</div>`).join('')}`:''}
  <div class="row" style="margin-top:12px;justify-content:space-between"><button class="sm ghost" data-mstep="-1">‹ Prev</button><span class="muted">${i+1} of ${list.length}</span><button class="sm" data-mstep="1">Next ›</button></div></div>`;
 }
 const pinSVG=(p,sel)=>{const c=mapColor(p.pillar);return `<g class="pinbody"><ellipse cx="0" cy="0" rx="6" ry="2.2" fill="#000" opacity=".25"/>
  <path d="M0 0C-1.6-4.6-12-11.5-12-21A12 12 0 1 1 12-21C12-11.5 1.6-4.6 0 0Z" fill="${c}" stroke="#fff" stroke-width="${sel?2.6:1.8}" filter="url(#psh)"/>
  <circle cx="0" cy="-21" r="8.2" fill="${c}" stroke="#ffffff66" stroke-width="1"/><g transform="translate(0 -21)">${p.kind==='business'?PICO.business:(PICO[p.pillar]||'')}</g></g>`};
 function drawMap(){
+ if(googleMapActive())return;
  const svg=$('#mapsvg');if(!svg)return;const v=MAP.vb;svg.setAttribute('viewBox',`${v.x} ${v.y} ${v.w} ${v.h}`);
  const k=v.w/(svg.clientWidth||900);
  $('#provs').setAttribute('font-size',Math.min(15,12+(1000/v.w)*0.6)*k);const rf=Math.sqrt(v.w/1000);[...document.querySelectorAll('#reefs path')].forEach((p,i)=>p.setAttribute('stroke-width',[16,9,3.2][i]*rf));document.querySelectorAll('.canoe-s').forEach(c=>c.setAttribute('transform',`scale(${(k*1.15).toFixed(3)})`));$('#provs').style.opacity=v.w<260?.3:1;
@@ -88,7 +95,7 @@ function drawMap(){
  /* field-report pins (small dots) */
  out+=reportPins().map(e=>{const[x,y]=xy(e.lng,e.lat);return `<circle cx="${x}" cy="${y}" r="${4.5*k}" fill="${mapColor(e.pillar)}" stroke="#fff" stroke-width="${1.5*k}"><title>${esc(mapPlace(e.ref)?.name||e.placeLabel||'Field report')} · ${esc(e.date)}</title></circle>`}).join('');
  /* Places with identical coordinates share a pin until expanded. */
- placeGroups().forEach((items,hid)=>{const [h]=items,[hx,hy]=xy(h.lng,h.lat),name=[...new Set(items.map(p=>locationLabel(p.hub)))].join(' / ');
+ placeGroups().forEach((items,hid)=>{const [h]=items,[hx,hy]=xy(h.lng,h.lat),name=groupName(items);
   const open=items.length===1||MAP.open===hid||items.some(p=>p.id===MAP.sel);
   if(!open){const cols=[...new Set(items.map(p=>mapColor(p.pillar)))];
    out+=`<g class="clu" data-hub="${hid}" transform="translate(${hx} ${hy}) scale(${k})" tabindex="0" role="button" aria-label="${esc(name)}: ${items.length} places. Open"><g class="${MAP.first?'drop':''}"><circle r="27" fill="#ffffff55" class="halo"/>
@@ -111,7 +118,7 @@ const centerOn=(x,y,w)=>flyTo(clampVB({x:x-w/2,y:y-w*0.37,w}));
 function zoomAt(px,py,f){const svg=$('#mapsvg'),r=svg.getBoundingClientRect(),v=MAP.vb;const fx=(px-r.left)/r.width,fy=(py-r.top)/r.height;
  const ux=v.x+fx*v.w,uy=v.y+fy*v.h;const w=Math.max(120,Math.min(1000,v.w/f));MAP.vb=clampVB({x:ux-fx*w,y:uy-fy*w*0.74,w});drawMap()}
 function refreshUI(){
- const c=$('#placecard');if(c){c.innerHTML=placeCard();c.classList.toggle('open',!!MAP.sel)}
+ const c=$('#placecard');if(c){c.innerHTML=placeCard();c.classList.toggle('open',!!MAP.sel||!!googleOpenGroup())}
  const pc=$('#pchips');if(pc)pc.innerHTML=placeChips();
  const ch=pc?.querySelector('.pchip.on');if(ch)pc.scrollTo({left:ch.offsetLeft-pc.clientWidth/2+ch.offsetWidth/2,behavior:'smooth'});
  document.querySelectorAll('[data-mf]').forEach(b=>b.classList.toggle('on',b.dataset.mf===MAP.filter));
@@ -121,11 +128,16 @@ function selectPlace(id){
  const p=mapPlace(id);if(!p)return;
  if(MAP.filter&&MAP.filter!==p.pillar)MAP.filter='';
  MAP.sel=id;MAP.open=coordinateKey(p);refreshUI();
+ if(googleMapActive()){drawGooglePins();focusGooglePlace(p);return;}
  const [x,y]=xy(p.lng,p.lat);centerOn(x+(innerWidth>700?60:0),y,300);
 }
 function stopTour(){if(MAP.tour){clearInterval(MAP.tour);MAP.tour=null;const b=document.querySelector('[data-tour]');if(b)b.textContent='▶ Take the tour'}}
 function stepPlace(d){const l=mapPlaces();if(!l.length)return;const i=l.findIndex(p=>p.id===MAP.sel);selectPlace(l[(i+d+l.length)%l.length].id)}
-function closePlace(){MAP.sel=null;MAP.open=null;refreshUI();flyTo(FULL)}
+function closePlace(){
+ MAP.sel=null;MAP.open=null;refreshUI();
+ if(googleMapActive()){drawGooglePins();resetGoogleView();return;}
+ flyTo(FULL);
+}
 function initMap(){
  const st=$('#mapstage'),svg=$('#mapsvg');if(!st)return;
  if(!mapPlace(MAP.sel))MAP.sel=null;
@@ -133,8 +145,9 @@ function initMap(){
  if(U.focus&&MAP.data){const id=U.focus;U.focus=null;setTimeout(()=>{if($('#mapstage')===st)selectPlace(id)},350)}
  setTimeout(()=>{const h=$('#maphint');if(h)h.style.opacity=0},4500);
  const tip=$('#maptip');
- st.addEventListener('pointerdown',e=>{if(e.target.closest('.placecard,.mapctl'))return;MAP.ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});MAP.moved=0;stopTour();cancelAnimationFrame(MAP.anim)});
+ st.addEventListener('pointerdown',e=>{if(googleMapActive()||e.target.closest('.placecard,.mapctl'))return;MAP.ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});MAP.moved=0;stopTour();cancelAnimationFrame(MAP.anim)});
  st.addEventListener('pointermove',e=>{
+  if(googleMapActive())return;
   const pin=e.target.closest?.('[data-pin],[data-hub]');
   if(pin&&!MAP.ptrs.size){const r=st.getBoundingClientRect(),b=pin.getBoundingClientRect();tip.hidden=false;tip.textContent=pin.getAttribute('aria-label');tip.style.left=(b.left+b.width/2-r.left)+'px';tip.style.top=(b.top-r.top)+'px'}else tip.hidden=true;
   if(!MAP.ptrs.has(e.pointerId))return;const prev=MAP.ptrs.get(e.pointerId);const now={x:e.clientX,y:e.clientY};
@@ -142,8 +155,9 @@ function initMap(){
   else if(MAP.ptrs.size===2){const [o]=[...MAP.ptrs.entries()].filter(([id])=>id!==e.pointerId);const d0=Math.hypot(prev.x-o[1].x,prev.y-o[1].y),d1=Math.hypot(now.x-o[1].x,now.y-o[1].y);MAP.moved=99;if(d0>0)zoomAt((now.x+o[1].x)/2,(now.y+o[1].y)/2,d1/d0)}
   MAP.ptrs.set(e.pointerId,now)});
  const up=e=>{MAP.ptrs.delete(e.pointerId);st.classList.remove('drag')};st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);st.addEventListener('pointerleave',()=>{tip.hidden=true});
- st.addEventListener('wheel',e=>{if(e.target.closest('.placecard'))return;e.preventDefault();stopTour();cancelAnimationFrame(MAP.anim);zoomAt(e.clientX,e.clientY,e.deltaY<0?1.2:1/1.2)},{passive:false});
+ st.addEventListener('wheel',e=>{if(googleMapActive()||e.target.closest('.placecard'))return;e.preventDefault();stopTour();cancelAnimationFrame(MAP.anim);zoomAt(e.clientX,e.clientY,e.deltaY<0?1.2:1/1.2)},{passive:false});
  addEventListener('resize',drawMap);
+ initGoogleMap(st);
 }
 document.addEventListener('click',e=>{if(!$('#mapstage'))return;const t=e.target.closest('[data-pin],[data-hub],[data-mz],[data-mf],[data-mlist],[data-mback],[data-mstep],[data-tour]');if(!t)return;
  if((t.dataset.pin||t.dataset.hub)&&MAP.moved>5)return;
@@ -151,11 +165,16 @@ document.addEventListener('click',e=>{if(!$('#mapstage'))return;const t=e.target
  if(t.dataset.pin)selectPlace(t.dataset.pin);
  else if(t.dataset.hub){const h=placeGroups().get(t.dataset.hub)?.[0];if(h){const [x,y]=xy(h.lng,h.lat);MAP.open=t.dataset.hub;centerOn(x,y,300)}}
  else if(t.dataset.mz!=null){const z=+t.dataset.mz;if(!z)closePlace();else{const v=MAP.vb;centerOn(v.x+v.w/2,v.y+v.h/2,v.w/(z>0?1.6:1/1.6))}}
- else if(t.dataset.mf!=null){MAP.filter=t.dataset.mf;MAP.sel=null;refreshUI();drawMap()}
+ else if(t.dataset.mf!=null){MAP.filter=t.dataset.mf;MAP.sel=null;MAP.open=null;refreshUI();if(googleMapActive())drawGooglePins();else drawMap()}
  else if(t.dataset.mlist)selectPlace(t.dataset.mlist);
  else if(t.hasAttribute('data-mback'))closePlace();
  else if(t.dataset.mstep)stepPlace(+t.dataset.mstep);
  else if(t.hasAttribute('data-tour')){if(MAP.tour){stopTour();return}stepPlace(1);MAP.tour=setInterval(()=>stepPlace(1),4200);t.textContent='⏸ Stop tour'}
 });
 document.addEventListener('keydown',e=>{const t=e.target;if((e.key==='Enter'||e.key===' ')&&t.closest?.('[data-pin],[data-hub]')){e.preventDefault();t.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
- if($('#mapstage')&&!/INPUT|TEXTAREA|SELECT/.test(t.tagName)){if(e.key==='Escape'&&MAP.sel)closePlace();if(e.key==='ArrowRight'&&MAP.sel)stepPlace(1);if(e.key==='ArrowLeft'&&MAP.sel)stepPlace(-1)}});
+ if($('#mapstage')&&!/INPUT|TEXTAREA|SELECT/.test(t.tagName)){
+  if(e.key==='Escape'&&(MAP.sel||googleOpenGroup()))closePlace();
+  if(t.closest?.('#googlemap'))return;
+  if(e.key==='ArrowRight'&&MAP.sel)stepPlace(1);if(e.key==='ArrowLeft'&&MAP.sel)stepPlace(-1)
+ }});
+<%- include('google-map') %>

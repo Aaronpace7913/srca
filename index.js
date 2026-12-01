@@ -29,6 +29,7 @@ const compression = require('compression');
 const session = require('express-session');
 const PgSession = require('connect-pg-simple')(session);
 const { db, q, sessionPool } = require('./server/db');
+const googleMaps = require('./server/google-maps');
 
 const app = express();
 app.set('views', path.join(__dirname, 'views'));
@@ -39,18 +40,19 @@ app.locals.siteTitle = 'Solomon Rise & Care';
 // real visitor IP (for rate limits) and know the original request was HTTPS (for secure cookies).
 app.set('trust proxy', 1);
 
-// Security headers. The page uses inline scripts and Google Fonts, so the content security policy
-// allows exactly those and nothing else.
+// Allow Maps resources only when the browser integration is configured.
+const mapsHosts = googleMaps ? ['https://maps.googleapis.com', 'https://maps.gstatic.com', 'https://mapsresources-pa.googleapis.com'] : [];
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'"],
-      styleSrc: ["'self'", "'unsafe-inline'"],
-      fontSrc: ["'self'"],
-      imgSrc: ["'self'", 'data:', 'blob:'],
+      scriptSrc: ["'self'", "'unsafe-inline'", ...mapsHosts],
+      styleSrc: ["'self'", "'unsafe-inline'", ...(googleMaps ? ['https://fonts.googleapis.com'] : [])],
+      fontSrc: ["'self'", ...(googleMaps ? ['https://fonts.gstatic.com'] : [])],
+      imgSrc: ["'self'", 'data:', 'blob:', ...mapsHosts, ...(googleMaps ? ['https://*.google.com', 'https://*.googleusercontent.com'] : [])],
       mediaSrc: ["'self'", 'data:', 'blob:'],
-      connectSrc: ["'self'"],
+      connectSrc: ["'self'", ...mapsHosts, ...(googleMaps ? ['https://csi.gstatic.com', 'https://*.google.com', 'data:', 'blob:'] : [])],
+      ...(googleMaps ? { workerSrc: ["'self'", 'blob:'], frameSrc: ['https://maps.google.com', 'https://www.google.com'] } : {}),
       upgradeInsecureRequests: PROD ? [] : null,
     },
   },

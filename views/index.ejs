@@ -440,7 +440,17 @@ footer{padding:18px max(5vw,18px) 20px}
 .clu .halo{transform-box:fill-box;transform-origin:center}
 @media(prefers-reduced-motion:no-preference){.clu .halo{animation:pulse 2.4s ease-out infinite}}
 .mapbox{position:relative}
+.google-map{position:absolute;inset:0;visibility:hidden;touch-action:auto}
+.mapstage.google-active{touch-action:auto;cursor:auto}
+.google-active .google-map{visibility:visible}
+.google-active>#mapsvg,.google-active>.compass,.google-active>.maphint,.google-active>.inset,.google-active>.mapctl,.google-active>.maptip{display:none}
+.google-marker-dot{width:12px;height:12px;border:2px solid #fff;border-radius:50%;box-shadow:0 1px 4px #0006}
+.google-marker-group{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;box-shadow:0 2px 6px #0006}
+.google-marker-group span{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fff;color:var(--ink);font-weight:800}
+.map-group-list{display:grid;gap:6px;justify-items:start}
+.map-report-note{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}
 .placecard{position:absolute;left:14px;top:14px;width:330px;max-height:calc(100% - 28px);overflow:auto;background:#fff;border-radius:18px;box-shadow:0 10px 30px #0b4f6c40;transition:transform .3s,opacity .3s}
+.mapstage.google-active+.placecard{z-index:2}
 .placecard:not(.open){width:auto;max-width:260px}
 .pc-empty{display:flex;gap:12px;align-items:center;padding:12px 16px}
 .pc-in{padding:14px 18px 16px}.pc-in h3{font-size:22px;margin:6px 0 2px}
@@ -456,6 +466,7 @@ footer{padding:18px max(5vw,18px) 20px}
 /* ---------- map: tropical chart ---------- */
 .mapstage{background:linear-gradient(180deg,#3a9cc4 0%,#2f8fbb 50%,#2783b2 100%)}
 .mapstage::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px #0b3d5a55;border-radius:inherit}
+.mapstage.google-active::after{display:none}
 .mapstage .land{fill:url(#land);stroke:none}
 .clouds{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .clouds i{position:absolute;left:0;width:calc(240px*var(--s,1));height:calc(80px*var(--s,1));border-radius:50%;background:radial-gradient(ellipse at 50% 55%,#ffffffcc 0,#ffffff80 35%,#ffffff00 70%);transform:translateX(-300px)}
@@ -618,7 +629,7 @@ const REEL=[['tank-delivery','Carrying a new water tank up the hill'],['educatio
  ['village-visit','Visiting a village'],['education-2','Students and teachers'],['hibiscus-story','A woman SR&C serves'],['wash-station','A finished WASH station'],['boardwalk','The path home'],['field-officers','SR&C field officers']];
 const reel=()=>`<div class="reel" data-reel><div class="reel-track" tabindex="0" aria-label="Photo reel. Swipe or use the arrows.">${REEL.map(([f,c],i)=>`<figure class="reel-item"><img src="/img/${f}.jpg" alt="${esc(c)}" loading="lazy" decoding="async" width="540" height="720"><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div>
  <button class="reel-btn prev" data-reel-go="-1" aria-label="Previous photo">‹</button><button class="reel-btn next" data-reel-go="1" aria-label="Next photo">›</button></div>`;
-const ph=(key,label,ratio='4/3')=>PHOTOS[key]?`<img class="photo-img" src="${PHOTOS[key]}" alt="${esc(ALT[key]||label)}" ${key==='hero'?'fetchpriority="high"':'loading="lazy"'} decoding="async" style="aspect-ratio:${ratio}">`
+const ph=(key,label,ratio='4/3')=>Object.hasOwn(PHOTOS,key)&&PHOTOS[key]?`<img class="photo-img" src="${PHOTOS[key]}" alt="${esc(ALT[key]||label)}" ${key==='hero'?'fetchpriority="high"':'loading="lazy"'} decoding="async" style="aspect-ratio:${ratio}">`
   :`<div class="ph" style="aspect-ratio:${ratio}" aria-hidden="true"><img src="/brand/logo/svg/srca-icon-color.svg" alt="" style="width:34%;opacity:.55"></div>`;
 const pageHead=(eyebrow,title,lead)=>`<section class="band alt phead" style="padding:clamp(22px,3vw,36px) max(5vw,18px) 0"><div class="wrap" style="padding-bottom:clamp(14px,2vw,24px)">${eyebrow?`<p class="eyebrow">${eyebrow}</p>`:''}<h1>${title}</h1>${lead?`<p class="lead">${lead}</p>`:''}</div>${waves('#ffffff','small')}</section>`;
 const statLink=(href,n,label,suf='')=>`<a href="${href}"><b data-count="${n}" data-suf="${suf}">${fmt(n)}${suf}</b>${label}</a>`;
@@ -648,6 +659,7 @@ function render(){
   $('#pnav').innerHTML=mode==='public'?NAV.map(([k,v])=>`<a href="#${k}" class="${pillarOf(r)===k?'on':''} ${k==='involved'?'cta':''}">${v}</a>`).join(''):'';
   $('#topbar').hidden=mode==='field';document.body.classList.toggle('fieldmode',mode==='field');$('#foot').hidden=$('#shore').hidden=mode!=='public';
   const entered=U.route!==r;U.route=r;if(r!=='map')stopTour();
+  disposeGoogleMap();
   $('#main').innerHTML=V[r]();
   document.querySelectorAll('a[href^="#"]').forEach(link=>{
     const screen=link.getAttribute('href').slice(1);
