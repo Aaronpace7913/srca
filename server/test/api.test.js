@@ -118,6 +118,13 @@ const ok = m => console.log('  ✓', m);
   assert.ok(ft && ft.milestones.length === 3 && ft.milestones[0].paid && !ft.milestones[1].paid && !('contact' in ft));
   ok('university application: scored 17/20 → approved, milestone 1 funds released, shown on the public board');
 
+  r = await viewer('POST', '/api/auth/password', { current: 'wrong-password-123', next: 'a-brand-new-password' }); assert.equal(r.status, 401);
+  r = await viewer('POST', '/api/auth/password', { current: 'correct-horse-battery', next: 'short' }); assert.equal(r.status, 400);
+  r = await viewer('POST', '/api/auth/password', { current: 'correct-horse-battery', next: 'a-brand-new-password' }); assert.equal(r.status, 200);
+  const v2 = client(); r = await v2('POST', '/api/auth/login', { email: 'viewer@test.local', password: 'a-brand-new-password' }); assert.equal(r.status, 200);
+  r = await pub('POST', '/api/auth/password', { current: 'x', next: 'y'.repeat(12) }); assert.equal(r.status, 401);
+  ok('staff can change their own password (needs current password; 12+ characters; not without signing in)');
+
   // Consent rules.
   r = await admin('POST', '/api/field/entries', { entries: [{ cid: crypto.randomUUID(), ref: 'school', type: 'story', date: '2026-12-01', note: 'A story', child: true, consentBy: 'Parent' }] });
   assert.equal(r.body.rejected.length, 1); ok('a story showing a child without a guardian name is rejected');

@@ -6,7 +6,7 @@ const { authenticator } = require('otplib');
 const QRCode = require('qrcode');
 const rateLimit = require('express-rate-limit');
 const { q } = require('../db');
-const { audit, clean, wrap } = require('../lib');
+const { audit, clean, wrap, requireStaff } = require('../lib');
 
 authenticator.options = { window: 1 }; // accept the code from 30 seconds either side (phone clocks drift)
 
@@ -52,6 +52,20 @@ router.post('/mfa', limiter, wrap(async (req, res) => {
 }));
 
 router.get('/me', (req, res) => res.json({ staff: req.session.mfaPassed ? req.session.staff : null }));
+
+// Change your own password (signed in with MFA). Needs the current password, so a borrowed,
+// unlocked session can't lock the owner out. Limited to 10 tries per 15 minutes, like sign-in.
+const pwLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false });
+router.post('/password', pwLimiter, requireStaff, wrap(async (req, res) => {
+  const cur = String(req.body.current || ''), next = String(req.body.next || '');
+  if (next.length < 12) return res.status(400).json({ error: 'Use at least 12 characters for the new password.' });
+  if (next.length > 200) return res.status(400).json({ error: 'That password is too long.' });
+  const [u] = await q('SELECT password_hash FROM staff_user WHERE staff_id=$1', [req.session.staff.id]);
+  if (!u || !(await bcrypt.compare(cur, u.password_hash))) return res.status(401).json({ error: 'Your current password is not right.' });
+  await q('UPDATE staff_user SET password_hash=$1 WHERE staff_id=$2', [await bcrypt.hash(next, 12), req.session.staff.id]);
+  await audit(req, 'Changed own password');
+  res.json({ ok: true });
+}));
 
 router.post('/logout', wrap(async (req, res) => {
   if (req.session.staff) await audit(req, 'Signed out');

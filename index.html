@@ -926,7 +926,7 @@ V.admin=()=>{
   <label for="l-r">Role (prototype only)</label><select id="l-r" name="role"><option value="admin">Admin — everything, incl. exports</option><option value="editor">Editor — approve and publish</option><option value="viewer">Viewer — read only</option></select><button style="margin-top:16px;width:100%">Continue</button></form>`
   :`<form data-form="mfa"><p>Enter the 6-digit code from your authenticator app.</p><label for="l-c">Code</label><input id="l-c" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required><p class="muted">Prototype code: 482913</p><button style="width:100%">Verify</button></form>`}</div></section>`;
   const c=counts();
-  return `${U.api?'':`<div class="demo-note"><b>Demo with sample data.</b> Changes here stay in this browser only. The real Staff admin, with SR&amp;C’s database, is at <a href="https://srcasolomon.org/#admin">srcasolomon.org</a>.</div>`}<section class="band"><div class="wrap side"><nav aria-label="Admin">${TABS.map(([k,v])=>`<button data-act="tab" data-tab="${k}" class="${U.tab===k?'on':''}">${v}${c[k]?`<span class="count">${c[k]}</span>`:''}</button>`).join('')}<button class="ghost" data-act="logout">Log out</button></nav><div>${A[U.tab]()}</div></div></section>`;
+  return `${U.api?'':`<div class="demo-note"><b>Demo with sample data.</b> Changes here stay in this browser only. The real Staff admin, with SR&amp;C’s database, is at <a href="https://srcasolomon.org/#admin">srcasolomon.org</a>.</div>`}<section class="band"><div class="wrap side"><nav aria-label="Admin">${TABS.map(([k,v])=>`<button data-act="tab" data-tab="${k}" class="${U.tab===k?'on':''}">${v}${c[k]?`<span class="count">${c[k]}</span>`:''}</button>`).join('')}<button class="ghost" data-act="tab" data-tab="account">Change password</button><button class="ghost" data-act="logout">Log out</button></nav><div>${A[U.tab]()}</div></div></section>`;
 };
 const A={};
 /* "Today" = one list of things that need a human, each with its action button. Replaces a dashboard. */
@@ -984,6 +984,12 @@ A.university=()=>`<h1>University applications</h1><p>Score each application 1–
  ${S.apps.length?"":`<div class="card"><p>No applications yet. They arrive here from the University project board.</p></div>`}${S.apps.map(a=>{const u=S.problems.find(p=>p.id===a.problem)||{title:"(problem closed)",milestones:MS};return `<div class="card" style="margin:12px 0"><h3>${esc(a.team)} → ${esc(u.title)}</h3><p>${esc(a.pitch)}</p><span class="tag">${a.status}</span>
  ${a.status==='Submitted'?`<form data-form="score" data-id="${a.id}" class="row" style="margin-top:8px">${['Impact','Feasibility','Team fit','Local fit'].map(k=>`<label style="margin:0">${k} <select name="${k}" style="width:auto">${[1,2,3,4,5].map(n=>`<option>${n}</option>`).join('')}</select></label>`).join('')}<label style="margin:0">Funding if approved ($) <input name="amount" type="number" min="0" style="width:120px" required></label><button class="sm" ${can('editor')?'':'disabled'}>Score</button></form>`
  :`<p>Score ${a.score}/20</p>${a.milestones.map((m,i)=>`<div class="row" style="margin:6px 0"><span>${esc(m.name)} — $${fmt(m.amt)}</span>${m.paid?'<span class="tag ok">Report in · funds released</span>':`<button class="sm ghost" data-act="release" data-id="${a.id}" data-i="${i}" ${can('admin')?'':'disabled'}>Log report + release funds</button>`}</div>`).join('')}`}</div>`}).join('')}`;
+A.account=()=>`<h1>Change password</h1><p>Signed in as <b>${esc(U.user||'')}</b>. You’ll still use your authenticator app code each time you sign in.</p>
+ <form class="formcard" data-form="password" style="max-width:440px"><label for="pw-c">Current password</label><input id="pw-c" name="current" type="password" required autocomplete="current-password">
+ <label for="pw-n">New password <span class="muted" style="font-weight:400">(12+ characters)</span></label><input id="pw-n" name="next" type="password" required minlength="12" autocomplete="new-password">
+ <label for="pw-r">New password again</label><input id="pw-r" name="again" type="password" required minlength="12" autocomplete="new-password">
+ <p id="ferr" role="alert" style="color:var(--red);font-weight:600;margin:8px 0 0"></p><button style="margin-top:14px;width:100%">Change password</button>
+ ${U.api?'':'<p class="muted">In this demo nothing is saved.</p>'}</form>`;
 A.ai=()=>{const acc=S.overrides.length?Math.round(S.overrides.filter(o=>o.same).length/S.overrides.length*100)+'% of '+S.overrides.length+' decisions':'no decisions yet';
  return `<h1>AI tools</h1><div class="card"><h3>Inquiry sorting accuracy</h3><p>Suggestions kept unchanged: ${acc}. (Assignment: test on 30+ realistic inquiries.)</p></div>
  <div class="card" style="margin-top:12px"><h3>Draft a donor update</h3><p>Builds a newsletter draft from approved reports. Every number links to its report.</p><label for="per">Period</label><select id="per" style="width:auto"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select> <button data-act="donor">Draft update</button><div id="donorbox"></div></div>
@@ -1426,7 +1432,7 @@ async function loadMine(force){if(!U.api||!U.user)return;if(!force&&Date.now()-(
     if(!same&&location.hash==='#field'&&!U.rp&&!U.tally)render()}catch{}}
 
 document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target,kind=f.dataset.form;
-  const mine=['login','mfa','inquiry','donorReply','site','apply','score'];if(!mine.includes(kind))return;
+  const mine=['login','mfa','inquiry','donorReply','site','apply','score','password'];if(!mine.includes(kind))return;
   ev.preventDefault();ev.stopImmediatePropagation();const fd=new FormData(f);
   try{
     if(kind==='login'){const r=await api('POST','/api/auth/login',{email:fd.get('email'),password:fd.get('pw')});U.step=r.next;U.qr=null;render();
@@ -1437,6 +1443,8 @@ document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target
       U.token=r.token;U.conv=null;U.lastOwner='';U.lastReply=`Your private conversation link:\n${location.origin}/?c=${r.token}#conversation`;U.prefill='';location.hash='thanks'}
     if(kind==='donorReply'){await api('POST','/api/public/conversation/'+encodeURIComponent(U.token),{text:fd.get('text')});toast('Sent');loadConv()}
     if(kind==='site'){const k=f.dataset.k,b={};[...fd.keys()].forEach(x=>b[x]=fd.get(x));if(k==='contacts')b.for=fd.getAll('for');await api('POST','/api/admin/site/'+k,b);toast('Saved — now on the public site');await refresh()}
+    if(kind==='password'){const err=f.querySelector('#ferr');if(fd.get('next')!==fd.get('again')){err.textContent='The two new passwords don’t match.';return}
+      await api('POST','/api/auth/password',{current:fd.get('current'),next:fd.get('next')});f.reset();err.textContent='';toast('Password changed')}
     if(kind==='score'){const b={};['Impact','Feasibility','Team fit','Local fit','amount'].forEach(k=>b[k]=fd.get(k));const r=await api('POST',`/api/admin/applications/${f.dataset.id}/score`,b);toast(`Scored ${r.total}/20 — ${r.status}`);await refresh()}
     if(kind==='apply'){await api('POST','/api/public/applications',{problem:f.dataset.id,team:fd.get('team'),contact:fd.get('contact'),pitch:fd.get('pitch')});toast('Application received');f.reset()}
   }catch(e){const err=f.querySelector('#ferr');if(err)err.textContent=e.message;else fail(e)}
