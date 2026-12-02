@@ -232,6 +232,32 @@ const ok = m => console.log('  ✓', m);
   const again = await fetch(BASE + '/api/auth/approve', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: link.searchParams.toString() });
   assert.equal(again.status, 400);
   ok('tapping “Yes, it’s me” in the email signs in the waiting phone, and the link works once');
+  // Contact form → staff inbox → ticket → email chat with the donor.
+  mail.outbox.length = 0;
+  const fromIp = (p, body) => fetch(BASE + p, { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '10.9.9.' + Math.floor(Math.random() * 200) }, body: JSON.stringify(body) }).then(async x => ({ status: x.status, body: await x.json() }));
+  r = await fromIp('/api/public/inquiries', { type: 'donor', name: 'Dana Donor', email: 'dana@srcasolomon.org', message: 'How can I sponsor school fees?', consent: true });
+  const ttok = r.body.token, tqid = r.body.id; assert.ok(ttok);
+  await new Promise(ok => setTimeout(ok, 300));
+  assert.ok(mail.outbox.some(m => m.to === 'dana@srcasolomon.org' && /conversation\?c=/.test(m.text)), 'donor gets a confirmation with their private link');
+  ok('the contact form emails the person their private conversation link');
+  r = await admin('POST', `/api/admin/inquiries/${tqid}/claim`, {}); assert.equal(r.status, 200);
+  r = await viewer('POST', `/api/admin/inquiries/${tqid}/claim`, {}); assert.equal(r.status, 403);
+  r = await admin('GET', '/api/admin/inquiries'); let iq = r.body.find(x => x.id === tqid); assert.ok(iq.owner && iq.claimed); assert.equal(iq.status, 'In conversation');
+  ok('staff can take an inquiry as a ticket; everyone sees who has it');
+  mail.outbox.length = 0;
+  r = await admin('POST', `/api/admin/inquiries/${tqid}/reply`, { text: 'Thank you! Here is how sponsoring works.' }); assert.equal(r.body.emailed, true);
+  const sent = mail.outbox.find(m => m.to === 'dana@srcasolomon.org'); assert.ok(sent && /Here is how sponsoring works/.test(sent.text) && /conversation\?c=/.test(sent.text));
+  ok('a staff reply is emailed to the donor with a button to answer');
+  mail.outbox.length = 0;
+  r = await fromIp('/api/public/conversation/' + ttok, { text: 'Great, I would like to give $50 a month.' }); assert.equal(r.status, 200);
+  await new Promise(ok => setTimeout(ok, 300));
+  r = await admin('GET', '/api/admin/inquiries'); iq = r.body.find(x => x.id === tqid);
+  assert.equal(iq.thread[iq.thread.length - 1].from, 'donor'); assert.ok(iq.thread.some(m => m.from === 'staff' && m.emailed));
+  assert.ok(mail.outbox.some(m => m.to === 'admin@test.local' && /replied/.test(m.subject)), 'the person handling it gets an email');
+  ok('the donor’s answer shows up in the staff chat and the ticket owner is emailed');
+  r = await admin('POST', `/api/admin/inquiries/${tqid}/draft`, {}); assert.ok(r.body.draft.includes('Dana'));
+  ok('AI draft returns a draft (template when no AI key)');
+  r = await admin('POST', `/api/admin/inquiries/${tqid}/release`); assert.equal(r.status, 200);
   delete process.env.MAIL_TRANSPORT;
 
   // One app, three addresses: srcasolomon.org, admin.srcasolomon.org, field.srcasolomon.org
