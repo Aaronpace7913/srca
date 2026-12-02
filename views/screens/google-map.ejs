@@ -1,7 +1,6 @@
 /* Google basemap. Show the loading message until Google has usable tiles and markers. */
 let googleLibraries, googleView, googleUnavailable=false;
 const googleMapActive=()=>!!googleView?.ready;
-const googleOpenGroup=()=>googleMapActive()&&placeGroups().get(MAP.open);
 const googlePosition=({lat,lng})=>({lat,lng});
 
 function loadGoogleLibraries(apiKey){
@@ -37,7 +36,7 @@ function disposeGoogleMap(){
 
 function showMapUnavailable(stage){
  const status=stage.querySelector('[data-map-status]');
- status.textContent='Google Maps could not load. Choose a place below.';
+ status.textContent='Google Maps could not load. Browse places in the Explore places panel.';
  status.hidden=false;
 }
 
@@ -48,7 +47,6 @@ function failGoogleMap(view){
  view.stage.classList.remove('google-active');
  view.element.remove();
  showMapUnavailable(view.stage);
- refreshUI();
 }
 
 async function initGoogleMap(stage){
@@ -67,7 +65,6 @@ async function initGoogleMap(stage){
    renderingType:view.RenderingType.RASTER,gestureHandling:'cooperative',
    mapTypeControl:false,streetViewControl:false,fullscreenControl:false,zoomControl:true,
   });
-  view.listeners.push(view.map.addListener('dragstart',stopTour));
   view.timeout=setTimeout(()=>failGoogleMap(view),12000);
   const loaded=view.map.addListener('tilesloaded',()=>{
    loaded.remove();
@@ -80,9 +77,8 @@ async function initGoogleMap(stage){
     stage.classList.add('google-active');
     element.removeAttribute('aria-hidden');
     stage.querySelector('[data-map-status]').hidden=true;
-    const selected=mapPlace(MAP.sel);
+    const selected=mapPlace(MAP.sel)||(MAP.group&&mapBrowsePlaces()[0]);
     if(selected)focusGooglePlace(selected);
-    refreshUI();
    }catch{failGoogleMap(view);}
   });
   view.listeners.push(loaded);
@@ -95,10 +91,9 @@ function resetGoogleView(){
 }
 
 function focusGooglePlace(place){
- const {map,stage}=googleView;
+ const {map}=googleView;
  map.setZoom(8);
  map.setCenter(googlePosition(place));
- if(innerWidth>700)map.panBy(-Math.min(165,stage.clientWidth/4),0);
 }
 
 function drawGooglePins(){
@@ -119,11 +114,12 @@ function drawGooglePins(){
   addMarker(googlePosition(report),`${title} · ${report.date}`,dot,null,{anchorTop:'-50%',zIndex:0});
  }
  for(const [key,items] of placeGroups()){
-  const [place]=items;
-  if(items.length===1){
-   const selected=MAP.sel===place.id;
+  const selectedPlace=items.find(place=>place.id===MAP.sel);
+  const place=selectedPlace||items[0];
+  if(items.length===1||selectedPlace){
+   const selected=!!selectedPlace;
    const pin=new view.PinElement({background:mapColor(place.pillar),borderColor:'#fff',glyphColor:'#fff',scale:selected?1.2:1});
-   addMarker(googlePosition(place),place.name,pin,()=>{stopTour();selectPlace(place.id);},{zIndex:selected?3:1});
+   addMarker(googlePosition(place),place.name,pin,()=>selectPlace(place.id,{focus:true}),{zIndex:selected?3:1});
    continue;
   }
   const marker=document.createElement('span'),count=document.createElement('span');
@@ -132,9 +128,6 @@ function drawGooglePins(){
   marker.append(count);
   const colors=[...new Set(items.map(p=>mapColor(p.pillar)))];
   marker.style.background=`conic-gradient(${colors.map((color,i)=>`${color} ${100*i/colors.length}% ${100*(i+1)/colors.length}%`).join(',')})`;
-  addMarker(googlePosition(place),`${groupName(items)}: ${items.length} places. Open`,marker,()=>{
-   stopTour();MAP.sel=null;MAP.open=key;refreshUI();focusGooglePlace(place);
-   $('#placecard')?.querySelector('[data-mlist]')?.focus({preventScroll:true});
-  },{anchorTop:'-50%',zIndex:2});
+  addMarker(googlePosition(place),`${groupName(items)}: ${items.length} places. Open`,marker,()=>browseMapGroup(key,place),{anchorTop:'-50%',zIndex:2});
  }
 }
