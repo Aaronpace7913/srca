@@ -3,7 +3,7 @@
    only once staff add them, so the public site never shows placeholder text. */
 const SITE_FORMS={contacts:[['name','Name'],['role','Role'],['email','Email']],board:[['name','Name'],['role','Role']],docs:[['title','Title'],['year','Year'],['url','Link to the file']],spend:[['label','Category'],['amount','Amount (USD)']]};
 const SITE_TITLES={contacts:'Contact people (shown on Contact)',board:'Board & leadership (shown on About)',docs:'Reports & documents (shown on Accountability)',spend:'Where the money goes (shown on Accountability)'};
-function siteEditors(){const dis=can('editor')?'':'disabled';return Object.keys(SITE_FORMS).map(k=>`<div class="card" style="margin:12px 0"><h3 style="font-size:18px">${SITE_TITLES[k]}</h3>
+function siteEditors(){const dis=can('editor')?'':'disabled';return Object.keys(SITE_FORMS).map(k=>`<div class="card" style="margin:12px 0"><h2 class="as-h3" style="font-size:18px">${SITE_TITLES[k]}</h2>
  ${S.site[k].map((r,i)=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${SITE_FORMS[k].map(([f])=>esc(r[f]||'')).filter(Boolean).join(' \u00b7 ')}${k==='contacts'?` <span class="muted">(${esc((r.for||[]).join(', '))})</span>`:''}</span><button class="sm ghost" data-act="siterm" data-k="${k}" data-i="${i}" ${dis}>Remove</button></div>`).join('')||'<p class="muted">None yet \u2014 nothing shows on the public site.</p>'}
  <form data-form="site" data-k="${k}" class="row" style="margin-top:8px">${SITE_FORMS[k].map(([f,l])=>`<input name="${f}" placeholder="${l}" aria-label="${l}" style="flex:1;min-width:140px" ${f==='name'||f==='title'||f==='label'?'required':''}>`).join('')}
  ${k==='contacts'?`<span class="row" style="gap:4px">${['donor','funder','university','business','other'].map(t=>`<label class="chk" style="margin:0;font-weight:400;font-size:14px"><input type="checkbox" name="for" value="${t}">${t}</label>`).join('')}</span>`:''}<button class="sm" ${dis}>Add</button></form></div>`).join('')}
@@ -44,14 +44,14 @@ function dashboard(){
   const programs=[...Object.entries(P),['unassigned','Unassigned']].map(([program,label])=>({program,label,from,to,count:reports.filter(e=>reportProgram(e)===program).length}));
   const chart=(title,rows)=>{
     const max=Math.max(1,...rows.map(row=>row.count));
-    return `<section class="card"><h3>${title}</h3>${rows.map(row=>`<button class="dashboard-bar" data-act="report-drill" data-from="${row.from}" data-to="${row.to}" data-program="${row.program||''}" aria-label="${esc(row.label)}, ${row.count} reports"><span>${esc(row.label)}</span><i aria-hidden="true" style="width:${row.count/max*100}%"></i><b>${row.count}</b></button>`).join('')}</section>`;
+    return `<section class="card"><h2 class="as-h3">${title}</h2>${rows.map(row=>`<button class="dashboard-bar" data-act="report-drill" data-from="${row.from}" data-to="${row.to}" data-program="${row.program||''}"><span>${esc(row.label)}<span class="sr">,</span></span><i aria-hidden="true" style="width:${row.count/max*100}%"></i><b>${row.count}<span class="sr"> reports</span></b></button>`).join('')}</section>`;
   };
   return `<h2 style="margin-top:28px">Field report activity</h2><div class="admin-filters"><label for="dashboard-range">Date range <select id="dashboard-range" data-act="dashboard-range">${[7,30,90].map(n=>`<option value="${n}" ${days===n?'selected':''}>Last ${n} days</option>`).join('')}</select></label></div>
   <div class="dashboard-charts">${chart('Reports over time',periods)}${chart('Reports by program',programs)}</div>`;
 }
 A.today=()=>{const T=todo();return `<h1>Good ${new Date().getHours()<12?'morning':'afternoon'}</h1><p class="muted">${T.length?T.length+' things need you today.':'Nothing needs you right now.'}</p>
  ${T.map(x=>`<div class="todo"><div class="row" style="flex:1;min-width:220px"><span class="ic" style="background:${x.c}"></span><span>${x.t}</span></div><div class="row">${x.b}</div></div>`).join('')||'<div class="card" style="text-align:center;padding:40px"><h2>All caught up</h2><p class="muted">New field reports and messages will show up here.</p></div>'}
- <h3 style="margin-top:28px">This month at a glance</h3><div class="stats"><div class="stat"><b>${staffReports().filter(e=>e.date>=day(30)).length}</b>field reports</div><div class="stat"><b>${S.inquiries.filter(q=>q.date>=day(30)).length}</b>new inquiries</div><div class="stat"><b>${fmt(total('children'))}</b>children in school (public)</div></div>${dashboard()}`};
+ <h2 class="as-h3" style="margin-top:28px">This month at a glance</h2><div class="stats"><div class="stat"><b>${staffReports().filter(e=>e.date>=day(30)).length}</b>field reports</div><div class="stat"><b>${S.inquiries.filter(q=>q.date>=day(30)).length}</b>new inquiries</div><div class="stat"><b>${fmt(total('children'))}</b>children in school (public)</div></div>${dashboard()}`};
 /* Inquiries work like tickets: each has a number (Q-12), one person handles it, and the list
    shows who has what, so several staff can work at once without answering the same person twice. */
 const ago=iso=>{if(!iso)return'';const m=Math.round((Date.now()-new Date(iso))/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
@@ -81,7 +81,7 @@ function qDetail(q){const t=triage(q),dis=can('editor')?'':'disabled',mine=q.own
  <div class="row"><label style="margin:0">Status <select data-act="status" data-id="${q.id}" ${dis} style="width:auto">${['New','Contacted','In conversation','Partner/Donor','Closed'].map(s=>`<option ${q.status===s?'selected':''}>${s}</option>`).join('')}</select></label>
  ${U.api?'':`<label style="margin:0">Owner <select data-act="owner" data-id="${q.id}" ${dis} style="width:auto"><option value="">Unassigned</option>${STAFF.map(s=>`<option ${q.owner===s?'selected':''}>${s}</option>`).join('')}</select></label>`}</div>
  ${U.api?'':`<div class="note"><b>AI suggests:</b> ${t.spam?'<b>spam</b>':`${t.type} · ${P[t.pillar]} · ${t.value} value · owner ${t.owner}`} <button class="sm ghost" data-act="accept" data-id="${q.id}" ${dis}>Use suggestion</button></div>`}
- <h3>Conversation <span class="muted" style="font-weight:400;font-size:15px">· emails go to ${esc(q.email)}</span></h3>
+ <h2 class="as-h3">Conversation <span class="muted" style="font-weight:400;font-size:15px">· emails go to ${esc(q.email)}</span></h2>
  <div class="chat" id="chat">${q.thread.map(m=>`<div class="bubble ${m.from==='staff'?'out':'in'}"><div class="btext">${esc(m.text)}</div>
    <small>${m.from==='staff'?esc(m.by||'Staff'):first} · ${m.at?ago(m.at):m.date}${m.from==='staff'&&U.api?(m.emailed?' · ✉ emailed':m.emailError?` · <span class="bad">⚠ ${esc(m.emailError)}</span>`:''):''}</small></div>`).join('')}</div>
  <div class="composer"><label for="reply" class="sr">Your reply to ${first}</label>
@@ -90,7 +90,7 @@ function qDetail(q){const t=triage(q),dis=can('editor')?'':'disabled',mine=q.own
   <div class="row" style="margin-top:8px;gap:8px"><button class="ghost" data-act="${U.api?'aiDraft':'noop'}" data-id="${q.id}" ${dis}>✨ Draft with AI</button>
   <button data-act="${U.api?'sendMail':'send'}" data-id="${q.id}" ${dis}>Send email to ${first}</button></div>
   <p class="muted" style="font-size:14px;margin:6px 0 0">They get it by email with a button to answer. Their answer shows up here, and the person handling this gets an email.</p></div>
- <h3 style="margin-top:22px">Private notes <span class="muted" style="font-weight:400;font-size:15px">· only staff see these</span></h3>${(q.notes||[]).map(n=>`<div class="muted">• ${esc(n)}</div>`).join('')||'<p class="muted">None yet.</p>'}
+ <h2 class="as-h3" style="margin-top:22px">Private notes <span class="muted" style="font-weight:400;font-size:15px">· only staff see these</span></h2>${(q.notes||[]).map(n=>`<div class="muted">• ${esc(n)}</div>`).join('')||'<p class="muted">None yet.</p>'}
  <div class="row"><input id="note" placeholder="Add a note for other staff" aria-label="Note" style="flex:1"><button class="sm" data-act="note" data-id="${q.id}" ${dis}>Add</button></div>`}
 const RSTAT=[['pending','Pending'],['approved','Approved'],['rejected','Rejected']];
 const reviewCard=(e,dis)=>`<div class="card" style="margin:12px 0"><div class="row" style="justify-content:space-between;align-items:flex-start"><div style="flex:1;min-width:220px"><b>${esc(pname(e))}</b>${!e.ref&&e.placeLabel?' <span class="tag warn">New place</span>':''}${e.edited?' <span class="tag">Edited</span>':''} · ${esc(kindLabel(e.type))} · ${e.date}${e.pillar?' · '+esc(P[e.pillar]||e.pillar):''}<br>${mline(e.m)}${e.note?'<br>'+esc(e.note):''}
@@ -101,7 +101,7 @@ const reviewCard=(e,dis)=>`<div class="card" style="margin:12px 0"><div class="r
 function reportConsent(e){
   const c=S.consents.find(item=>item.entry===e.id);
   if(!c)return '<p class="muted">No consent recorded.</p>';
-  return `<section class="card"><h3>Consent</h3><p>${esc(c.who||'Name not recorded')} · ${esc(c.date||'Date not recorded')}${c.guardian?' · Guardian: '+esc(c.guardian):''}</p>
+  return `<section class="card"><h2 class="as-h3">Consent</h2><p>${esc(c.who||'Name not recorded')} · ${esc(c.date||'Date not recorded')}${c.guardian?' · Guardian: '+esc(c.guardian):''}</p>
   <p>${c.withdrawn?'<span class="tag bad">Withdrawn</span>':c.child&&!c.guardian?'<span class="tag warn">Guardian consent needed</span>':'<span class="tag ok">Recorded</span>'}</p>
   ${c.withdrawn?'':`<button class="sm ghost" data-act="withdraw" data-id="${esc(c.id)}" ${can('editor')?'':'disabled'}>Withdraw consent</button>`}</section>`;
 }
@@ -109,7 +109,7 @@ A.review=()=>{
   const f=reportFilters, all=staffReports(), selected=all.find(e=>e.id===U.openReport);
   const dis=can('editor')?'':'disabled';
   if(selected)return `<button class="sm ghost" data-act="report-list">← All reports</button><h1 tabindex="-1">${esc(pname(selected))}</h1>
-    ${selected.conflict?`<div class="card"><h3>Choose a version</h3><div class="grid">${selected.conflict.map((v,i)=>`<div class="card"><b>${esc(v.by)}</b><p>${mline(v.m)}<br>${esc(v.note)}</p><button class="sm" data-act="keep" data-id="${esc(selected.id)}" data-i="${i}" ${dis}>Keep this one</button></div>`).join('')}</div></div>`:reviewCard(selected,dis)}${reportConsent(selected)}`;
+    ${selected.conflict?`<div class="card"><h2 class="as-h3">Choose a version</h2><div class="grid">${selected.conflict.map((v,i)=>`<div class="card"><b>${esc(v.by)}</b><p>${mline(v.m)}<br>${esc(v.note)}</p><button class="sm" data-act="keep" data-id="${esc(selected.id)}" data-i="${i}" ${dis}>Keep this one</button></div>`).join('')}</div></div>`:reviewCard(selected,dis)}${reportConsent(selected)}`;
   const columns=[
     ['date','Date',e=>e.date],['place','Place',pname],['program','Program',reportProgramLabel],
     ['type','Type',e=>kindLabel(e.type)],['status','Status',e=>e.conflict?'Conflict':RSTAT.find(([key])=>key===e.status)?.[1]||e.status],
@@ -129,26 +129,26 @@ A.settings=()=>`<h1>Settings</h1><div class="card row"><button class="ghost" dat
 A.content=()=>{const m=S.page.mission;return `<button class="sm ghost" data-act="tab" data-tab="settings">← Settings</button><h1>Site content</h1>${siteEditors()}<h2 style="margin-top:28px">Mission</h2><p>Change words on the public site. Edits wait as a draft until an editor or admin publishes.</p>
  <label for="mission">Mission (home and about pages)</label><textarea id="mission" rows="3">${esc(m.draft??m.live)}</textarea>
  <div class="row" style="margin-top:10px"><button class="ghost" data-act="draft">Save draft</button><button data-act="publish" ${can('editor')?'':'disabled'}>Publish</button>${m.draft!=null?'<span class="tag warn">Draft not published</span>':'<span class="tag ok">Live</span>'}</div>
- <h3 style="margin-top:22px">Earlier versions</h3>${m.history.length?`<table><tr><th>When</th><th>By</th><th>Text</th><th></th></tr>${m.history.map((h,i)=>`<tr><td>${h.when}</td><td>${esc(h.by)}</td><td>${esc(h.text)}</td><td><button class="sm ghost" data-act="restore" data-i="${i}" ${can('editor')?'':'disabled'}>Restore</button></td></tr>`).join('')}</table>`:'<p class="muted">None yet.</p>'}
+ <h2 class="as-h3" style="margin-top:22px">Earlier versions</h2>${m.history.length?`<table><tr><th>When</th><th>By</th><th>Text</th><th></th></tr>${m.history.map((h,i)=>`<tr><td>${h.when}</td><td>${esc(h.by)}</td><td>${esc(h.text)}</td><td><button class="sm ghost" data-act="restore" data-i="${i}" ${can('editor')?'':'disabled'}>Restore</button></td></tr>`).join('')}</table>`:'<p class="muted">None yet.</p>'}
  <p class="note">Next for the team: same draft → publish pattern for board list, documents, business profiles and photos.</p>`};
 A.university=()=>`<h1>University applications</h1><p>Score each application 1–5 on four questions. 14+ out of 20 is approved and gets milestone funding.</p>
- ${S.apps.length?"":`<div class="card"><p>No applications yet. They arrive here from the University project board.</p></div>`}${S.apps.map(a=>{const u=S.problems.find(p=>p.id===a.problem)||{title:"(problem closed)",milestones:MS};return `<div class="card" style="margin:12px 0"><h3>${esc(a.team)} → ${esc(u.title)}</h3><p>${esc(a.pitch)}</p><span class="tag">${a.status}</span>
+ ${S.apps.length?"":`<div class="card"><p>No applications yet. They arrive here from the University project board.</p></div>`}${S.apps.map(a=>{const u=S.problems.find(p=>p.id===a.problem)||{title:"(problem closed)",milestones:MS};return `<div class="card" style="margin:12px 0"><h2 class="as-h3">${esc(a.team)} → ${esc(u.title)}</h2><p>${esc(a.pitch)}</p><span class="tag">${a.status}</span>
  ${a.status==='Submitted'?`<form data-form="score" data-id="${a.id}" class="row" style="margin-top:8px">${['Impact','Feasibility','Team fit','Local fit'].map(k=>`<label style="margin:0">${k} <select name="${k}" style="width:auto">${[1,2,3,4,5].map(n=>`<option>${n}</option>`).join('')}</select></label>`).join('')}<label style="margin:0">Funding if approved ($) <input name="amount" type="number" min="0" style="width:120px" required></label><button class="sm" ${can('editor')?'':'disabled'}>Score</button></form>`
  :`<p>Score ${a.score}/20</p>${a.milestones.map((m,i)=>`<div class="row" style="margin:6px 0"><span>${esc(m.name)} — $${fmt(m.amt)}</span>${m.paid?'<span class="tag ok">Report in · funds released</span>':`<button class="sm ghost" data-act="release" data-id="${a.id}" data-i="${i}" ${can('admin')?'':'disabled'}>Log report + release funds</button>`}</div>`).join('')}`}</div>`}).join('')}`;
 A.account=()=>{const si=U.signin,team=U.team;
  return `<button class="sm ghost" data-act="tab" data-tab="settings">← Settings</button><h1>My sign-in</h1><p>Signed in as <b>${esc(U.user||'')}</b>.</p>
  ${U.codesShown?backupList(U.codesShown):''}
- ${U.api?`<div class="card" style="margin:12px 0;max-width:560px"><h3>Two-step sign-in</h3>
+ ${U.api?`<div class="card" style="margin:12px 0;max-width:560px"><h2 class="as-h3">Two-step sign-in</h2>
  <ul style="margin:6px 0 10px;padding-left:20px;line-height:1.6"><li>Your authenticator app makes codes <b>with no signal or data</b>.</li>
  <li>No phone? Use a <b>backup code</b>. You have <b>${si?si.left:'–'}</b> left.</li>
  <li>Phones that skip the code step: <b>${si?si.trustedPhones:'–'}</b>.</li></ul>
  <div class="row" style="gap:10px"><button class="ghost" data-act="newCodes">Make new backup codes</button>${si&&si.trustedPhones?`<button class="ghost" data-act="forgetPhones">Lost a phone? Stop trusting my phones</button>`:''}</div></div>`:''}
- ${team&&can('admin')?`<div class="card" style="margin:12px 0"><h3>Staff accounts</h3><p class="muted">Give field officers the <b>Field app only</b> role. They can send reports but can’t open Staff admin.</p>
+ ${team&&can('admin')?`<div class="card" style="margin:12px 0"><h2 class="as-h3">Staff accounts</h2><p class="muted">Give field officers the <b>Field app only</b> role. They can send reports but can’t open Staff admin.</p>
  <div style="overflow-x:auto"><table><thead><tr><th>Name</th><th>Sign-in</th><th>Role</th><th>Two-step</th><th></th></tr></thead><tbody>${team.map(p=>`<tr${p.active?'':' style="opacity:.55"'}><td>${esc(p.name)}</td><td>${esc(p.email)}</td>
   <td><select data-act="staffRole" data-id="${p.id}" aria-label="Role for ${esc(p.name)}" style="width:auto">${[['admin','Admin'],['editor','Editor'],['viewer','Viewer'],['field','Field app only']].map(([v,l])=>`<option value="${v}" ${p.role===v?'selected':''}>${l}</option>`).join('')}</select></td>
   <td>${p.mfa?`Set up · ${p.backupLeft} backup codes`:'<span class="tag warn">Not set up yet</span>'}</td>
   <td class="row" style="gap:6px">${p.mfa?`<button class="sm ghost" data-act="resetMfa" data-id="${p.id}">${U.armed===String(p.id)?'Tap again to reset':'Reset two-step (lost phone)'}</button>`:''}<button class="sm ghost" data-act="staffOff" data-id="${p.id}" data-on="${p.active?'0':'1'}">${p.active?'Turn off':'Turn on'}</button></td></tr>`).join('')}</tbody></table></div>
- <form class="formcard" data-form="addStaff" style="max-width:440px;margin-top:14px"><h3 style="margin-top:0">Add a person</h3>
+ <form class="formcard" data-form="addStaff" style="max-width:440px;margin-top:14px"><h2 class="as-h3" style="margin-top:0">Add a person</h2>
  <label for="st-n">Name</label><input id="st-n" name="name" required maxlength="120">
  <label for="st-e">Email or username</label><input id="st-e" name="email" required maxlength="200" autocapitalize="off" spellcheck="false">
  <label for="st-r">Role</label><select id="st-r" name="role"><option value="field">Field app only</option><option value="viewer">Viewer</option><option value="editor">Editor</option><option value="admin">Admin</option></select>
@@ -162,13 +162,13 @@ A.account=()=>{const si=U.signin,team=U.team;
  ${U.api?'':'<p class="muted">In this demo nothing is saved.</p>'}</form>`};
 A.ai=()=>{const acc=S.overrides.length?Math.round(S.overrides.filter(o=>o.same).length/S.overrides.length*100)+'% of '+S.overrides.length+' decisions':'no decisions yet';
  return `<h1>AI tools</h1>
- ${U.api?`<div class="card" style="margin-bottom:12px"><h3>Staff chatbot</h3>
+ ${U.api?`<div class="card" style="margin-bottom:12px"><h2 class="as-h3">Staff chatbot</h2>
  <p>Ask a writing or planning question. Your question is sent to OpenAI. Leave out personal details and private records.</p>
  <form data-form="staffChat"><label for="staff-chat-question">Your question</label>
  <textarea id="staff-chat-question" name="message" maxlength="2000" rows="3" required></textarea>
  <button type="submit">Ask chatbot</button>
  <p role="status" aria-live="polite" style="white-space:pre-wrap"></p></form></div>`:''}
- <div class="card"><h3>Inquiry sorting accuracy</h3><p>Suggestions kept unchanged: ${acc}. (Assignment: test on 30+ realistic inquiries.)</p></div>
- <div class="card" style="margin-top:12px"><h3>Draft a donor update</h3><p>Builds a newsletter draft from approved reports. Every number links to its report.</p><label for="per">Period</label><select id="per" style="width:auto"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select> <button data-act="donor">Draft update</button><div id="donorbox"></div></div>
+ <div class="card"><h2 class="as-h3">Inquiry sorting accuracy</h2><p>Suggestions kept unchanged: ${acc}. (Assignment: test on 30+ realistic inquiries.)</p></div>
+ <div class="card" style="margin-top:12px"><h2 class="as-h3">Draft a donor update</h2><p>Builds a newsletter draft from approved reports. Every number links to its report.</p><label for="per">Period</label><select id="per" style="width:auto"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select> <button data-act="donor">Draft update</button><div id="donorbox"></div></div>
  <p class="note">For handoff: name the AI service, what it receives (inquiry text and approved, consented results only), monthly cost, and what happens when it’s down (staff sort by hand; nothing breaks).</p>`};
 A.audit=()=>`<h1>Audit log</h1><p>Who changed, approved or exported what.</p><table><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>${S.audit.slice(0,200).map(a=>`<tr><td>${a.when}</td><td>${esc(a.who)}</td><td>${esc(a.what)}</td></tr>`).join('')||'<tr><td colspan="3">Nothing yet.</td></tr>'}</tbody></table>`;
