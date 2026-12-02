@@ -145,7 +145,7 @@ async function applyEdit(t, entryId, e, hasMedia) {
   const label = clean(e.placeLabel, 200);
   const acts = (Array.isArray(e.activities) ? e.activities : []).filter(a => ACTIVITIES.includes(a));
   await t(`UPDATE field_entry SET place_id=$2, place_label=$3, pillar_id=(SELECT pillar_id FROM pillar WHERE code=$4), activities=$5, entry_type=$6,
-      entry_date=$7, latitude=$8, longitude=$9, location_approx=$11, note=$10, review_status='pending', post_to_stories=FALSE, reviewed_by=NULL, reviewed_at=NULL, updated_at=now(), version=version+1
+      entry_date=$7, latitude=$8, longitude=$9, location_approx=$11, note=$10, review_status='pending', post_to_stories=FALSE, story_photo_id=NULL, reviewed_by=NULL, reviewed_at=NULL, updated_at=now(), version=version+1
     WHERE entry_id=$1`,
     [entryId, place ? place.place_id : null, place ? null : label, place ? null : (PILLARS.includes(e.pillar) ? e.pillar : null), acts, e.type, e.date, num(e.lat), num(e.lng), clean(e.note, 4000) || null, !!e.approx]);
   await t('DELETE FROM entry_metric WHERE entry_id=$1', [entryId]);

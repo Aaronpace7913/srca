@@ -17,7 +17,7 @@ router.get('/entries', wrap(async (req, res) => {
   const rows = await q(`
     SELECT fe.entry_id, fe.client_id, p.code AS ref, COALESCE(pl.code, epl.code) AS pillar, fe.entry_type AS type, fe.place_label, fe.activities,
            to_char(fe.entry_date,'YYYY-MM-DD') AS date, fe.latitude AS lat, fe.longitude AS lng,
-           fe.note, COALESCE(fe.post_to_stories, TRUE) AS post_to_stories, COALESCE(su.full_name, fe.recorded_label, 'Field staff') AS by,
+           fe.note, COALESCE(fe.post_to_stories, TRUE) AS post_to_stories, fe.story_photo_id, COALESCE(su.full_name, fe.recorded_label, 'Field staff') AS by,
            (SELECT json_object_agg(m.code, em.value) FROM entry_metric em JOIN metric m USING (metric_id)
              WHERE em.entry_id = fe.entry_id AND m.is_public) AS m,
            (SELECT json_agg(ph.photo_id ORDER BY ph.photo_id) FROM photo ph WHERE ph.entry_id = fe.entry_id AND COALESCE(ph.map_approved, TRUE)) AS photo_ids,
@@ -37,6 +37,8 @@ router.get('/entries', wrap(async (req, res) => {
       lat: r.lat == null ? null : +r.lat, lng: r.lng == null ? null : +r.lng,
       note: r.type !== 'story' || r.post_to_stories ? r.note : null, postToStories: r.post_to_stories, by: r.by, status: 'approved', story: r.type === 'story',
       m: Object.fromEntries(Object.entries(r.m || {}).map(([k, v]) => [k, +v])),
+      storyPhoto: r.type === 'story' && r.post_to_stories && r.story_photo_id && consentOk(r)
+        ? `/api/public/photo/${r.story_photo_id}` : null,
       photos: consentOk(r) ? (r.photo_ids || []).map(id => `/api/public/photo/${id}`) : [],
     })));
 }));
@@ -46,7 +48,8 @@ router.get('/photo/:id', wrap(async (req, res) => {
   const [p] = await q(`SELECT ph.mime_type, ph.data FROM photo ph
     JOIN field_entry fe ON fe.entry_id = ph.entry_id AND fe.review_status='approved'
     JOIN consent c ON c.entry_id = fe.entry_id AND c.withdrawn_at IS NULL AND (NOT c.is_child OR c.guardian_name IS NOT NULL)
-    WHERE ph.photo_id = $1 AND COALESCE(ph.map_approved, TRUE)`, [+req.params.id || 0]);
+    WHERE ph.photo_id = $1 AND (COALESCE(ph.map_approved, TRUE)
+      OR (fe.entry_type='story' AND fe.post_to_stories AND fe.story_photo_id=ph.photo_id))`, [+req.params.id || 0]);
   if (!p) return res.status(404).end();
   res.set('Cache-Control', 'no-store').type(p.mime_type).send(p.data);
 }));

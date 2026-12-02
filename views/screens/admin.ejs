@@ -109,8 +109,14 @@ const reviewCard=(e,dis)=>`<div class="card" data-report-review style="margin:12
  ${(e.people&&e.people.length)?`<div class="muted">Consent: ${e.people.map(p=>`${esc(p.name)} ${p.agreed?'✓ agreed':'✗ not agreed'}${p.child?` (under 18; guardian: ${esc(p.guardian||'—')})`:''}`).join(' · ')}</div>`:e.consentBy?`<div class="muted">Consent: ${esc(e.consentBy)}</div>`:''}</div>
  <div class="review-acts"><span class="tag ${e.status==='approved'?'ok':e.status==='rejected'?'bad':'warn'}">${e.status==='approved'?'Approved · on the public site':e.status==='rejected'?'Rejected':'Waiting for review'}</span>
   <div class="row" style="gap:6px">${U.api||e.status!=='approved'?`<button class="sm ok" data-act="approve" data-id="${e.id}" ${dis}>${e.status==='approved'?'Save publishing choices':'Approve'}</button>`:''}${e.status!=='rejected'?`<button class="sm bad" data-act="reject" data-id="${e.id}" ${dis}>Mark as rejected</button>`:''}${e.status!=='pending'?`<button class="sm ghost" data-act="unreview" data-id="${e.id}" ${dis}>Back to waiting</button>`:''}</div></div></div>
- ${U.api&&e.story?`<label class="row" style="margin-top:12px"><input type="checkbox" data-post-story ${e.postToStories?'checked':''} ${dis}>Post to Success Stories</label>`:''}
+ ${U.api&&e.story?`<label class="row" style="margin-top:12px"><input type="checkbox" data-post-story ${e.postToStories?'checked':''} ${dis}>Post to Success Stories</label>
+  ${e.photos?.length?`<label class="row" style="margin-top:8px">Success Story photo
+    <select data-story-photo ${dis}><option value="">No photo</option>${e.photos.map((src,index)=>{
+      const photoId=Number(src.split('/').at(-1));
+      return `<option value="${photoId}" ${e.storyPhotoId===photoId?'selected':''}>Photo ${index+1}</option>`;
+    }).join('')}</select></label>`:''}`:''}
  ${e.photos?.length?`<h2 class="as-h3" style="margin-top:16px">Report photos (${e.photos.length})</h2>
+  ${U.api?'<p class="muted">Choose up to 3 photos for the map.</p>':''}
   <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:12px">${e.photos.map((src,index)=>{
     const photoId=Number(src.split('/').at(-1));
     return `<div><a href="${esc(src)}" target="_blank" rel="noopener" aria-label="Open photo ${index+1} at full size"><img src="${esc(src)}" alt="Report photo ${index+1}" loading="lazy" style="width:100%;aspect-ratio:4/3;object-fit:contain"></a>

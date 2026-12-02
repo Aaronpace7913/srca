@@ -15,8 +15,8 @@ const PILLAR_REEL=k=>(GALLERY[k]||[]).filter(([f])=>!(PILLAR_SHOW[k]||[]).slice(
 const STORY_SLOT={education:['education-2','A school story'],needs:['new-home-woman','A home and water story'],jobs:['field-officers','A first-job story']};
 const successStories=(k,st)=>`<section class="band alt stories-band"><div class="wrap"><p class="eyebrow">Success stories</p><h2 style="margin-bottom:4px">Lives changed, one family at a time</h2>
  <div class="stories" data-content-id="stories" data-content-order>
- ${st.map(e=>`<article class="story-card" data-content-id="${esc(e.id.toLowerCase())}">${(e.photos||[])[0]?`<img src="${esc(e.photos[0])}" alt="Photo shared with this story (with consent)" loading="lazy" decoding="async">`:''}
-  <div class="in"><blockquote data-content-source="story/${esc(e.id)}/note">${esc(e.note)}</blockquote><p class="muted" data-content-protected>${esc(pname(e))} · ${e.date} · shared with consent</p></div></article>`).join('')}
+ ${st.map(e=>{const photo=U.api?e.storyPhoto:e.photos?.[0];return `<article class="story-card" data-content-id="${esc(e.id.toLowerCase())}">${photo?`<img src="${esc(photo)}" alt="Photo shared with this story (with consent)" loading="lazy" decoding="async">`:''}
+  <div class="in"><blockquote data-content-source="story/${esc(e.id)}/note">${esc(e.note)}</blockquote><p class="muted" data-content-protected>${esc(pname(e))} · ${e.date} · shared with consent</p></div></article>`}).join('')}
  ${st.length?'':`<article class="story-card placeholder" data-content-id="story-placeholder"><img src="/img/${STORY_SLOT[k][0]}.jpg" alt="" loading="lazy" decoding="async">
   <div class="in"><span class="tag">Coming soon</span><h3>${STORY_SLOT[k][1]} is on its way</h3><p>We’re gathering a story from a family in this program, told in their own words and shared with their permission. Check back soon.</p></div></article>`}
  </div></div></section>`;
