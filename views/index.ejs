@@ -209,10 +209,11 @@ label.check{display:flex;gap:10px;align-items:flex-start;font-weight:500}label.c
 .hslide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 35%;opacity:0;transition:opacity 4s cubic-bezier(.4,0,.2,1);transform:scale(1.02);will-change:opacity,transform}
 .hslide.on{opacity:1;z-index:1}
 .hslide.leaving{z-index:2}
-.hdots{position:absolute;left:0;right:0;bottom:12px;z-index:3;display:flex;justify-content:center;gap:4px}
-.hdots button{width:28px;height:28px;min-height:0;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;display:grid;place-items:center}
-.hdots button::after{content:'';width:9px;height:9px;border-radius:5px;background:rgba(255,255,255,.65);box-shadow:0 1px 3px rgba(0,0,0,.35);transition:width .4s ease,background .4s}
-.hdots button.on::after{width:24px;background:#fff}
+.harrow{position:absolute;top:50%;z-index:3;width:46px;height:46px;min-height:0;padding:0;margin-top:-23px;border:0;border-radius:50%;background:rgba(255,255,255,.88);color:var(--navy);box-shadow:0 4px 14px rgba(0,0,0,.25);display:grid;place-items:center;opacity:0;transition:opacity .25s ease,transform .25s ease;cursor:pointer}
+.harrow.prev{left:12px;transform:translateX(-6px)}.harrow.next{right:12px;transform:translateX(6px)}
+.hshow:hover .harrow,.hshow:focus-within .harrow{opacity:1;transform:none}
+.harrow:hover{background:#fff}.harrow:focus-visible{opacity:1;outline:3px solid var(--gold);outline-offset:2px}
+@media(hover:none){.harrow{opacity:.85;transform:none;width:40px;height:40px;margin-top:-20px}}
 .hshow::after{content:'';position:absolute;inset:auto 0 0 0;height:22%;z-index:2;background:linear-gradient(transparent,rgba(10,30,40,.35));pointer-events:none}
 @media(max-width:820px){.hshow{aspect-ratio:16/10;max-height:none}}
 @media(prefers-reduced-motion:no-preference){
@@ -903,7 +904,7 @@ const HERO=[['hero-mother','A young mother holding her baby in a green garden'],
  ['hero-tank','Families and SR&C volunteers with a new water tank']];
 const heroShow=(list=HERO,label='Photos from SR&amp;C’s work')=>`<div class="hshow" data-show aria-roledescription="slideshow" aria-label="${label}">
  ${list.map(([f,a],i)=>`<img class="hslide ${i?'':'on'}" data-site-image="slide-${f}" ${i?`data-src="/img/${f}.jpg"`:`src="/img/${f}.jpg" fetchpriority="high"`} alt="${esc(a)}" ${i?'aria-hidden="true"':''} decoding="async" width="768" height="960">`).join('')}
- <div class="hdots" role="group" aria-label="Choose a photo">${list.map((_,i)=>`<button class="${i?'':'on'}" data-hgo="${i}" aria-label="Photo ${i+1} of ${list.length}"></button>`).join('')}</div></div>`;
+ <button class="harrow prev" data-hstep="-1" aria-label="Previous photo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="harrow next" data-hstep="1" aria-label="Next photo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
 /* Each Our work pillar page opens with its own slideshow, in the same style as the home page. The first photo is the one SR&C chose. */
 const PILLAR_SHOW={
  education:[['children','Three children sitting together in a hammock'],['education','Children in an SR&C-supported classroom'],['education-2','Students and teachers at a supported school'],['boat-children','Children playing by a boat on the beach'],['beach-children','Children on the beach']],
@@ -978,10 +979,10 @@ function heroGo(sh,i){const sl=[...sh.querySelectorAll('.hslide')],n=sl.length;i
    clearTimeout(current._heroFade);current.style.transform=getComputedStyle(current).transform;current.classList.add('leaving');current.classList.remove('on');
    current._heroFade=setTimeout(()=>{current.classList.remove('leaving');current.style.removeProperty('transform')},1900)}
   if(current!==next){clearTimeout(next._heroFade);next.classList.remove('leaving');next.style.removeProperty('transform');void next.offsetWidth;next.classList.add('on')}
-  sl.forEach((s,j)=>s.setAttribute('aria-hidden',j===i?'false':'true'));sh.querySelectorAll('.hdots button').forEach((d,j)=>d.classList.toggle('on',j===i));sh.dataset.i=i;
+  sl.forEach((s,j)=>s.setAttribute('aria-hidden',j===i?'false':'true'));sh.dataset.i=i;
   heroLoad(sl[(i+1)%n]) /* fetch the one after, ready for next time */};
  next.complete&&next.naturalWidth?show():next.addEventListener('load',show,{once:true})}
-document.addEventListener('click',e=>{const d=e.target.closest('[data-hgo]');if(!d)return;const sh=d.closest('[data-show]');sh.dataset.pause=Date.now()+9000;heroGo(sh,+d.dataset.hgo)});
+document.addEventListener('click',e=>{const d=e.target.closest('[data-hstep]');if(!d)return;const sh=d.closest('[data-show]');sh.dataset.pause=Date.now()+9000;const n=sh.querySelectorAll('.hslide').length;sh.querySelectorAll('.hslide').forEach((im,k)=>{if(k===((+sh.dataset.i||0)+ +d.dataset.hstep+n)%n)heroLoad(im)});heroGo(sh,(+sh.dataset.i||0)+(+d.dataset.hstep))});
 setInterval(()=>{if(still()||document.hidden||lowData()||(SITE_EDIT&&editor.imageMode))return;document.querySelectorAll('[data-show]').forEach(sh=>{if(+sh.dataset.pause>Date.now())return;const b=sh.getBoundingClientRect();if(b.bottom<0)return;heroGo(sh,(+sh.dataset.i||0)+1)})},25000); /* each photo stays about 25 seconds */
 function setupHero(){document.querySelectorAll('[data-show]:not([data-ready])').forEach(sh=>{sh.dataset.ready='1';sh.dataset.i=0;
  if(!lowData())setTimeout(()=>heroLoad(sh.querySelectorAll('.hslide')[1]),1500) /* after the page is readable */})}
