@@ -109,7 +109,7 @@ const ok = m => console.log('  ✓', m);
   assert.equal((await admin('POST', '/api/admin/site/board', { name: 'Direct write', role: 'Chair' })).status, 404);
   assert.equal((await admin('PUT', '/api/admin/content/mission', { body: 'Direct write', publish: true })).status, 404);
   r = await pub('GET', '/api/public/site'); const prob = r.body.problems[0].id;
-  assert.ok(r.body.problems[0].featured && r.body.problems[0].details.cover.length === 6 && r.body.problems.length >= 5); ok('project board lists full challenge briefs, “Anyone, Anywhere” first');
+  assert.ok(r.body.problems.every(p => !p.featured && !p.details.prizes) && r.body.problems[0].details.cover.length === 6 && r.body.problems.length >= 5); ok('project board lists full challenge briefs');
   const postAs = (p, body) => fetch(BASE + p, { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '10.8.8.' + Math.floor(Math.random() * 200) }, body: JSON.stringify(body) }).then(async x => ({ status: x.status, body: await x.json() }));
   const pdf = Buffer.from('%PDF-1.4\n1 0 obj<</Type /Page>>endobj\n%%EOF').toString('base64');
   r = await postAs('/api/public/applications', { problem: prob, team: 'BYU IS team', contact: 'team@byu.edu', pitch: 'Offline PWA' }); assert.equal(r.status, 400);
