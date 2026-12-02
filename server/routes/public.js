@@ -8,6 +8,7 @@ const { q, tx } = require('../db');
 const googleMaps = require('../google-maps');
 const { clean, isEmail, wrap } = require('../lib');
 const { published } = require('../site-content');
+const limits = require('../limits');
 
 // Approved reports in the shape the front end already understands.
 // Stories are only included when consent is active (and a guardian agreed for a child).
@@ -72,7 +73,7 @@ router.get('/site', wrap(async (req, res) => {
     funded: await q(`SELECT 'A-'||a.application_id AS id, 'u'||a.problem_id AS problem, a.team_name AS team, 'Approved' AS status,
       COALESCE((SELECT json_agg(json_build_object('name',m.name,'amt',m.amount::float,'paid',m.funds_released_at IS NOT NULL) ORDER BY m.seq) FROM milestone m WHERE m.application_id=a.application_id),'[]') AS milestones
       FROM university_application a WHERE a.status='Approved' ORDER BY a.created_at`),
-    problems: await q(`SELECT 'u'||problem_id AS id, title, why, pl.code AS pillar FROM university_problem up JOIN pillar pl USING (pillar_id) WHERE is_open ORDER BY problem_id`),
+    problems: await q(`SELECT 'u'||problem_id AS id, title, why, pl.code AS pillar, COALESCE(details,'{}'::jsonb) AS details, featured FROM university_problem up JOIN pillar pl USING (pillar_id) WHERE is_open ORDER BY featured DESC, problem_id`),
   });
 }));
 
@@ -93,6 +94,15 @@ router.post('/inquiries', formLimit, wrap(async (req, res) => {
   const pillars = (Array.isArray(b.pillars) ? b.pillars : []).filter(p => ['education', 'needs', 'jobs'].includes(p));
   const support = (Array.isArray(b.support) ? b.support : []).filter(s => SUPPORT.includes(s));
   const token = crypto.randomBytes(24).toString('base64url');
+  // More spam checks: a form sent faster than a person can type, the same message twice, or one
+  // email sending many messages in a day is quietly accepted but not stored again.
+  const typedFor = Date.now() - (+b.startedAt || 0);
+  if (b.startedAt && typedFor >= 0 && typedFor < 2500) return res.json({ ok: true });
+  const [recent] = await q(`SELECT count(*)::int AS n, bool_or(m.body = $2) AS same FROM inquiry i JOIN contact c USING (contact_id)
+    JOIN inquiry_message m ON m.inquiry_id = i.inquiry_id AND m.staff_id IS NULL
+    WHERE c.email = $1 AND i.created_at > now() - interval '1 day'`, [email, message]);
+  if (recent.same) return res.json({ ok: true, duplicate: true });
+  if (recent.n >= 5) return res.status(429).json({ error: 'We already have several messages from you today. We’ll reply soon.' });
 
   const out = await tx(async t => {
     // Repeat submitters are matched by email: one contact, many inquiries.
@@ -107,29 +117,37 @@ router.post('/inquiries', formLimit, wrap(async (req, res) => {
     for (const p of pillars) await t('INSERT INTO inquiry_pillar (inquiry_id, pillar_id) SELECT $1, pillar_id FROM pillar WHERE code=$2', [i.inquiry_id, p]);
     for (const s of support) await t('INSERT INTO inquiry_support (inquiry_id, support_type) VALUES ($1,$2)', [i.inquiry_id, s]);
     await t('INSERT INTO inquiry_message (inquiry_id, body) VALUES ($1,$2)', [i.inquiry_id, message]);
+    // The automatic "we got it" reply, saved in the conversation so the sender and staff both see it.
+    const [auto] = await t(`INSERT INTO inquiry_message (inquiry_id, body, is_auto) VALUES ($1,$2,TRUE) RETURNING message_id`, [i.inquiry_id, notify.autoReplyText(name)]);
+    i.autoId = auto.message_id;
     return i;
   });
   res.json({ ok: true, id: 'Q-' + out.inquiry_id, token });
   // Emails go out after answering, so a slow or failed email never loses the message.
+  if (!notify.ready()) await q('UPDATE inquiry_message SET email_error=$2 WHERE message_id=$1', [out.autoId, 'Email is not set up, so this shows only on their private link.']);
   if (notify.ready() && !looksSpammy(message)) {
-    notify.inquiryReceived({ to: email, name, token }).catch(e => console.warn('Inquiry confirmation email failed:', e.message));
+    notify.inquiryReceived({ to: email, name, token })
+      .then(() => q('UPDATE inquiry_message SET emailed_at=now() WHERE message_id=$1', [out.autoId]))
+      .catch(e => { console.warn('Inquiry confirmation email failed:', e.message);
+        return q('UPDATE inquiry_message SET email_error=$2 WHERE message_id=$1', [out.autoId, /not verified|sandbox/i.test(e.message) ? 'Not emailed: Amazon SES is still in test mode.' : 'The automatic email could not be sent.']); })
+      .catch(() => {});
     notify.notifyStaff(out.inquiry_id, { subject: `New ${type} inquiry from ${name} (Q-${out.inquiry_id})`, text: `${name} wrote: "${message.slice(0, 300)}${message.length > 300 ? '…' : ''}"` })
       .catch(e => console.warn('Staff notification failed:', e.message));
   }
 }));
 
 // The donor's private conversation page (the token in the emailed link is the only key).
-router.get('/conversation/:token', wrap(async (req, res) => {
+router.get('/conversation/:token', limits.conversation, wrap(async (req, res) => {
   const [i] = await q(`SELECT i.inquiry_id, c.email, su.full_name AS owner FROM inquiry i JOIN contact c USING (contact_id)
     LEFT JOIN staff_user su ON su.staff_id = i.owner_id WHERE i.access_token=$1`, [req.params.token]);
   if (!i) return res.status(404).json({ error: 'This link is not valid.' });
-  const thread = await q(`SELECT CASE WHEN m.staff_id IS NULL THEN 'donor' ELSE 'staff' END AS "from", su.full_name AS by,
+  const thread = await q(`SELECT CASE WHEN m.staff_id IS NULL AND NOT m.is_auto THEN 'donor' ELSE 'staff' END AS "from", COALESCE(su.full_name, CASE WHEN m.is_auto THEN 'Solomon Rise & Care' END) AS by,
     m.body AS text, to_char(m.created_at,'YYYY-MM-DD') AS date FROM inquiry_message m LEFT JOIN staff_user su USING (staff_id)
-    WHERE inquiry_id=$1 ORDER BY m.created_at`, [i.inquiry_id]);
+    WHERE inquiry_id=$1 ORDER BY m.created_at, m.message_id`, [i.inquiry_id]);
   res.json({ email: i.email, owner: i.owner, thread });
 }));
 
-router.post('/conversation/:token', formLimit, wrap(async (req, res) => {
+router.post('/conversation/:token', limits.conversation, formLimit, wrap(async (req, res) => {
   const [i] = await q('SELECT inquiry_id, status FROM inquiry WHERE access_token=$1', [req.params.token]);
   const text = clean(req.body.text, 5000);
   if (!i || !text) return res.status(400).json({ error: 'Please write a message.' });
@@ -143,11 +161,41 @@ router.post('/conversation/:token', formLimit, wrap(async (req, res) => {
   }
 }));
 
-// University applications from the public project board.
-router.post('/applications', formLimit, wrap(async (req, res) => {
+// University applications from the public project board: a short summary plus the team's
+// 1-2 page response as a PDF or Word file (checked by its first bytes, not just its name).
+const DOC_MAX = 4 * 1024 * 1024;
+function readDoc(doc) {
+  if (!doc || typeof doc.data !== 'string') return { error: 'Please attach your 1–2 page response (PDF or Word).' };
+  const name = clean(doc.name, 200).replace(/[^\w .()-]/g, '_') || 'response';
+  let buf;
+  try { buf = Buffer.from(doc.data.replace(/^data:[^,]*,/, ''), 'base64'); } catch { buf = null; }
+  if (!buf || !buf.length) return { error: 'That file looks empty. Please attach it again.' };
+  if (buf.length > DOC_MAX) return { error: 'Please keep the file under 4 MB (1–2 pages).' };
+  const head = buf.subarray(0, 8), ext = (name.split('.').pop() || '').toLowerCase();
+  let mime = null;
+  if (head.subarray(0, 5).toString('latin1') === '%PDF-') mime = 'application/pdf';
+  else if (head[0] === 0x50 && head[1] === 0x4b && ext === 'docx') mime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  else if (head.readUInt32BE(0) === 0xd0cf11e0 && ext === 'doc') mime = 'application/msword';
+  if (!mime) return { error: 'Please attach a PDF or Word (.docx) file.' };
+  // Rough page count for PDFs, shown to reviewers (Word files are checked by the reviewer).
+  let pages = null;
+  if (mime === 'application/pdf') { const n = (buf.toString('latin1').match(/\/Type\s*\/Page(?!s)/g) || []).length; pages = n || null; }
+  return { name, mime, buf, pages };
+}
+const docLimit = rateLimit({ windowMs: 60 * 60 * 1000, limit: +process.env.APPLY_RATE_LIMIT || 5, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many applications from here. Please try again in an hour.' } });
+router.post('/applications', formLimit, docLimit, wrap(async (req, res) => {
   const b = req.body || {}, pid = +String(b.problem || '').replace(/\D/g, '');
-  if (!pid || !clean(b.team) || !isEmail(clean(b.contact)) || !clean(b.pitch)) return res.status(400).json({ error: 'Please fill in every field.' });
-  await q('INSERT INTO university_application (problem_id, team_name, contact_email, pitch) VALUES ($1,$2,$3,$4)', [pid, clean(b.team, 200), clean(b.contact, 200), clean(b.pitch, 2000)]);
+  if (b.website) return res.json({ ok: true }); // honeypot
+  const team = clean(b.team, 200), contact = clean(b.contact, 200).toLowerCase(), pitch = clean(b.pitch, 1000), uni = clean(b.university, 200);
+  if (!pid || !team || !isEmail(contact) || !pitch) return res.status(400).json({ error: 'Please fill in your team, email and a short summary.' });
+  const [open] = await q('SELECT 1 FROM university_problem WHERE problem_id=$1 AND is_open', [pid]);
+  if (!open) return res.status(400).json({ error: 'This challenge is closed.' });
+  const doc = readDoc(b.doc);
+  if (doc.error) return res.status(400).json({ error: doc.error });
+  const [dup] = await q(`SELECT 1 FROM university_application WHERE problem_id=$1 AND lower(contact_email)=$2 AND created_at > now() - interval '1 day'`, [pid, contact]);
+  if (dup) return res.status(409).json({ error: 'We already have a response from this email for this challenge today.' });
+  await q(`INSERT INTO university_application (problem_id, team_name, contact_email, pitch, university, doc_name, doc_mime, doc_size, doc_pages, doc_data)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, [pid, team, contact, pitch, uni || null, doc.name, doc.mime, doc.buf.length, doc.pages, doc.buf]);
   res.json({ ok: true });
 }));
 

@@ -1,3 +1,9 @@
+/* SR&C's mission statement, in their own words (company profile, 2026). */
+const MISSION=[
+ ['Educational support','from nursery to Form 7, ensuring every child has the chance to learn and grow.','<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg>'],
+ ['Housing repair and improvement,','transforming shelters into safe and dignified homes.','<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/></svg>'],
+ ['Clean water initiatives,','providing tanks, sinks, and sanitation facilities for healthier living.','<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z"/></svg>'],
+ ['Humanitarian aid,','extending assistance in partnership with The Church of Jesus Christ of Latter-day Saints and charitable donors.','<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-4.4-9.3-9A5 5 0 0 1 12 6a5 5 0 0 1 9.3 6c-2.3 4.6-9.3 9-9.3 9z"/></svg>']];
 V.home=()=>`
 <section class="band hero"><div class="wrap"><div>
  <p class="eyebrow">Honiara, Solomon Islands</p>
@@ -14,6 +20,12 @@ V.home=()=>`
   ${statLink('#work-needs','food','widows and single mothers receiving food support')}
   ${statLink('#businesses','loans','microloans provided to start small businesses','+')}
  </div><p class="src">Added up from approved reports · SR&amp;C program data, as of <span data-content-protected>${asOf()}</span> · <a href="#accountability">How we count</a></p></div></section>
+<section class="band mission-band"><div class="wrap mission" data-content-id="mission-statement">
+ <div class="mission-head"><p class="eyebrow">Our mission</p><h2>Serving vulnerable families and communities</h2>
+  <p>Solomon Rise and Care exists to serve vulnerable families and communities through:</p></div>
+ <ul class="mission-list">${MISSION.map(([t,d,icon])=>`<li><span class="mi" aria-hidden="true">${icon}</span><p><b>${t}</b> ${d}</p></li>`).join('')}</ul>
+ <p class="mission-close">Our mission is guided by gospel principles, humility, and a commitment to sustainable change, <b>one family at a time.</b></p>
+</div></section>
 <section class="band alt"><div class="wrap"><div class="center" style="margin-bottom:28px"><p class="eyebrow">How needs are found</p><h2>Our Three Pillars</h2><p class="lead">Local Church leaders, Relief Society sisters and ministering visits identify the families most in need.</p></div>
  <div class="grid">
   <a class="pcard" href="#work-education">${ph('education','Education','3/2')}<div class="in"><h3>Education</h3><p>In the Solomon Islands, families pay school fees. Without help, many children simply can’t attend.</p><span class="more">Learn more →</span></div></a>
