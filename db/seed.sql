@@ -5,7 +5,7 @@ BEGIN;
 
 INSERT INTO pillar (code, name) VALUES
   ('education', 'Education'),
-  ('needs',     'Clean water & shelter'),
+  ('needs',     'Basic Human Needs'),
   ('jobs',      'Job creation');
 
 INSERT INTO metric (code, label, is_public) VALUES

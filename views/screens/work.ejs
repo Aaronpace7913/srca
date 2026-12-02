@@ -1,4 +1,4 @@
-V.work=()=>pageHead('Our work','Three focus areas','Uplift families in the Solomon Islands by bridging the gap between need and opportunity.')+`<section class="band"><div class="wrap grid">
+V.work=()=>pageHead('Our work','Our Three Pillars','Uplift families in the Solomon Islands by bridging the gap between need and opportunity.')+`<section class="band"><div class="wrap grid">
 ${[['education','In the Solomon Islands, families pay school fees. Without help, many children simply can’t attend.'],['needs','WASH stations, home repairs and food support. Local SR&C crews do the building, so this work also creates jobs.'],['jobs','Our new model: a job first, then a business.']].map(([k,t])=>`<a class="pcard" href="#work-${k}">${ph(k,P[k],'3/2')}<div class="in"><h2 class="as-h3">${P[k]}</h2><p>${t}</p><span class="more">Learn more →</span></div></a>`).join('')}</div></section>`;
 /* Each pillar uses the wording from SR&C's deck (slides 4–6). */
 const PILLAR={

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#FFF6DE">
-<meta name="description" content="<%= typeof pageDescription!=='undefined'?pageDescription:'Solomon Rise & Care uplifts families in the Solomon Islands through education, clean water and shelter, and job creation.' %>">
+<meta name="description" content="<%= typeof pageDescription!=='undefined'?pageDescription:'Solomon Rise & Care uplifts families in the Solomon Islands through education, basic human needs, and job creation.' %>">
 <% if (typeof noindex!=='undefined' && noindex) { %><meta name="robots" content="noindex, nofollow"><% } %>
 <% if (typeof canonical!=='undefined' && canonical) { %><link rel="canonical" href="<%= canonical %>"><% } %>
 <meta property="og:title" content="<%= typeof pageTitle!=='undefined'?pageTitle:siteTitle %>">
@@ -612,7 +612,7 @@ const SITE_EDIT=<%- JSON.stringify(typeof siteEditor!=='undefined'&&siteEditor) 
    The "baseline" entries hold SR&C's own program figures (Nov 2026 deck),
    so the site starts with real numbers and grows as field staff add entries.
    ===================================================================== */
-const P={education:'Education',needs:'Clean water & shelter',jobs:'Job creation'};
+const P={education:'Education',needs:'Basic Human Needs',jobs:'Job creation'};
 const METRIC={children:'children in school',wash:'WASH stations built',washPeople:'people with safe water',homes:'homes repaired',food:'widows & single mothers fed',employees:'local employees',loans:'microloans given',served:'people served',hours:'hours worked',revenue:'monthly revenue (SBD)'};
 const day=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.toISOString().slice(0,10)};
 const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random());
