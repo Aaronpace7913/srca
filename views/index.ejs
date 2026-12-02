@@ -209,6 +209,7 @@ label.check{display:flex;gap:10px;align-items:flex-start;font-weight:500}label.c
 .hslide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 35%;opacity:0;transition:opacity 4s cubic-bezier(.4,0,.2,1);transform:scale(1.02);will-change:opacity,transform}
 .hslide.on{opacity:1;z-index:1}
 .hslide.leaving{z-index:2}
+.hshow.hquick .hslide{transition-duration:1.1s}
 .harrow{position:absolute;top:50%;z-index:3;width:46px;height:46px;min-height:0;padding:0;margin-top:-23px;border:0;border-radius:50%;background:rgba(255,255,255,.88);color:var(--navy);box-shadow:0 4px 14px rgba(0,0,0,.25);display:grid;place-items:center;opacity:0;transition:opacity .25s ease,transform .25s ease;cursor:pointer}
 .harrow.prev{left:12px;transform:translateX(-6px)}.harrow.next{right:12px;transform:translateX(6px)}
 .hshow:hover .harrow,.hshow:focus-within .harrow{opacity:1;transform:none}
@@ -982,8 +983,8 @@ function heroGo(sh,i){const sl=[...sh.querySelectorAll('.hslide')],n=sl.length;i
   sl.forEach((s,j)=>s.setAttribute('aria-hidden',j===i?'false':'true'));sh.dataset.i=i;
   heroLoad(sl[(i+1)%n]) /* fetch the one after, ready for next time */};
  next.complete&&next.naturalWidth?show():next.addEventListener('load',show,{once:true})}
-document.addEventListener('click',e=>{const d=e.target.closest('[data-hstep]');if(!d)return;const sh=d.closest('[data-show]');sh.dataset.pause=Date.now()+9000;const n=sh.querySelectorAll('.hslide').length;sh.querySelectorAll('.hslide').forEach((im,k)=>{if(k===((+sh.dataset.i||0)+ +d.dataset.hstep+n)%n)heroLoad(im)});heroGo(sh,(+sh.dataset.i||0)+(+d.dataset.hstep))});
-setInterval(()=>{if(still()||document.hidden||lowData()||(SITE_EDIT&&editor.imageMode))return;document.querySelectorAll('[data-show]').forEach(sh=>{if(+sh.dataset.pause>Date.now())return;const b=sh.getBoundingClientRect();if(b.bottom<0)return;heroGo(sh,(+sh.dataset.i||0)+1)})},25000); /* each photo stays about 25 seconds */
+document.addEventListener('click',e=>{const d=e.target.closest('[data-hstep]');if(!d)return;const sh=d.closest('[data-show]');sh.classList.add('hquick');sh.dataset.pause=Date.now()+9000;const n=sh.querySelectorAll('.hslide').length;sh.querySelectorAll('.hslide').forEach((im,k)=>{if(k===((+sh.dataset.i||0)+ +d.dataset.hstep+n)%n)heroLoad(im)});heroGo(sh,(+sh.dataset.i||0)+(+d.dataset.hstep))});
+setInterval(()=>{if(still()||document.hidden||lowData()||(SITE_EDIT&&editor.imageMode))return;document.querySelectorAll('[data-show]').forEach(sh=>{if(+sh.dataset.pause>Date.now())return;const b=sh.getBoundingClientRect();if(b.bottom<0)return;sh.classList.remove('hquick');heroGo(sh,(+sh.dataset.i||0)+1)})},25000); /* each photo stays about 25 seconds */
 function setupHero(){document.querySelectorAll('[data-show]:not([data-ready])').forEach(sh=>{sh.dataset.ready='1';sh.dataset.i=0;
  if(!lowData())setTimeout(()=>heroLoad(sh.querySelectorAll('.hslide')[1]),1500) /* after the page is readable */})}
 /* ============ PUBLIC NAVIGATION ============ */
