@@ -69,6 +69,7 @@ function applySiteContent(page,only=null,onlyScope=page+'/detail'){
   if(!root)continue;
   applySiteImages(root,scope,!!only);
   applySiteRemovals(root,scope,!!only);
+  applyHeroOrder(root,scope);
   if(editing&&only)for(const key of editor.fields.keys())if(key.startsWith(scope+'/'))editor.fields.delete(key);
   const items=[...root.querySelectorAll('*')].filter(el=>!el.closest(contentExcluded)&&(only||!el.closest('[data-map-detail],[data-map-list]')));
   const pathOf=el=>{
@@ -87,8 +88,6 @@ function applySiteContent(page,only=null,onlyScope=page+'/detail'){
    const key=scope+'/'+pathOf(group)+'/order';
    const labels=children.map((el,i)=>({id:ids[i],label:contentLabel(el)}));
    if(editing)editor.fields.set(key,{key,type:'order',label:'Order of '+(group.getAttribute('aria-label')||group.previousElementSibling?.matches('h2,h3')&&contentLabel(group.previousElementSibling)||labels[0].label+' and neighboring items'),original:ids,choices:labels});
-   if(editing&&group.matches('.reel-track')){const reel=group.parentElement;reel.querySelector(':scope>.ed-reorder')?.remove();
-    const b=document.createElement('button');b.type='button';b.className='ed-reorder';b.dataset.editor='reorder';b.dataset.editorKey=key;b.dataset.contentIgnore='';b.textContent='Change photo order';reel.prepend(b)}
    orders.push({children,ids,order:contentValue(key)});
   }
   for(const el of items){
