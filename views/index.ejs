@@ -168,10 +168,13 @@ pre{white-space:pre-wrap;background:var(--sand);padding:14px;border-radius:12px;
 body.fieldmode>header{position:static;border:0}
 .demo-note{background:var(--straw);padding:10px max(5vw,18px);font-size:15px;text-align:center}
 .bcodes{columns:2;gap:18px;padding-left:22px;margin:10px 0;font-size:18px;line-height:1.9}.bcodes code{font-weight:700;letter-spacing:.06em}
+.mailnote{display:flex;gap:12px;align-items:flex-start;background:var(--blush);border-radius:14px;padding:14px;margin:4px 0 14px}.mailnote>span{flex:none;width:34px;font-size:26px;line-height:1.1;text-align:center}
+.orline{display:flex;align-items:center;gap:10px;margin:18px 0 10px;color:var(--mute);font-size:14.5px}.orline::before,.orline::after{content:'';flex:1;height:1px;background:var(--line)}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--teal);border-radius:50%;vertical-align:-1px;animation:spin 1s linear infinite}
 label.check{display:flex;gap:10px;align-items:flex-start;font-weight:500}label.check input{width:22px;height:22px;flex:0 0 22px;margin-top:2px}
 @media print{body *{visibility:hidden}.bcodes,.bcodes *{visibility:visible}.bcodes{position:absolute;top:0;left:0}}
 .hshow{position:relative;aspect-ratio:4/5;max-height:min(76vh,620px);width:100%;border-radius:20px;overflow:hidden;background:var(--sand);box-shadow:0 18px 40px rgba(13,59,79,.18);isolation:isolate}
-.hslide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 35%;opacity:0;transition:opacity 1.4s ease;transform:scale(1.02)}
+.hslide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 35%;opacity:0;transition:opacity 1.8s cubic-bezier(.4,0,.2,1);transform:scale(1.02);will-change:opacity,transform}
 .hslide.on{opacity:1;z-index:1}
 .hdots{position:absolute;left:0;right:0;bottom:12px;z-index:3;display:flex;justify-content:center;gap:4px}
 .hdots button{width:28px;height:28px;min-height:0;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;display:grid;place-items:center}
@@ -180,26 +183,22 @@ label.check{display:flex;gap:10px;align-items:flex-start;font-weight:500}label.c
 .hshow::after{content:'';position:absolute;inset:auto 0 0 0;height:22%;z-index:2;background:linear-gradient(transparent,rgba(10,30,40,.35));pointer-events:none}
 @media(max-width:820px){.hshow{aspect-ratio:4/3;max-height:none}}
 @media(prefers-reduced-motion:no-preference){
- .hslide.on{animation:kenburns 7.5s ease-out both}
- @keyframes kenburns{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.1) translate(-1.5%,-1%)}}
+ .hslide.on{animation:kenburns 8s cubic-bezier(.25,.1,.25,1) both}
+ @keyframes kenburns{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.09) translate(-1.2%,-.8%)}}
  .reel .reel-item{opacity:0;transform:translateX(40px) scale(.96)}
- .reel.in .reel-item{opacity:1;transform:none;transition:opacity .6s ease,transform .7s cubic-bezier(.2,.7,.2,1),box-shadow .35s ease;transition-delay:calc(min(var(--i),7) * 70ms)}
- .reel.in .reel-item:hover,.reel.in .reel-item.mid{transform:translateY(-6px);box-shadow:0 4px 8px rgba(0,0,0,.08),0 16px 32px rgba(13,59,79,.22);transition-delay:0s}
- .reel-item img{transition:transform .9s cubic-bezier(.2,.7,.2,1),filter .5s ease}
- .reel-item:hover img{transform:scale(1.08)}
- .reel-item figcaption{transform:translateY(6px);opacity:.9;transition:transform .45s ease,opacity .45s ease}
- .reel-item:hover figcaption,.reel-item.mid figcaption{transform:none;opacity:1}
- .reel-prog i{animation:reelfill 4.5s linear infinite}
- .reel.paused .reel-prog i{animation:none;width:100%}
- @keyframes reelfill{from{width:0}to{width:100%}}
+ .reel.in .reel-item{opacity:1;transform:none;transition:opacity .9s ease,transform 1.1s cubic-bezier(.22,.61,.36,1),box-shadow 1.1s ease;transition-delay:calc(min(var(--i),7) * 90ms)}
+ .reel.in .reel-item.mid{transform:translateY(-6px);box-shadow:0 4px 8px rgba(0,0,0,.08),0 18px 36px rgba(13,59,79,.24);transition-delay:0s}
+ .reel-item img{transition:transform 2.4s cubic-bezier(.22,.61,.36,1)}
+ .reel-item.mid img{transform:scale(1.06)}
+ .reel-item figcaption{transform:translateY(8px);opacity:.85;transition:transform 1s ease,opacity 1s ease}
+ .reel-item.mid figcaption{transform:none;opacity:1}
  .reel-btn{transition:transform .25s ease,background .25s ease}.reel-btn:hover{transform:scale(1.1)}
 }
-.reel-prog{height:3px;margin:4px auto 0;width:min(220px,50%);border-radius:2px;background:rgba(13,59,79,.12);overflow:hidden}.reel-prog i{display:block;height:100%;width:0;background:var(--red);border-radius:2px}
-@media(prefers-reduced-motion:reduce){.reel-prog{display:none}}
-.reel-track{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 24px,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 24px,#000 calc(100% - 24px),transparent 100%);padding-left:12px!important;padding-top:10px!important}
+.reel-track{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 24px,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 24px,#000 calc(100% - 24px),transparent 100%);padding-left:12px!important;scroll-padding-left:12px;padding-top:10px!important}
 .reel{position:relative;margin-top:18px}
-.reel-track{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:2px 2px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.reel-track{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:auto;padding:2px 2px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .reel-track::-webkit-scrollbar{display:none}
+.reel-track.gliding{scroll-snap-type:none;scroll-behavior:auto}
 .reel-item{position:relative;flex:0 0 clamp(150px,42vw,220px);margin:0;scroll-snap-align:start;border-radius:12px;overflow:hidden;background:var(--sand);box-shadow:0 1px 2px rgba(0,0,0,.08),0 6px 18px rgba(0,0,0,.08)}
 .reel-item img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;transition:transform .6s ease}
 .reel-item:hover img{transform:scale(1.04)}
@@ -659,9 +658,10 @@ const heroShow=()=>`<div class="hshow" data-show aria-roledescription="slideshow
 const REEL=[['hibiscus-story','A woman SR&C serves'],['girls-water','Carrying water home'],['tank-delivery','Carrying a new water tank up the hill'],['education','School fees keep children in class'],['home-after','A home after repair'],['crew-blocks','Local crews do the building'],['mother-baby','A young mother and her baby'],
  ['tank-community','Families with their new water tank'],['business-class','A small business class'],['boat-children','Children by the sea'],['woman-washing','Clean water close to home'],['crew-tank-site','The local building crew'],
  ['village-visit','Visiting a village'],['beach-children','Children on the beach'],['education-2','Students and teachers'],['new-home-woman','A new home going up'],['fruit-tree','Climbing a fruit tree'],['wash-station','A finished WASH station'],['boardwalk','The path home'],['field-officers','SR&C field officers']];
-const reel=()=>`<div class="reel" data-reel><div class="reel-track" tabindex="0" aria-label="Photo reel. Swipe or use the arrows.">${REEL.map(([f,c],i)=>`<figure class="reel-item" style="--i:${i}"><img src="/img/${f}.jpg" alt="${esc(c)}" loading="lazy" decoding="async" width="300" height="300"><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div>
- <button class="reel-btn prev" data-reel-go="-1" aria-label="Previous photo">‹</button><button class="reel-btn next" data-reel-go="1" aria-label="Next photo">›</button>
- <div class="reel-prog" aria-hidden="true"><i></i></div></div>`;
+const reelItems=(hide)=>REEL.map(([f,c],i)=>`<figure class="reel-item" style="--i:${i}"${hide?' aria-hidden="true"':''}><img src="/img/${f}.jpg" alt="${hide?'':esc(c)}" loading="lazy" decoding="async" width="300" height="300"><figcaption>${esc(c)}</figcaption></figure>`).join('');
+/* The photos are listed twice so the reel can loop forever without jumping back to the start. */
+const reel=()=>`<div class="reel" data-reel><div class="reel-track" tabindex="0" aria-label="Photo reel. Swipe or use the arrows.">${reelItems(false)}${reelItems(true)}</div>
+ <button class="reel-btn prev" data-reel-go="-1" aria-label="Previous photo">‹</button><button class="reel-btn next" data-reel-go="1" aria-label="Next photo">›</button></div>`;
 const ph=(key,label,ratio='4/3')=>Object.hasOwn(PHOTOS,key)&&PHOTOS[key]?`<img class="photo-img" src="${PHOTOS[key]}" alt="${esc(ALT[key]||label)}" ${key==='hero'?'fetchpriority="high"':'loading="lazy"'} decoding="async" style="aspect-ratio:${ratio}">`
   :`<div class="ph" style="aspect-ratio:${ratio}" aria-hidden="true"><img src="/brand/logo/svg/srca-icon-color.svg" alt="" style="width:34%;opacity:.55"></div>`;
 const pageHead=(eyebrow,title,lead)=>`<section class="band alt phead" style="padding:clamp(22px,3vw,36px) max(5vw,18px) 0"><div class="wrap" style="padding-bottom:clamp(14px,2vw,24px)">${eyebrow?`<p class="eyebrow">${eyebrow}</p>`:''}<h1>${title}</h1>${lead?`<p class="lead">${lead}</p>`:''}</div>${waves('#ffffff','small')}</section>`;
@@ -680,18 +680,27 @@ function animate(entered){const m=$('#main');if(!motionOK()||!entered)return;
 }
 
 <%- include('screens/admin') %><%- include('screens/field') %><%- include('screens/checklist') %>/* ============ PHOTO REEL ============ */
-const REEL_MS=4500,still=()=>!window.matchMedia||matchMedia('(prefers-reduced-motion: reduce)').matches;
-document.addEventListener('click',e=>{const b=e.target.closest('[data-reel-go]');if(!b)return;const r=b.closest('[data-reel]'),t=r.querySelector('.reel-track'),w=(t.querySelector('.reel-item')?.offsetWidth||200)+10;
- t.scrollBy({left:(+b.dataset.reelGo)*w,behavior:still()?'auto':'smooth'});r.dataset.touched='1';r.classList.add('paused')});
-function reelTick(){if(still()||document.hidden)return;document.querySelectorAll('[data-reel]').forEach(r=>{if(r.matches(':hover')||r.dataset.touched)return;const t=r.querySelector('.reel-track'),box=r.getBoundingClientRect();if(box.bottom<0||box.top>innerHeight)return;
- const w=(t.querySelector('.reel-item')?.offsetWidth||200)+10;t.scrollTo({left:t.scrollLeft+w>=t.scrollWidth-t.clientWidth-4?0:t.scrollLeft+w,behavior:'smooth'});
- const p=r.querySelector('.reel-prog i');if(p){p.style.animation='none';void p.offsetWidth;p.style.animation=''}})}
-setInterval(reelTick,REEL_MS);
-document.addEventListener('touchstart',e=>{const r=e.target.closest('[data-reel]');if(r){r.dataset.touched='1';r.classList.add('paused')}},{passive:true});
-/* Tiles slide in one after another the first time the reel scrolls into view; the tile nearest the middle is lifted a little. */
+/* Moves one photo along every few seconds with a slow, eased glide. Touching or using the arrows
+   pauses it briefly; it carries on by itself afterwards. */
+const REEL_MS=3800,still=()=>!window.matchMedia||matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function glide(t,to,ms){cancelAnimationFrame(t._g);const from=t.scrollLeft,d=to-from,t0=performance.now();t.classList.add('gliding');
+ const step=now=>{const p=Math.min(1,(now-t0)/ms);t.scrollLeft=from+d*ease(p);if(p<1)t._g=requestAnimationFrame(step);else t.classList.remove('gliding')};t._g=requestAnimationFrame(step)}
+function reelStep(r,dir){const t=r.querySelector('.reel-track'),items=[...t.querySelectorAll('.reel-item')],n=items.length/2;if(!n)return;
+ const pos=i=>items[i].offsetLeft-items[0].offsetLeft,loop=pos(n); /* distance of one full copy */
+ /* past the first copy? jump back by exactly one copy (it looks the same), then glide on */
+ if(t.scrollLeft>=loop-2)t.scrollLeft-=loop;
+ let i=items.findIndex((_,k)=>pos(k)>t.scrollLeft+2);if(i<0)i=0;
+ if(dir<0){i=Math.max(0,i-2);if(pos(i)>=t.scrollLeft-2&&t.scrollLeft<2){t.scrollLeft+=loop;i=items.findIndex((_,k)=>pos(k)>t.scrollLeft+2)-1}}
+ const to=pos(i);still()?t.scrollLeft=to:glide(t,to,1400)}
+const pauseReel=r=>{r.dataset.pause=Date.now()+9000};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-reel-go]');if(!b)return;const r=b.closest('[data-reel]');pauseReel(r);reelStep(r,+b.dataset.reelGo)});
+document.addEventListener('touchstart',e=>{const r=e.target.closest('[data-reel]');if(r){pauseReel(r);cancelAnimationFrame(r.querySelector('.reel-track')._g)}},{passive:true});
+setInterval(()=>{if(still()||document.hidden)return;document.querySelectorAll('[data-reel]').forEach(r=>{if(+r.dataset.pause>Date.now())return;const box=r.getBoundingClientRect();if(box.bottom<0||box.top>innerHeight)return;reelStep(r,1)})},REEL_MS);
+/* Tiles slide in one after another the first time the reel comes into view; the tile in the middle is lifted. */
 function setupReels(){document.querySelectorAll('[data-reel]:not([data-ready])').forEach(r=>{r.dataset.ready='1';const t=r.querySelector('.reel-track');
  if(still()||!('IntersectionObserver' in window)){r.classList.add('in');return}
- const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){r.classList.add('in');io.disconnect()}},{threshold:.25});io.observe(r);
+ const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){r.classList.add('in');io.disconnect()}},{threshold:.2});io.observe(r);
  let raf=0;const focus=()=>{raf=0;const mid=t.getBoundingClientRect().left+t.clientWidth/2;let best=null,bd=1e9;t.querySelectorAll('.reel-item').forEach(it=>{const b=it.getBoundingClientRect(),d=Math.abs(b.left+b.width/2-mid);if(d<bd){bd=d;best=it}});
   t.querySelectorAll('.reel-item.mid').forEach(x=>x!==best&&x.classList.remove('mid'));best&&best.classList.add('mid')};
  t.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(focus)},{passive:true});setTimeout(focus,50)})}
@@ -702,10 +711,10 @@ function heroGo(sh,i){const sl=[...sh.querySelectorAll('.hslide')],n=sl.length;i
  const show=()=>{sl.forEach((s,j)=>{s.classList.toggle('on',j===i);s.setAttribute('aria-hidden',j===i?'false':'true')});sh.querySelectorAll('.hdots button').forEach((d,j)=>d.classList.toggle('on',j===i));sh.dataset.i=i;
   heroLoad(sl[(i+1)%n]) /* fetch the one after, ready for next time */};
  next.complete&&next.naturalWidth?show():next.addEventListener('load',show,{once:true})}
-document.addEventListener('click',e=>{const d=e.target.closest('[data-hgo]');if(!d)return;const sh=d.closest('[data-show]');sh.dataset.user='1';heroGo(sh,+d.dataset.hgo)});
-setInterval(()=>{if(still()||document.hidden||lowData())return;document.querySelectorAll('[data-show]').forEach(sh=>{if(sh.dataset.user||sh.matches(':hover'))return;const b=sh.getBoundingClientRect();if(b.bottom<0)return;heroGo(sh,(+sh.dataset.i||0)+1)})},6500);
+document.addEventListener('click',e=>{const d=e.target.closest('[data-hgo]');if(!d)return;const sh=d.closest('[data-show]');sh.dataset.pause=Date.now()+9000;heroGo(sh,+d.dataset.hgo)});
+setInterval(()=>{if(still()||document.hidden||lowData())return;document.querySelectorAll('[data-show]').forEach(sh=>{if(+sh.dataset.pause>Date.now())return;const b=sh.getBoundingClientRect();if(b.bottom<0)return;heroGo(sh,(+sh.dataset.i||0)+1)})},5500);
 function setupHero(){document.querySelectorAll('[data-show]:not([data-ready])').forEach(sh=>{sh.dataset.ready='1';sh.dataset.i=0;
- if(!lowData())setTimeout(()=>heroLoad(sh.querySelectorAll('.hslide')[1]),2500) /* after the page is readable */})}
+ if(!lowData())setTimeout(()=>heroLoad(sh.querySelectorAll('.hslide')[1]),1500) /* after the page is readable */})}
 /* ============ ROUTER ============ */
 function render(){
   const r=currentScreen();
@@ -864,10 +873,28 @@ const codeForm=(setup)=>`<form data-form="mfa">${setup?`<p><b>Set up two-step si
    :U.useBackup?`<p>Type one of your <b>backup codes</b> (it looks like <b>7KQ4-M9TX</b>). Each code works one time.</p>`:`<p>Open your authenticator app and type the <b>6-digit code</b>.</p><p class="muted" style="font-size:14.5px">The app works with no signal or data.</p>`}
   <label for="l-c">${U.useBackup&&!setup?'Backup code':'6-digit code'}</label>
   ${U.useBackup&&!setup?`<input id="l-c" name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="9" required>`:`<input id="l-c" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9 ]{6,7}" required>`}
-  <label class="check" style="margin-top:12px"><input type="checkbox" name="trust" ${U.trustDefault===false?'':'checked'}> Don’t ask for a code on this phone for 30 days <span class="muted">(only on your own phone)</span></label>
+  <label class="check" style="margin-top:12px"><input type="checkbox" name="trust" checked><span>Don’t ask again on this phone <span class="muted">(only on your own phone)</span></span></label>
   <p id="ferr" role="alert" style="color:var(--red);font-weight:600;margin:8px 0 0"></p>
   <button style="width:100%;margin-top:12px">Sign in</button>
   ${setup?'':`<button type="button" class="ghost" data-act="useBackup" style="width:100%;margin-top:10px">${U.useBackup?'Use the 6-digit code instead':'No phone with the app? Use a backup code'}</button>`}</form>`;
+const emailForm=()=>`<form data-form="mfa"><div class="mailnote"><span aria-hidden="true">✉️</span><div><b>Check your email</b><p style="margin:4px 0 0">We sent an email to <b>${esc(U.mailTo||'you')}</b>. Type the 6-digit code from it, or tap <b>“Yes, it’s me”</b> in the email.</p></div></div>
+  ${U.useBackup?`<label for="l-c">Backup code</label><input id="l-c" name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="9" required>`
+   :`<label for="l-c">6-digit code</label><input id="l-c" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]{6,7}" required>`}
+  <label class="check" style="margin-top:12px"><input type="checkbox" name="trust" checked><span>Don’t ask again on this phone <span class="muted">(only on your own phone)</span></span></label>
+  <p id="ferr" role="alert" style="color:var(--red);font-weight:600;margin:8px 0 0"></p>
+  <button style="width:100%;margin-top:12px">Sign in</button>
+  <p class="muted" style="font-size:14.5px;margin:12px 0 0">Waiting for you to tap the button in the email… <span class="spin" aria-hidden="true"></span></p>
+  <div class="row" style="gap:8px;margin-top:10px"><button type="button" class="ghost sm" data-act="resendMail">Send the email again</button><button type="button" class="ghost sm" data-act="useBackup">${U.useBackup?'Use the email code':'Use a backup code'}</button></div>
+  <p class="muted" style="font-size:14px;margin:10px 0 0">No email? Check your spam folder, or wait a minute and send it again.</p></form>`;
+const signupForm=()=>`<form data-form="signup"><p>Use your work email that ends in <b>@${esc((U.signupDomains||['srcasolomon.org'])[0])}</b>. We will email you a code to check it’s really you.</p>
+  <label for="s-n">Your name</label><input id="s-n" name="name" required maxlength="120" autocomplete="name">
+  <label for="s-e">Work email</label><input id="s-e" name="email" type="email" required maxlength="200" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="name@${esc((U.signupDomains||['srcasolomon.org'])[0])}">
+  <label for="s-p">Make a password <span class="muted" style="font-weight:400">(12+ characters)</span></label><input id="s-p" name="password" type="password" required minlength="12" autocomplete="new-password">
+  <label for="s-p2">Type the password again</label><input id="s-p2" name="again" type="password" required minlength="12" autocomplete="new-password">
+  <p id="ferr" role="alert" style="color:var(--red);font-weight:600;margin:8px 0 0"></p>
+  <button style="margin-top:14px;width:100%">Make my account</button>
+  <p class="muted" style="font-size:14.5px;margin:10px 0 0">New accounts can use the field app. An admin can give you more access.</p>
+  <button type="button" class="linkbtn" data-act="toLogin" style="margin-top:12px">I already have an account</button></form>`;
 const backupList=codes=>`<div class="card" style="margin-top:12px"><h2 style="margin-top:0">Your backup codes</h2>
   <p>If you don’t have your phone, each code below lets you sign in <b>one time</b>. Write them down or print them and keep them somewhere safe. You will not see them again.</p>
   <ol class="bcodes">${codes.map(c=>`<li><code>${c}</code></li>`).join('')}</ol>
@@ -877,12 +904,15 @@ V.admin=()=>{if(!U.api)return _adminView();
   if(U.user&&U.role==='field')return `<section class="band"><div class="wrap form" style="max-width:480px"><h1>Hi ${esc(U.user)}</h1><p>Your account is for the <b>field app</b>. Use it to send reports from the field.</p><a class="btn" href="/field" style="width:100%;text-align:center">Open the field app</a>
    <div class="row" style="gap:10px;margin-top:14px"><button class="ghost" data-act="tab" data-tab="account">My sign-in</button><button class="ghost" data-act="logout">Log out</button></div>${U.tab==='account'?`<div style="margin-top:18px">${A.account()}</div>`:''}</div></section>`;
   if(U.user)return _adminView();
-  return `<section class="band"><div class="wrap form" style="max-width:440px"><h1>Staff login</h1><p class="muted">For SR&amp;C staff and board. Donors don’t need an account.</p>
-  ${U.step==='mfa-setup'?codeForm(true):U.step==='mfa'?codeForm(false)
+  if(U.signupOpen==null&&!U.signupAsked){U.signupAsked=1;api('GET','/api/auth/signup-info').then(r=>{U.signupOpen=r.open;U.signupDomains=r.domains;if(!U.user&&!U.step)render()}).catch(()=>{})}
+  return `<section class="band"><div class="wrap form" style="max-width:440px"><h1>${U.step==='signup'?'Make a staff account':'Staff login'}</h1><p class="muted">For SR&amp;C staff and board. Donors don’t need an account.</p>
+  ${U.step==='mfa-setup'?codeForm(true):U.step==='mfa'?codeForm(false):U.step==='email'?emailForm():U.step==='signup'?signupForm()
   :`<form data-form="login"><label for="l-e">Email or username</label><input id="l-e" name="email" type="text" required autocomplete="username" autocapitalize="off" spellcheck="false"><label for="l-p">Password</label><input id="l-p" name="pw" type="password" required autocomplete="current-password">
-   <label class="check" style="margin-top:12px"><input type="checkbox" name="remember" checked> Keep me signed in on this phone for 30 days</label>
-   <p class="muted" style="font-size:14.5px;margin:6px 0 0">Good for the field app: reports send by themselves when you get signal. Untick on a shared computer.</p>
-   <button style="margin-top:16px;width:100%">Continue</button></form>`}</div></section>`};
+   <label class="check" style="margin-top:12px"><input type="checkbox" name="remember" checked> Keep me signed in on this phone</label>
+   <p class="muted" style="font-size:14.5px;margin:6px 0 0">You will hardly ever need to sign in again. Reports send by themselves when you get signal. Untick on a shared computer.</p>
+   <p id="ferr" role="alert" style="color:var(--red);font-weight:600;margin:8px 0 0"></p>
+   <button style="margin-top:12px;width:100%">Continue</button>
+   ${U.signupOpen?`<div class="orline"><span>New to SR&amp;C?</span></div><button type="button" class="ghost" data-act="toSignup" style="width:100%">Make a staff account</button>`:''}</form>`}</div></section>`};
 
 /* Private donor conversation. Older hash links are supported by the router. */
 const _convView=V.conversation;
@@ -914,7 +944,7 @@ async function loadMine(force){if(!U.api||!U.user)return;if(!force&&Date.now()-(
     if(!same&&currentScreen()==='field'&&!U.rp&&!U.tally)render()}catch{}}
 
 document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target,kind=f.dataset.form;
-  const mine=['addStaff','login','mfa','inquiry','donorReply','site','apply','score','password','staffChat'];if(!mine.includes(kind))return;
+  const mine=['addStaff','signup','login','mfa','inquiry','donorReply','site','apply','score','password','staffChat'];if(!mine.includes(kind))return;
   ev.preventDefault();ev.stopImmediatePropagation();const fd=new FormData(f);
   if(kind==='staffChat'){
     const button=f.querySelector('button'), status=f.querySelector('[role="status"]');
@@ -926,14 +956,15 @@ document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target
     return;
   }
   try{
-    if(kind==='login'){const r=await api('POST','/api/auth/login',{email:fd.get('email'),password:fd.get('pw'),remember:!!fd.get('remember')});U.useBackup=false;
+    if(kind==='signup'){const er=f.querySelector('#ferr');if(fd.get('password')!==fd.get('again')){er.textContent='The two passwords are not the same.';return}
+      let r;try{r=await api('POST','/api/auth/signup',{name:fd.get('name'),email:fd.get('email'),password:fd.get('password')})}catch(e){er.textContent=e.message;return}
+      U.mailTo=r.to;U.useBackup=false;U.step='email';render();watchMail();return}
+    if(kind==='login'){let r;try{r=await api('POST','/api/auth/login',{email:fd.get('email'),password:fd.get('pw'),remember:!!fd.get('remember')})}catch(e){const er=f.querySelector('#ferr');if(er){er.textContent=e.message;return}throw e}U.useBackup=false;
       if(r.next==='done'){await signedIn(r.staff);return}
-      U.step=r.next;U.qr=null;render();
+      U.step=r.next;U.qr=null;U.mailTo=r.to;render();if(r.next==='email')watchMail();
       if(r.next==='mfa-setup'){U.qr=(await api('POST','/api/auth/mfa/setup')).qr;render()}}
     if(kind==='mfa'){let r;try{r=await api('POST','/api/auth/mfa',{code:fd.get('code'),trust:!!fd.get('trust')})}catch(e){const er=f.querySelector('#ferr');if(er){er.textContent=e.message;return}throw e}
-      if(r.backupCodes){U.newCodes=r.backupCodes;U.pendingStaff=r.staff;U.step=null;render();return}
-      if(r.backupLeft!=null&&r.backupLeft<=3)setTimeout(()=>toast(`Only ${r.backupLeft} backup codes left. Make new ones in “My sign-in”.`),600);
-      await signedIn(r.staff)}
+      afterCheck(r);return}
     if(kind==='inquiry'){const err=$('#ferr');if(!fd.get('consent')){err.textContent='Please tick the box so we can reply to you.';return}
       const r=await api('POST','/api/public/inquiries',{type:fd.get('type'),name:fd.get('name'),email:fd.get('email'),message:fd.get('message'),phone:fd.get('phone'),org:fd.get('org'),country:fd.get('country'),giving:fd.get('giving'),university:fd.get('university'),pillars:fd.getAll('pillars'),support:fd.getAll('support'),consent:true,website:fd.get('website'),source:U.prefill?'#involved':'#contact'});
       U.token=r.token;U.conv=null;U.lastOwner='';U.lastReply=`Your private conversation link:\n${location.origin}/conversation?c=${encodeURIComponent(r.token)}`;U.prefill='';navigate('thanks')}
@@ -966,6 +997,8 @@ document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.
     logout:()=>api('POST','/api/auth/logout').then(()=>{U.user=null;U.role=null;U.step=null;U.signin=null;U.team=null;U.codesShown=null}),
     tab:()=>b.dataset.tab==='audit'?api('GET','/api/admin/audit').then(r=>{S.audit=r;U.tab='audit'}):b.dataset.tab==='account'?loadSignin().then(()=>{U.tab='account';U.codesShown=null}):null,
     useBackup:()=>{U.useBackup=!U.useBackup},
+    toSignup:()=>{U.step='signup'},toLogin:()=>{U.step=null;clearInterval(watchMail.t)},
+    resendMail:()=>api('POST','/api/auth/mfa/resend').then(r=>{U.mailTo=r.to;toast('Sent. Use the code in the newest email.')}),
     codesDone:()=>{U.newCodes=null;U.codesShown=null;const st=U.pendingStaff;U.pendingStaff=null;return st?signedIn(st):loadSignin()},
     printCodes:()=>{window.print()},
     newCodes:()=>api('POST','/api/auth/backup-codes').then(r=>{U.codesShown=r.backupCodes;return loadSignin()}),
@@ -976,7 +1009,7 @@ document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.
   };
   if(!H[a]||(a==='tab'&&!['audit','account'].includes(b.dataset.tab)))return;
   ev.preventDefault();ev.stopImmediatePropagation();
-  try{await H[a]();if(!['csv','sync','restore'].includes(a)){if(!['tab','useBackup','codesDone','printCodes','newCodes','forgetPhones','resetMfa','staffOff'].includes(a))await refresh();else render()}}catch(e){fail(e)}
+  try{await H[a]();if(!['csv','sync','restore'].includes(a)){if(!['tab','useBackup','toSignup','toLogin','resendMail','codesDone','printCodes','newCodes','forgetPhones','resetMfa','staffOff'].includes(a))await refresh();else render()}}catch(e){fail(e)}
 },true);
 
 document.addEventListener('change',async ev=>{if(!U.api)return;const t=ev.target,a=t.dataset.act;
@@ -985,6 +1018,13 @@ document.addEventListener('change',async ev=>{if(!U.api)return;const t=ev.target
   if(a!=='status'&&a!=='owner')return;ev.stopImmediatePropagation();
   try{await api('PATCH',`/api/admin/inquiries/${t.dataset.id}`,a==='status'?{status:t.value}:{owner:STAFF_IDS[t.value]||null});await refresh()}catch(e){fail(e)}},true);
 
+/* After the second check passes (typed code, backup code, or "Yes, it's me" tapped in the email) */
+function afterCheck(r){clearInterval(watchMail.t);if(r.backupCodes){U.newCodes=r.backupCodes;U.pendingStaff=r.staff;U.step=null;render();return}
+  if(r.backupLeft!=null&&r.backupLeft<=3)setTimeout(()=>toast(`Only ${r.backupLeft} backup codes left. Make new ones in “My sign-in”.`),600);
+  signedIn(r.staff)}
+/* While the "check your email" screen is open, ask every few seconds whether the button in the email was tapped */
+function watchMail(){clearInterval(watchMail.t);watchMail.t=setInterval(async()=>{if(U.step!=='email'||document.hidden)return;
+  try{const tr=document.querySelector('form[data-form=mfa] [name=trust]'),r=await api('POST','/api/auth/mfa/check',{trust:tr?tr.checked:true});if(r.approved){toast('You’re signed in');afterCheck(r)}}catch(e){}},4000)}
 async function signedIn(st){U.user=st.name;U.role=st.role;U.step=null;U.useBackup=false;U.tab='today';
   if(st.role==='field'){if(!U.back)U.back='field'}else await loadAdmin();
   if(U.back){const g=U.back;U.back=null;navigate(g)}render();apiSync();loadMine(true)}
@@ -992,6 +1032,7 @@ async function loadSignin(){try{U.signin=await api('GET','/api/auth/backup-codes
   if(can('admin'))try{U.team=await api('GET','/api/admin/staff/all')}catch(e){U.team=null}}
 async function restoreStaff(){
   const me=await api('GET','/api/auth/me');
+  if(me.staff&&me.backupCodes){U.newCodes=me.backupCodes;U.pendingStaff=me.staff;U.user=null;U.role=null;return}
   U.user=me.staff?.name||null;
   U.role=me.staff?.role||null;
 }

@@ -12,7 +12,7 @@
 
 BEGIN;
 
-DROP TABLE IF EXISTS trusted_device, staff_backup_code, app_setting, audit_log, spending_line, document, board_member, site_contact,
+DROP TABLE IF EXISTS login_challenge, trusted_device, staff_backup_code, app_setting, audit_log, spending_line, document, board_member, site_contact,
   milestone, rubric_score, university_application, university_problem,
   page_version, page_content, inquiry_note, inquiry_message, inquiry_support, inquiry_pillar,
   inquiry, contact, consent_person, consent, photo, entry_metric, field_entry, metric, place, pillar,
@@ -233,6 +233,17 @@ CREATE TABLE milestone (
 );
 
 -- ---------- who did what ----------
+CREATE TABLE login_challenge (                 -- one email sign-in check: a 6-digit code and a "Yes, it's me" link
+  challenge_id TEXT PRIMARY KEY,
+  staff_id   INTEGER NOT NULL REFERENCES staff_user(staff_id) ON DELETE CASCADE,
+  code_hash  TEXT NOT NULL,
+  token_hash TEXT NOT NULL,
+  attempts   INTEGER NOT NULL DEFAULT 0,
+  approved_at TIMESTAMPTZ,
+  used_at    TIMESTAMPTZ,
+  expires_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 CREATE TABLE staff_backup_code (               -- one-time codes for signing in without the authenticator app
   code_id   INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   staff_id  INTEGER NOT NULL REFERENCES staff_user(staff_id) ON DELETE CASCADE,

@@ -45,6 +45,19 @@ const STEPS = [
     expires_at TIMESTAMPTZ NOT NULL,
     last_used_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
+  // 2026-12: sign in with a code sent by email, and staff can make their own account with a work email.
+  `ALTER TABLE staff_user ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ`,
+  `ALTER TABLE staff_user ADD COLUMN IF NOT EXISTS self_signup BOOLEAN NOT NULL DEFAULT false`,
+  `CREATE TABLE IF NOT EXISTS login_challenge (
+    challenge_id TEXT PRIMARY KEY,
+    staff_id   INTEGER NOT NULL REFERENCES staff_user(staff_id) ON DELETE CASCADE,
+    code_hash  TEXT NOT NULL,
+    token_hash TEXT NOT NULL,
+    attempts   INTEGER NOT NULL DEFAULT 0,
+    approved_at TIMESTAMPTZ,
+    used_at    TIMESTAMPTZ,
+    expires_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
 ];
 
 module.exports = async function migrate() {
