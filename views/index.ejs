@@ -174,7 +174,7 @@ pre{white-space:pre-wrap;background:var(--sand);padding:14px;border-radius:12px;
 [hidden]{display:none!important}
 body.fieldmode>header{position:static;border:0}
 .demo-note{background:var(--straw);padding:10px max(5vw,18px);font-size:15px;text-align:center}
-.bcodes{columns:2;gap:18px;padding-left:22px;margin:10px 0;font-size:18px;line-height:1.9}.bcodes code{font-weight:700;letter-spacing:.06em}
+.bcodes{columns:2 150px;gap:18px;padding-left:22px;margin:10px 0;font-size:18px;line-height:1.9}.bcodes code{font-weight:700;letter-spacing:.06em}
 .mailnote{display:flex;gap:12px;align-items:flex-start;background:var(--blush);border-radius:14px;padding:14px;margin:4px 0 14px}.mailnote>span{flex:none;width:34px;font-size:26px;line-height:1.1;text-align:center}
 .orline{display:flex;align-items:center;gap:10px;margin:18px 0 10px;color:var(--mute);font-size:14.5px}.orline::before,.orline::after{content:'';flex:1;height:1px;background:var(--line)}
 .spin{display:inline-block;width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--teal);border-radius:50%;vertical-align:-1px;animation:spin 1s linear infinite}
@@ -281,6 +281,7 @@ label .reqtag{margin-left:6px;vertical-align:1px}
 .pbtn i{font-style:normal;font-weight:700;color:var(--teal);font-size:20px;width:22px;text-align:center}
 .pbtn.on{border-color:var(--teal);background:var(--blush)}
 .pchosen{display:flex;flex-direction:column;gap:2px;background:var(--blush);border-left:5px solid var(--teal);border-radius:12px;padding:12px 14px;margin-bottom:6px}.pchosen b{font-size:18px;color:var(--navy)}.pchosen .muted{font-size:13.5px}
+.fsign{max-width:460px;margin:8px auto}.fsign form label{margin-top:10px}.fsign input{font-size:17px}
 .fh1{font:700 23px/1.25 Lora,Georgia,serif;color:var(--navy);margin:16px 2px 10px}
 .fexplain{background:var(--bg);border-left:5px solid var(--reef);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:16.5px;line-height:1.5}
 .fempty{background:var(--bg);border-radius:16px;padding:18px;text-align:center;color:var(--green);font-weight:600;box-shadow:var(--shadow)}
@@ -931,20 +932,23 @@ const backupList=codes=>`<div class="card" style="margin-top:12px"><h2 style="ma
   <p>If you don’t have your phone, each code below lets you sign in <b>one time</b>. Write them down or print them and keep them somewhere safe. You will not see them again.</p>
   <ol class="bcodes">${codes.map(c=>`<li><code>${c}</code></li>`).join('')}</ol>
   <div class="row" style="gap:10px;margin-top:12px"><button type="button" class="ghost" data-act="printCodes">Print</button><button type="button" data-act="codesDone">I saved them — continue</button></div></div>`;
-V.admin=()=>{if(!U.api)return _adminView();
-  if(U.newCodes)return `<section class="band"><div class="wrap form" style="max-width:520px"><h1>You’re signed in</h1>${backupList(U.newCodes)}</div></section>`;
-  if(U.user&&U.role==='field')return `<section class="band"><div class="wrap form" style="max-width:480px"><h1>Hi ${esc(U.user)}</h1><p>Your account is for the <b>field app</b>. Use it to send reports from the field.</p><a class="btn" href="${SITEURLS?SITEURLS.field+'/':'/field'}" style="width:100%;text-align:center">Open the field app</a>
-   <div class="row" style="gap:10px;margin-top:14px"><button class="ghost" data-act="tab" data-tab="account">My sign-in</button><button class="ghost" data-act="logout">Log out</button></div>${U.tab==='account'?`<div style="margin-top:18px">${A.account()}</div>`:''}</div></section>`;
-  if(U.user)return _adminView();
-  if(U.signupOpen==null&&!U.signupAsked){U.signupAsked=1;api('GET','/api/auth/signup-info').then(r=>{U.signupOpen=r.open;U.signupDomains=r.domains;if(!U.user&&!U.step)render()}).catch(()=>{})}
-  return `<section class="band"><div class="wrap form" style="max-width:440px"><h1>${U.step==='signup'?'Make a staff account':'Staff login'}</h1><p class="muted">For SR&amp;C staff and board. Donors don’t need an account.</p>
-  ${U.step==='mfa-setup'?codeForm(true):U.step==='mfa'?codeForm(false):U.step==='email'?emailForm():U.step==='signup'?signupForm()
+/* The sign-in steps (password, then the emailed code), used by Staff admin and the field app */
+const askSignup=()=>{if(U.signupOpen==null&&!U.signupAsked){U.signupAsked=1;api('GET','/api/auth/signup-info').then(r=>{U.signupOpen=r.open;U.signupDomains=r.domains;if(!U.user&&!U.step)render()}).catch(()=>{})}};
+const signInBody=()=>U.step==='mfa-setup'?codeForm(true):U.step==='mfa'?codeForm(false):U.step==='email'?emailForm():U.step==='signup'?signupForm()
   :`<form data-form="login"><label for="l-e">Email or username</label><input id="l-e" name="email" type="text" required autocomplete="username" autocapitalize="off" spellcheck="false"><label for="l-p">Password</label><input id="l-p" name="pw" type="password" required autocomplete="current-password">
    <label class="check" style="margin-top:12px"><input type="checkbox" name="remember" checked> Keep me signed in on this phone</label>
    <p class="muted" style="font-size:14.5px;margin:6px 0 0">You will hardly ever need to sign in again. Reports send by themselves when you get signal. Untick on a shared computer.</p>
    <p id="ferr" role="alert" style="color:var(--red);font-weight:600;margin:8px 0 0"></p>
    <button style="margin-top:12px;width:100%">Continue</button>
-   ${U.signupOpen?`<div class="orline"><span>New to SR&amp;C?</span></div><button type="button" class="ghost" data-act="toSignup" style="width:100%">Make a staff account</button>`:''}</form>`}</div></section>`};
+   ${U.signupOpen?`<div class="orline"><span>New to SR&amp;C?</span></div><button type="button" class="ghost" data-act="toSignup" style="width:100%">Make a staff account</button>`:''}</form>`;
+V.admin=()=>{if(!U.api)return _adminView();
+  if(U.newCodes)return `<section class="band"><div class="wrap form" style="max-width:520px"><h1>You’re signed in</h1>${backupList(U.newCodes)}</div></section>`;
+  if(U.user&&U.role==='field')return `<section class="band"><div class="wrap form" style="max-width:480px"><h1>Hi ${esc(U.user)}</h1><p>Your account is for the <b>field app</b>. Use it to send reports from the field.</p><a class="btn" href="${SITEURLS?SITEURLS.field+'/':'/field'}" style="width:100%;text-align:center">Open the field app</a>
+   <div class="row" style="gap:10px;margin-top:14px"><button class="ghost" data-act="tab" data-tab="account">My sign-in</button><button class="ghost" data-act="logout">Log out</button></div>${U.tab==='account'?`<div style="margin-top:18px">${A.account()}</div>`:''}</div></section>`;
+  if(U.user)return _adminView();
+  askSignup();
+  return `<section class="band"><div class="wrap form" style="max-width:440px"><h1>${U.step==='signup'?'Make a staff account':'Staff login'}</h1><p class="muted">For SR&amp;C staff and board. Donors don’t need an account.</p>
+  ${signInBody()}</div></section>`};
 
 /* Private donor conversation. Older hash links are supported by the router. */
 const _convView=V.conversation;
@@ -1026,7 +1030,7 @@ document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.
     csv:()=>{location.href='/api/admin/inquiries.csv'},
     draft:()=>api('PUT','/api/admin/content/mission',{body:$('#mission').value,publish:false}).then(()=>toast('Draft saved')),
     publish:()=>api('PUT','/api/admin/content/mission',{body:$('#mission').value,publish:true}).then(()=>toast('Published')),
-    logout:()=>api('POST','/api/auth/logout').then(()=>{U.user=null;U.role=null;U.step=null;U.signin=null;U.team=null;U.codesShown=null}),
+    logout:()=>api('POST','/api/auth/logout').then(()=>{U.user=null;U.role=null;try{localStorage.removeItem(WHO)}catch{};U.step=null;U.signin=null;U.team=null;U.codesShown=null}),
     tab:()=>b.dataset.tab==='audit'?api('GET','/api/admin/audit').then(r=>{S.audit=r;U.tab='audit'}):b.dataset.tab==='account'?loadSignin().then(()=>{U.tab='account';U.codesShown=null}):null,
     useBackup:()=>{U.useBackup=!U.useBackup},
     toSignup:()=>{U.step='signup'},toLogin:()=>{U.step=null;clearInterval(watchMail.t)},
@@ -1057,17 +1061,26 @@ function afterCheck(r){clearInterval(watchMail.t);if(r.backupCodes){U.newCodes=r
 /* While the "check your email" screen is open, ask every few seconds whether the button in the email was tapped */
 function watchMail(){clearInterval(watchMail.t);watchMail.t=setInterval(async()=>{if(U.step!=='email'||document.hidden)return;
   try{const tr=document.querySelector('form[data-form=mfa] [name=trust]'),r=await api('POST','/api/auth/mfa/check',{trust:tr?tr.checked:true});if(r.approved){toast('You’re signed in');afterCheck(r)}}catch(e){}},4000)}
-async function signedIn(st){U.user=st.name;U.role=st.role;U.step=null;U.useBackup=false;U.tab='today';
-  if(st.role==='field'){if(!U.back)U.back='field'}else await loadAdmin();
-  if(U.back){const g=U.back;U.back=null;navigate(g)}render();apiSync();loadMine(true)}
+async function signedIn(st){U.user=st.name;U.role=st.role;U.step=null;U.useBackup=false;U.tab='today';rememberWho();
+  const inField=currentScreen()==='field';
+  if(st.role==='field'){if(!U.back&&!inField)U.back='field'}else await loadAdmin();
+  if(U.back&&!inField){const g=U.back;U.back=null;navigate(g)}else U.back=null;render();apiSync();loadMine(true)}
 async function loadSignin(){try{U.signin=await api('GET','/api/auth/backup-codes')}catch(e){U.signin=null}
   if(can('admin'))try{U.team=await api('GET','/api/admin/staff/all')}catch(e){U.team=null}}
 {const bq=new URLSearchParams(location.search).get('back');if(bq==='field')U.back='field'}
+const WHO='srca-who';
+const rememberWho=()=>{try{U.user?localStorage.setItem(WHO,JSON.stringify({name:U.user,role:U.role})):localStorage.removeItem(WHO)}catch{}};
 async function restoreStaff(){
-  const me=await api('GET','/api/auth/me');
+  let me;
+  try{me=await api('GET','/api/auth/me')}
+  catch(e){ /* no signal: trust the last sign-in on this phone, so the field app still opens offline */
+    let last=null;try{last=JSON.parse(localStorage.getItem(WHO)||'null')}catch{}
+    if(last){U.user=last.name;U.role=last.role}U.authChecked=last?true:'offline';throw e}
+  U.authChecked=true;
   if(me.staff&&me.backupCodes){U.newCodes=me.backupCodes;U.pendingStaff=me.staff;U.user=null;U.role=null;return}
   U.user=me.staff?.name||null;
   U.role=me.staff?.role||null;
+  rememberWho();
 }
 async function boot(){
   U.api=true;

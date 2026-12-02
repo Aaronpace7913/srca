@@ -13,6 +13,7 @@
 const FL={en:{title:'SR&C Field',online:'Online',offline:'No signal',checking:'Checking…',sim:'No signal (test)',
   tabNew:'New report',tabWait:'Not sent yet',tabSent:'Sent',
   allSent:'All your reports are sent',waitingN:'saved on this phone, not sent yet',autoSend:'They will send by themselves when you have signal. You don’t need to do anything.',sendNow:'Send now',
+  signInTitle:'Sign in',signInWhy:'Sign in one time on this phone. After that, the app stays signed in for about 6 months, even with no signal.',signInNeedsSignal:'You need signal the first time you sign in. After that the app works with no signal.',makeAcct:'Make an account',
   signIn:'Sign in to send',signInFirst:'Sign in one time so your reports can send.',needsFixLong:'needs fixing. Tap it to fix it.',
   start:'What do you want to report?',startHint:'Pick one. We will ask a few short questions, one at a time.',
   waitTitle:'Not sent yet',waitHelp:'These reports are safe on this phone. They have not reached the office yet. They will send by themselves when you have signal.',waitNone:'Nothing is waiting. Every report has reached the office.',
@@ -41,6 +42,7 @@ const FL={en:{title:'SR&C Field',online:'Online',offline:'No signal',checking:'C
  pij:{title:'SR&C Field',online:'Online',offline:'Nomoa signal',checking:'Lukim…',sim:'Nomoa signal (test)',
   tabNew:'Niu ripot',tabWait:'No go yet',tabSent:'Go finis',
   allSent:'Evri ripot hem go finis',waitingN:'stap long fon, no go yet',autoSend:'Bae olketa go seleva taem signal hem kam bak.',sendNow:'Sendim nao',
+  signInTitle:'Sain in',signInWhy:'Sain in wanfala taem long fon ia. Bihaen, app bae stap sain in kolsap 6 mans, nomata nomoa signal.',signInNeedsSignal:'Iu nidim signal long fes taem iu sain in.',makeAcct:'Mekem akaont',
   signIn:'Sain in fo sendim',signInFirst:'Sain in wanfala taem fo sendim olketa.',needsFixLong:'nidim fiks. Tapim hem.',
   start:'Wanem nao iu laek ripotim?',startHint:'Pikim wanfala. Bae iumi askem smol kwestin, wanfala wanfala.',
   waitTitle:'No go yet',waitHelp:'Olketa ripot ia sef long fon. Olketa no kasem ofis yet. Bae olketa go seleva taem signal hem kam.',waitNone:'Nating hem weit. Evri ripot hem kasem ofis.',
@@ -103,7 +105,17 @@ const netBadge=()=>`<button class="netbadge ${U.net}" data-net data-f="ping" ari
 U.ftab=U.ftab||'new';
 V.field=()=>`<div class="fapp"><header class="fhead"><a href="#field" data-f="home" class="fbrand"><img src="/brand/logo/svg/srca-icon-color.svg" alt="" width="30" height="30"><span>${ft('title')}</span></a>
  <div class="row" style="gap:6px">${netBadge()}<button class="langbtn" data-f="lang" aria-label="Language">${U.lang==='en'?'Pijin':'English'}</button></div></header>
- <main class="fbody">${U.rp?wizard(U.rp):U.ftab==='wait'?waitTab():U.ftab==='sent'?sentTab():fieldHome()}</main>${U.rp?'':ftabs()}${U.tally?tallyView():''}</div>`;
+ ${needSignIn()?`<main class="fbody">${fieldSignIn()}</main>`:`<main class="fbody">${U.rp?wizard(U.rp):U.ftab==='wait'?waitTab():U.ftab==='sent'?sentTab():fieldHome()}</main>${U.rp?'':ftabs()}`}${U.tally?tallyView():''}</div>`;
+/* Sign in once, right here. "Keep me signed in" and "Don't ask again on this phone" are ticked,
+   so it lasts about 6 months (and renews each time the app is used). After that first sign-in
+   the app also opens with no signal. */
+const needSignIn=()=>U.api&&U.authChecked&&!U.user;
+function fieldSignIn(){askSignup();
+ if(U.newCodes)return `<div class="fcard fsign">${backupList(U.newCodes)}</div>`;
+ return `<div class="fcard fsign"><h1 class="fh1" style="margin-top:0">${U.step==='signup'?ft('makeAcct'):ft('signInTitle')}</h1>
+  ${U.step?'':`<p class="fexplain">${ft('signInWhy')}</p>`}
+  ${U.authChecked==='offline'&&!U.step?`<p class="ferr">📶 ${ft('signInNeedsSignal')}</p>`:''}
+  ${signInBody()}</div>`}
 const ftabs=()=>{const n=S.queue.length,fix=S.queue.some(q=>q.problem);
  const t=(k,ic,l,badge)=>`<button class="${U.ftab===k?'on':''}" data-f="ftab" data-k="${k}" aria-current="${U.ftab===k?'page':'false'}">${ic}<span>${l}</span>${badge||''}</button>`;
  return `<nav class="ftabs" aria-label="Field app">${t('new','<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>',ft('tabNew'))}
