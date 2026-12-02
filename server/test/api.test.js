@@ -65,11 +65,43 @@ const ok = m => console.log('  ✓', m);
   assert.equal(r.body.saved.length, 0); assert.equal(r.body.duplicates.length, 10); ok('retrying the same batch creates 0 duplicates');
   r = await admin('GET', '/api/admin/entries?status=pending'); assert.equal(r.body.length, 10); assert.equal(r.body[0].photos.length, 1); ok('all 10 appear in the admin review queue (photo included)');
 
+  // Acceptance test as the current app does it: 10 reports with photos made in airplane mode. The reports
+  // go first (photosPending), then each photo is sent on its own; one upload is repeated as if the
+  // connection dropped. Everything arrives once.
+  const realJpeg = 'data:image/jpeg;base64,' + Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200, 7), Buffer.from([0xff, 0xd9])]).toString('base64');
+  const air = Array.from({ length: 10 }, (_, i) => ({ form: 2, cid: crypto.randomUUID(), ref: 'wash', pillar: 'needs', type: 'served', date: '2026-12-01', m: { wash: 1, washPeople: 5, served: 5 }, note: 'Airplane ' + (i + 1), lat: -9.5, lng: 160.1,
+    photosPending: 2, photoStart: 0, ...(i % 2 ? { noPeople: true } : { people: [{ name: 'Mary K.', agreed: true }] }) }));
+  r = await admin('POST', '/api/field/entries', { entries: air }); assert.equal(r.body.saved.length, 10);
+  for (const e of air) for (const pid of ['p0', 'p1']) { r = await admin('POST', `/api/field/entries/${e.cid}/photos`, { data: realJpeg, photoId: pid }); assert.equal(r.status, 200); }
+  r = await admin('POST', `/api/field/entries/${air[0].cid}/photos`, { data: realJpeg, photoId: 'p1' }); assert.ok(r.body.duplicate);
+  r = await admin('POST', '/api/field/entries', { entries: air }); assert.equal(r.body.duplicates.length, 10);
+  r = await admin('GET', '/api/admin/entries?status=pending'); const mine10 = r.body.filter(e => /^Airplane /.test(e.note || ''));
+  assert.equal(mine10.length, 10); assert.ok(mine10.every(e => e.photos.length === 2));
+  ok('acceptance: 10 airplane-mode reports with 2 photos each arrive once; a repeated photo upload is ignored');
+  r = await admin('POST', `/api/field/entries/${air[0].cid}/photos`, { data: 'data:image/jpeg;base64,' + Buffer.from('<svg>').toString('base64'), photoId: 'p9' }); assert.equal(r.status, 400);
+  r = await admin('POST', '/api/field/entries', { entries: [{ form: 2, cid: crypto.randomUUID(), ref: 'wash', pillar: 'needs', type: 'visit', date: '2026-12-01', m: {}, photosPending: 1 }] });
+  assert.equal(r.body.rejected.length, 1); ok('photos need each person’s consent, or “no people in these photos”; a fake image is refused');
+
   // Flexible report: a place we don't list yet, several activities, counts.
   r = await admin('POST', '/api/field/entries', { entries: [{ cid: crypto.randomUUID(), placeLabel: 'Tenaru village', pillar: 'needs', activities: ['visit', 'helped', 'food'], type: 'served', date: '2026-12-02', m: { served: 37 }, lat: -9.42, lng: 160.2 }] });
   assert.equal(r.body.saved.length, 1); ok('report from an unlisted village with 3 activities saved');
   r = await admin('GET', '/api/admin/entries?status=pending'); const tv = r.body.find(e => e.placeLabel === 'Tenaru village');
   assert.ok(tv && tv.pillar === 'needs' && tv.activities.length === 3 && tv.m.served === 37); ok('admin sees the village name, focus area, activities and count');
+
+  // Conflict: two people change the same report before syncing. Nothing is lost: staff see both and choose.
+  const cc = air[2].cid;
+  r = await admin('GET', '/api/field/mine'); const v1 = r.body.find(e => e.cid === cc).version;
+  r = await admin('POST', '/api/field/entries', { entries: [{ ...air[2], edit: true, baseVersion: v1, m: { wash: 1, washPeople: 6, served: 6 }, note: 'Airplane 3 (first fix)' }] });
+  assert.equal(r.body.saved.length, 1); assert.equal((r.body.conflicts || []).length, 0);
+  r = await admin('POST', '/api/field/entries', { entries: [{ ...air[2], edit: true, baseVersion: v1, m: { wash: 1, washPeople: 8, served: 8 }, note: 'Airplane 3 (second fix)' }] });
+  assert.equal(r.body.conflicts.length, 1);
+  r = await admin('GET', '/api/admin/entries?status=pending'); let ce = r.body.find(e => e.cid === cc);
+  assert.ok(ce.conflict && ce.conflict.length === 2 && ce.conflict[0].note === 'Airplane 3 (first fix)' && ce.conflict[1].note === 'Airplane 3 (second fix)');
+  r = await viewer('POST', `/api/admin/entries/${ce.id}/resolve`, { keep: String(ce.conflict[1].id) }); assert.equal(r.status, 403);
+  r = await admin('POST', `/api/admin/entries/${ce.id}/resolve`, { keep: String(ce.conflict[1].id) }); assert.equal(r.status, 200);
+  r = await admin('GET', '/api/admin/entries?status=pending'); ce = r.body.find(e => e.cid === cc);
+  assert.ok(!ce.conflict && ce.m.washPeople === 8 && ce.note === 'Airplane 3 (second fix)');
+  ok('two people change the same report: both versions kept, staff choose one, nothing lost');
 
   // Editing a report after it synced.
   const tvEdit = { cid: tv.cid, edit: true, placeLabel: 'Tenaru village', pillar: 'needs', activities: ['visit', 'food'], type: 'served', date: '2026-12-02', m: { served: 41, food: 12 }, note: 'Counted again', photos: [tinyJpeg], photoStart: 0, story: false, consentBy: 'Village chief' };

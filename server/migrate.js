@@ -107,6 +107,17 @@ const STEPS = [
     sent        INTEGER NOT NULL DEFAULT 0,
     failed      INTEGER NOT NULL DEFAULT 0,
     last_error  TEXT)`,
+  // 2026-12: edit conflicts. Each report has a version number; an edit made from an older version is
+  // kept as a second version for staff to choose, instead of silently replacing the newer one.
+  `ALTER TABLE field_entry ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 1`,
+  `CREATE TABLE IF NOT EXISTS field_entry_conflict (
+    conflict_id  INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    entry_id     INTEGER NOT NULL REFERENCES field_entry(entry_id) ON DELETE CASCADE,
+    data         JSONB NOT NULL,
+    staff_id     INTEGER REFERENCES staff_user(staff_id),
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    resolved_at  TIMESTAMPTZ,
+    resolved_by  INTEGER REFERENCES staff_user(staff_id))`,
 ];
 
 // Keep the project board's challenges in step with server/challenges.js (matched by slug, or by

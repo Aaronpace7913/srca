@@ -276,6 +276,7 @@ label .reqtag{margin-left:6px;vertical-align:1px}
 .hint{color:var(--mute);font-size:14.5px;margin:6px 0 0}
 .gpswrap{margin-top:12px}.gps.off{color:var(--red);flex-wrap:wrap}
 .auto{color:var(--mute);font-size:14.5px;margin:4px 4px 12px;line-height:1.5}
+.chint{margin:2px 0 6px;font-size:14.5px;color:var(--mute);line-height:1.4}.nopeople{margin:0 0 12px;padding:10px 12px;background:var(--sand);border-radius:12px}
 .person-row{padding:10px 0 12px;border-bottom:1px solid var(--line);margin-bottom:10px}.person-row label:first-child{margin-top:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .fapp select{min-height:52px;font-size:17px}.fapp select.empty{color:var(--mute)}.fapp select:disabled{opacity:1;background:var(--sand);color:var(--ink)}
@@ -376,6 +377,7 @@ button.bad-ghost{border-color:var(--red);color:var(--red);background:var(--bg)}
 .qside section{padding:12px 16px;border-bottom:1px solid var(--line)}.qside section:last-child{border-bottom:0}
 .qs-h{font:700 13px/1.2 'Source Sans 3',sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0 0 8px}
 .qs-h label{font:inherit;color:inherit;margin:0}.qside a{overflow-wrap:anywhere}
+.qrow.closed{background:var(--sand);opacity:.78}.qrow.closed b{color:var(--mute)}.closed-tag{background:light-dark(#e6e2da,#3a3631);color:var(--ink);font-weight:700}.qrow.overdue{border-color:var(--red);box-shadow:inset 4px 0 var(--red)}.qchip.alert{border-color:var(--red);color:var(--red)}
 .qnote{margin:0 0 6px;font-size:14.5px;background:var(--sand);border-radius:10px;padding:6px 10px}
 @media(max-width:1000px){.qlayout{grid-template-columns:1fr}.qside{position:static}}
 .review-acts{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
@@ -815,7 +817,20 @@ S.site=S.site||{contacts:[],board:[],docs:[],spend:[],spendNote:''};
 /* UI-only state (not saved) */
 const U={role:null,user:null,mfa:false,tab:'today',open:null,f:{type:'',status:'',pillar:'',owner:''},focus:null,prefill:'',airplane:false,rp:null,tally:null,lang:'en',me:null,rec:null};
 const STAFF=['Mele (Partnerships)','John (Programs)','Grace (Finance)'];
-const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(S))}catch{try{const s2={...S,queue:S.queue.map(q=>({...q,photos:[],voice:null}))};localStorage.setItem(STORE,JSON.stringify(s2))}catch{}}};
+/* Photos and voice recordings waiting to send are kept in IndexedDB, which can hold far more than
+   localStorage (about 5 MB). The rest of the report stays in localStorage. Nothing is dropped: if
+   IndexedDB isn't available, everything stays in localStorage as before. */
+const MEDIA=(()=>{let dbp=null;const open=()=>dbp||(dbp=new Promise((ok,no)=>{try{const r=indexedDB.open('srca-media',1);r.onupgradeneeded=()=>r.result.createObjectStore('media');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}));
+  const run=(mode,fn)=>open().then(db=>new Promise((ok,no)=>{const tx=db.transaction('media',mode),st=tx.objectStore('media'),out=fn(st);tx.oncomplete=()=>ok(out&&out.result);tx.onerror=()=>no(tx.error)}));
+  return {ok:'indexedDB' in window,put:(k,v)=>run('readwrite',st=>st.put(v,k)),get:k=>run('readonly',st=>st.get(k)),keys:()=>run('readonly',st=>st.getAllKeys()),del:k=>run('readwrite',st=>st.delete(k))}})();
+let mediaChain=Promise.resolve();
+function saveMedia(){if(!MEDIA.ok)return;const items=S.queue.map(q=>[q.cid,{photos:q.photos||[],voice:q.voice||null}]);
+  mediaChain=mediaChain.then(async()=>{for(const [k,v] of items)await MEDIA.put(k,v);const keep=new Set(items.map(x=>x[0]));for(const k of await MEDIA.keys())if(!keep.has(k))await MEDIA.del(k)}).catch(()=>{MEDIA.ok=false;save()})}
+const save=()=>{if(MEDIA.ok)saveMedia();
+  const slim=MEDIA.ok?{...S,queue:S.queue.map(q=>({...q,photos:[],voice:null,media:(q.photos||[]).length||q.voice?1:0}))}:S;
+  try{localStorage.setItem(STORE,JSON.stringify(slim))}catch{try{localStorage.setItem(STORE,JSON.stringify({...S,queue:S.queue.map(q=>({...q,photos:[],voice:null,media:1})),entries:[],mineCache:[]}))}catch{}}};
+/* Put the photos back onto waiting reports when the app opens. Syncing waits for this. */
+const mediaReady=(async()=>{if(!MEDIA.ok||!S.queue.some(q=>q.media))return;try{for(const q of S.queue){if(!q.media)continue;const m=await MEDIA.get(q.cid);if(m){q.photos=m.photos||[];q.voice=m.voice||null}delete q.media}}catch{}})();
 const log=what=>S.audit.unshift({when:new Date().toLocaleString(),who:U.user?U.user+' ('+U.role+')':'Website',what});
 
 /* ============ helpers ============ */
@@ -832,7 +847,10 @@ const total=k=>approved().reduce((s,e)=>s+(+e.m[k]||0),0);
 const asOf=()=>approved().map(e=>e.date).sort().pop();
 const publicStories=()=>approved().filter(e=>e.story&&(U.api?e.postToStories:S.consents.some(c=>c.entry===e.id&&!c.withdrawn&&(!c.child||c.guardian))));
 const mline=m=>Object.entries(m||{}).filter(([,v])=>v!==''&&v!=null).map(([k,v])=>`${fmt(v)} ${esc(METRIC[k]||k)}`).join(' · ');
-const late=q=>!q.responded&&bdays(q.date)>5&&q.status!=='Closed';
+/* Overdue: the person wrote last and no staff member has answered for 5 or more business days
+   (the automatic reply doesn't count). Closed conversations are never overdue. */
+const waitDays=q=>{const l=lastFrom(q);return l.from==='donor'?bdays(l.at||l.date||q.date):0};
+const late=q=>q.status!=='Closed'&&!q.spam&&lastFrom(q).from==='donor'&&waitDays(q)>=5;
 const lastFrom=q=>[...q.thread].reverse().find(m=>!m.auto)||{}; /* the automatic reply doesn't count as a staff answer */
 
 /* AI triage stub: keyword rules stand in for an AI API. Only inquiry text is sent — never beneficiary data. */
@@ -1281,16 +1299,27 @@ const loadConv=async()=>{if(!U.token)return;try{U.conv=await api('GET','/api/pub
 /* field app: send the queue to the server; saved or already-received reports leave the phone */
 async function apiSync(manual){
   /* Only staff can send reports. Until someone signs in, reports wait quietly on the phone:
-     no messages pop up on the public site, and nothing re-draws the page. */
+     no messages pop up on the public site, and nothing re-draws the page.
+     Step 1 sends the reports themselves (small, so the numbers reach the office quickly).
+     Step 2 sends their photos one at a time in the background. A dropped connection only
+     repeats the photo it was on, and each photo has its own ID so it is never stored twice. */
+  await mediaReady;
   if(!U.user||!online()||!S.queue.length||U.syncing)return;U.syncing=true;
-  const here=currentScreen()==='field';
-  try{const r=await api('POST','/api/field/entries',{entries:S.queue.map(({problem,problemDetail,...q})=>q)});
-    const done=new Set([...r.saved,...r.duplicates]),bad=new Set(r.rejected);
-    S.queue=S.queue.filter(x=>!done.has(x.cid));S.queue.forEach(x=>{x.problem=bad.has(x.cid);x.problemDetail=r.problems?.[x.cid]});S.lastSync=Date.now();save();
-    if(!S.queue.length&&r.saved.length&&U.ftab==='wait')U.ftab='sent'; /* show where the report went */
-    if(here||manual)toast((r.saved.length?`${r.saved.length} report${r.saved.length===1?'':'s'} sent to the office ✓`:'Nothing new to send')+(r.rejected.length?` · ${r.rejected.length} need${r.rejected.length===1?'s':''} fixing`:''));
+  const here=currentScreen()==='field';let sent=0,fix=0,conflicts=0;
+  try{const todo=S.queue.filter(x=>!x.synced);
+    if(todo.length){const r=await api('POST','/api/field/entries',{entries:todo.slice(0,20).map(({problem,problemDetail,photos,synced,...q})=>({...q,photosPending:(photos||[]).length,photoStart:q.photoStart||0}))});
+      const done=new Set([...r.saved,...r.duplicates]),bad=new Set(r.rejected);sent=r.saved.length;fix=r.rejected.length;conflicts=(r.conflicts||[]).length;
+      S.queue.forEach(x=>{if(done.has(x.cid)){x.synced=true;x.voice=null;x.problem=false;x.problemDetail=''}else if(bad.has(x.cid)){x.problem=true;x.problemDetail=r.problems?.[x.cid]||''}});
+      S.queue=S.queue.filter(x=>!(x.synced&&!(x.photos||[]).length));S.lastSync=Date.now();save()}
+    for(const x of S.queue.filter(x=>x.synced)){
+      while((x.photos||[]).length){if(!online())throw new Error('offline');const start=x.photoStart||0;
+        try{await api('POST',`/api/field/entries/${x.cid}/photos`,{data:x.photos[0],photoId:'p'+start})}catch(e){if(e.status===400||e.status===403||e.status===404){x.photos.shift();x.photoStart=start+1;save();continue}throw e}
+        x.photos.shift();x.photoStart=start+1;save();if(here&&!U.rp&&!U.tally){const st=$('#fstatus');if(st)st.outerHTML=statusCard()}}
+      S.queue=S.queue.filter(q=>q!==x);save()}
+    if(!S.queue.length&&sent&&U.ftab==='wait')U.ftab='sent'; /* show where the report went */
+    if((here||manual)&&(sent||fix||manual))toast((sent?`${sent} report${sent===1?'':'s'} sent to the office ✓`:'Everything is sent')+(conflicts?` · ${conflicts} changed by someone else too: a manager will choose`:'')+(fix?` · ${fix} need${fix===1?'s':''} fixing`:''));
     await loadMine(true);if(currentScreen()==='admin')await loadAdmin();
-  }catch(e){if(e.status===401){U.user=null;U.role=null}else if(here||manual)toast('Not sent yet. It is safe on this phone and will try again.')}
+  }catch(e){if(e.status===401){U.user=null;U.role=null}else if(here||manual)toast('Not all sent yet. It is safe on this phone and will keep trying.')}
   U.syncing=false;
   if(currentScreen()==='field'){if(U.rp||U.tally)paintNet();else render()}else if(currentScreen()==='admin')render();
 }
@@ -1358,6 +1387,7 @@ document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.
     reject:()=>api('POST',`/api/admin/entries/${i}/review`,{decision:'rejected'}).then(()=>toast('Marked as rejected. It stays off the public site.')),
     unreview:()=>api('POST',`/api/admin/entries/${i}/review`,{decision:'pending'}).then(()=>toast('Back to waiting for review')),
     nlTest:async()=>{const d=U.nlDraft||{},er=$('#nl-err');er.textContent='';b.disabled=true;try{const r=await api('POST','/api/admin/newsletters/test',{subject:d.subject,body:d.body});toast('Test sent to '+r.to)}catch(e){er.textContent=e.message}finally{b.disabled=false}},
+    keep:()=>api('POST',`/api/admin/entries/${i}/resolve`,{keep:b.dataset.v}).then(()=>toast('Version kept. The report is waiting for review.')),
     closeQ:()=>api('PATCH',`/api/admin/inquiries/${i}`,{status:'Closed'}).then(()=>toast('Conversation closed. If they write again it reopens.')),
     reopenQ:()=>api('PATCH',`/api/admin/inquiries/${i}`,{status:'In conversation'}).then(()=>toast('Reopened')),
     send:()=>{const t=$('#reply').value.trim();return t&&api('POST',`/api/admin/inquiries/${i}/reply`,{text:t}).then(()=>toast('Reply saved and sent'))},
@@ -1448,7 +1478,7 @@ async function boot(){
     await loadPublic();
     if(U.user)await loadAdmin();
   }catch(e){if(navigator.onLine)fail(e)}
-  if(U.token)loadConv();
+  if(U.token){U.convLoading=true;loadConv()}
   api('GET','/api/public/rates').then(r=>{if(r.sbdPerUsd){U.fx=r.sbdPerUsd;if(currentScreen()==='involved')render()}}).catch(()=>{});
   setInterval(()=>{if(S.queue.length&&online())apiSync()},15000);
   addEventListener('online',async ()=>{

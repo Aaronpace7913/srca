@@ -145,6 +145,11 @@ app.use(express.static(path.join(__dirname, 'public'), {
   },
 }));
 
+// Unknown addresses get a friendly page with a way back, instead of a bare "Cannot GET".
+app.use((req, res) => res.status(404).type('html').send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found - Solomon Rise &amp; Care</title>
+<body style="font-family:system-ui,Arial,sans-serif;max-width:520px;margin:70px auto;padding:0 20px;color:#1d2b36;line-height:1.55"><img src="/brand/logo/svg/srca-icon-color.svg" alt="" width="56" height="56">
+<h1 style="color:#1a5e7a;font-family:Georgia,serif">We can’t find that page</h1><p>The link may be old or mistyped.</p><p><a href="/" style="color:#c8323e;font-weight:700">Go to the home page</a> · <a href="/contact" style="color:#c8323e;font-weight:700">Contact us</a></p></body></html>`));
+
 // Errors: log the details for us, show a plain message to the visitor.
 app.use((err, req, res, next) => {
   console.error(err);

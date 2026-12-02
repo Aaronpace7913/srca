@@ -116,7 +116,14 @@ router.get('/entries', wrap(async (req, res) => {
     LEFT JOIN staff_user su ON su.staff_id=fe.recorded_by LEFT JOIN consent c ON c.entry_id=fe.entry_id
     WHERE ${status === 'recent' ? "fe.review_status<>'pending' AND fe.entry_type<>'baseline'" : status === 'all' ? "fe.entry_type<>'baseline'" : 'fe.review_status=$1'}
     ORDER BY ${status === 'recent' ? 'fe.reviewed_at DESC NULLS LAST LIMIT 30' : 'fe.created_at'}`, ['recent', 'all'].includes(status) ? [] : [status]);
-  res.json(rows.map(r => ({ id: 'E-' + r.entry_id, cid: r.client_id, ref: r.ref, placeLabel: r.place_label, activities: r.activities || [], edited: r.edited, pillar: r.pillar, type: r.type, date: r.date, lat: r.lat, lng: r.lng,
+  // Reports changed by two people before syncing: show the current version and each other version.
+  const ids = rows.map(r => r.entry_id);
+  const cf = ids.length ? await q(`SELECT c.conflict_id, c.entry_id, c.data, COALESCE(su.full_name,'Field staff') AS by, to_char(c.created_at,'YYYY-MM-DD HH24:MI') AS at
+    FROM field_entry_conflict c LEFT JOIN staff_user su ON su.staff_id=c.staff_id WHERE c.resolved_at IS NULL AND c.entry_id = ANY($1::int[]) ORDER BY c.created_at`, [ids]) : [];
+  const byEntry = {};
+  for (const c of cf) (byEntry[c.entry_id] ||= []).push({ id: c.conflict_id, by: c.by + ' (sent ' + c.at + ')', m: c.data.m || {}, note: c.data.note || '', date: c.data.date });
+  res.json(rows.map(r => ({ conflict: byEntry[r.entry_id] ? [{ id: 'current', by: (r.by || 'Field staff') + ' (version on file)', m: Object.fromEntries(Object.entries(r.m || {}).map(([k, v]) => [k, +v])), note: r.note || '', date: r.date }, ...byEntry[r.entry_id]] : undefined,
+    id: 'E-' + r.entry_id, cid: r.client_id, ref: r.ref, placeLabel: r.place_label, activities: r.activities || [], edited: r.edited, pillar: r.pillar, type: r.type, date: r.date, lat: r.lat, lng: r.lng,
     note: r.note, by: r.by, status: r.status, story: r.type === 'story', postToStories: r.post_to_stories, mapPhotoIds: r.map_photo_ids || [], consentBy: r.given_by, child: r.is_child, guardian: r.guardian_name, people: r.people || [], approx: r.location_approx,
     m: Object.fromEntries(Object.entries(r.m || {}).map(([k, v]) => [k, +v])), photos: (r.photo_ids || []).map(id => `/api/admin/photo/${id}`) })));
 }));
@@ -152,6 +159,26 @@ router.post('/entries/:id/review', requireRole('editor'), wrap(async (req, res) 
   if (old === null) return res.status(404).json({ error: 'Report not found.' });
   if (old === false) return res.status(400).json({ error: 'Choose photos from this report.' });
   await audit(req, `Field report E-${id} ${decision}`, `was ${old.review_status}`);
+  res.json({ ok: true });
+}));
+
+// Choose which version of a report to keep after a conflict. The other version stays in the
+// conflict table (marked resolved), so nothing is ever deleted.
+router.post('/entries/:id/resolve', requireRole('editor'), wrap(async (req, res) => {
+  const id = +String(req.params.id).replace(/\D/g, ''), choice = String(req.body.keep || '');
+  const { applyEdit } = require('./field');
+  await tx(async t => {
+    const open = await t('SELECT conflict_id, data FROM field_entry_conflict WHERE entry_id=$1 AND resolved_at IS NULL FOR UPDATE', [id]);
+    if (!open.length) throw Object.assign(new Error('This report has no versions to choose between.'), { status: 409, expose: true });
+    if (choice !== 'current') {
+      const pick = open.find(c => String(c.conflict_id) === choice);
+      if (!pick) throw Object.assign(new Error('That version was not found.'), { status: 400, expose: true });
+      const d = { ...pick.data, _people: pick.data.people || [], _noPeople: !!pick.data.noPeople };
+      await applyEdit(t, id, d, d._people.length > 0 || d._noPeople);
+    }
+    await t('UPDATE field_entry_conflict SET resolved_at=now(), resolved_by=$2 WHERE entry_id=$1 AND resolved_at IS NULL', [id, req.session.staff.id]);
+  });
+  await audit(req, `Field report E-${id} conflict resolved`, choice === 'current' ? 'kept the version on file' : `kept version #${choice}`);
   res.json({ ok: true });
 }));
 
