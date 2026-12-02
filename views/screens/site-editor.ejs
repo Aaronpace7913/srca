@@ -2,6 +2,9 @@ const editorPages=['home','about','work','work-education','work-needs','work-job
 const editorPage=page=>editorPages.includes(page)?page:'home';
 const editorColors={ink:'Ink',navy:'Navy',teal:'Teal',green:'Green',red:'Red'};
 const editor={ready:false,view:'site',owner:'mine',draft:{changes:{}},fields:new Map(),selection:null};
+const editorNavigationLocked=()=>editor.view==='site'&&!!editor.picking;
+const inlineFields=new WeakMap();
+const formatLabels={size:'Font size',bold:'Bold',underline:'Underline',color:'Text color'};
 let liveContent={};
 const originalFooter=$('#foot').innerHTML;
 
@@ -48,6 +51,13 @@ function contentPath(element,root){
 }
 const contentExcluded='svg,script,style,option,textarea,[aria-hidden="true"],[data-content-ignore],.hp,.mapstage,.map-panel-toggle,.map-steps';
 const reorderGroups='.wrap,.grid,.rows,.tabs,.timeline,.pnav,.work-nav-menu,.statrow,.values,.facts,.paths,.ticks,[data-content-order]';
+function applyTextFormat(element,{size,bold,underline,color}){
+ element.style.fontSize=Number.isInteger(size)&&size>=7&&size<=20?size/10+'em':'';
+ element.style.fontWeight=typeof bold==='boolean'?(bold?'bold':'normal'):'';
+ element.style.textDecoration=underline?'underline':'';
+ for(const name of Object.keys(editorColors))element.classList.toggle('content-color-'+name,color===name);
+ element.style.color=/^#[0-9a-f]{6}$/i.test(color||'')?color:'';
+}
 function applySiteContent(page,only=null,onlyScope=page+'/detail'){
  const editing=SITE_EDIT&&editor.ready;
  if(!editing&&!Object.keys(liveContent).length)return;
@@ -91,24 +101,20 @@ function applySiteContent(page,only=null,onlyScope=page+'/detail'){
     textNodes.forEach((node,index)=>{
      const raw=node.textContent,original=raw.trim(),base=path+'/text-'+index;
      const key=source||base+'/text',colorKey=base+'/color';
+     const format=Object.fromEntries(Object.keys(formatLabels).map(name=>[name,contentValue(base+'/'+name)]));
      if(!protectedText&&!source)node.textContent=raw.replace(original,()=>contentValue(key,original));
-     const color=contentValue(colorKey);
-     if(color&&el.hasAttribute('data-count'))el.classList.add('content-color-'+color);
-     else if(color){
-      const span=document.createElement('span');
-      span.className='content-color-'+color;
-      node.replaceWith(span);span.append(node);
+     const marker=el.hasAttribute('data-count')?el:
+      (editing&&!protectedText||Object.values(format).some(value=>value!==null))?document.createElement('span'):null;
+     if(marker&&marker!==el){node.replaceWith(marker);marker.append(node)}
+     if(marker)applyTextFormat(marker,format);
+     if(editing&&!protectedText){
+      const field={key,base,type:'text',label:original.slice(0,95),original,source:!!source,marker};
+      marker.dataset.editorPick=key;
+      inlineFields.set(marker,field);
+      editor.fields.set(key,field);
      }
-     if(editing&&!protectedText)editor.fields.set(key,{key,colorKey,type:'text',label:original.slice(0,95),original,source:!!source,element:el});
      if(editing&&protectedText&&el.dataset.contentResult){
       const f=editor.fields.get(path+'/result');f.colorKey=colorKey;f.element=el;
-     }
-     if(editing&&!protectedText){
-      const target=node.parentElement;
-      // A direct text span lets the surrounding link or button keep its normal action.
-      const marker=target===el?document.createElement('span'):target;
-      if(marker!==target){node.replaceWith(marker);marker.append(node)}
-      marker.dataset.editorPick=key;
      }
     });
    }
@@ -154,6 +160,9 @@ async function openSiteEditor(){
  try{
   editor.info=await editorApi('GET');
   await Promise.all([loadPublic(),openDraft('mine')]);
+  const view=new URLSearchParams(location.search).get('view');
+  if(view==='history')editor.view='history';
+  if(view==='fields')editor.picking=editor.browsing=true;
   editor.ready=true;
  }catch(error){editor.error=error.status===401?'Sign in to the staff admin site to open Edit Mode.':error.message}
  render();
@@ -173,6 +182,8 @@ function showValue(value,key,fallback='Default',choices=[]){
  if(value===null||value===undefined)return fallback||'Default';
  if(key.endsWith('/order'))return value.map(id=>choices.find(c=>c.id===id)?.label||id).join(' → ');
  if(key.endsWith('/color'))return editorColors[value]||value;
+ if(key.endsWith('/size'))return value*10+'%';
+ if(/\/(bold|underline)$/.test(key))return value?'On':'Off';
  return value===''?'Empty':String(value);
 }
 function editorBody(){
@@ -185,15 +196,32 @@ function editorBody(){
   groups.get(label).push(row);
  }
  return [...groups].map(([group,rows])=>`<section class="ed-group"><h2>${esc(group)}</h2>${rows.map(row=>`
-  <article class="ed-change ${row.conflict?'ed-conflict':''}"><h3>${esc(row.label)}</h3>
-  <dl><div><dt>${row.conflict?'Original':'Published'}</dt><dd>${esc(showValue(row.conflict?row.base:row.current,row.key,row.displayBase,row.choices))}</dd></div>
-  ${row.conflict?`<div><dt>Current published value</dt><dd>${esc(row.missing?'Item is no longer available':showValue(row.current,row.key,row.displayBase,row.choices))}</dd></div>`:''}
-  <div><dt>Proposed</dt><dd>${esc(showValue(row.value,row.key,'Default',row.choices))}</dd></div></dl>
-  <div class="row">${editorButton('undo',row.conflict?'Keep published value':'Undo change',editorKey(row.key))}
-  ${row.conflict&&!row.missing?editorButton('rebase','Keep proposed value',editorKey(row.key)):''}
+  <article class="ed-change ed-review-change ${row.conflict?'ed-conflict':''}" aria-label="${esc(row.label)}">
+  <div class="ed-change-comparison">
+   <div><b>Before</b><p>${esc(row.missing?'Item is no longer available':showValue(row.conflict?row.current:row.previous??row.current,row.key,row.displayBase,row.choices))}</p></div>
+   <span class="ed-change-arrow" aria-hidden="true">→</span>
+   <div><b>After</b><p>${esc(showValue(row.value,row.key,'Default',row.choices))}</p></div>
+  </div>
+  <div class="ed-change-undo">${editorButton('undo',row.conflict?'Keep current version':'Undo change',editorKey(row.key))}</div>
+  ${row.conflict?`<div class="ed-conflict-actions row">
+  <p class="muted">${row.missing?'This item was removed after you started editing.':
+   `This changed while you were editing. It originally said: ${esc(showValue(row.base,row.key,row.displayBase,row.choices))}`}</p>
+  ${!row.missing?editorButton('rebase','Keep my change',editorKey(row.key)):''}
   ${row.conflict&&!row.missing&&typeof row.value==='string'&&/\/(text|note|blurb|name|role|label|title)$/.test(row.key)?
    `<form class="ed-merge" data-editor-form="merge" ${editorKey(row.key)}><label>Combine the edits<textarea name="value" rows="3">${esc(row.value)}</textarea></label><button class="sm">Use combined version</button></form>`:''}
-  </div></article>`).join('')}</section>`).join('');
+  </div>`:''}</article>`).join('')}</section>`).join('');
+}
+const editorIcons={
+ navigate:'<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3"/>',
+ select:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 9V8h8v1m-4-1v8m-2 0h4"/>',
+ image:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m4 18 5-5 3 3 4-5 4 4"/>',
+ review:'<path d="m5 12 4 4L19 6"/>',
+ discard:'<path d="m6 6 12 12M18 6 6 18"/>',
+};
+function editorTool(action,label,attributes=''){
+ return `<button type="button" class="ed-tool" data-editor="${action}" aria-label="${label}" title="${label}" ${attributes}>
+  <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8"
+   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${editorIcons[action]}</svg></button>`;
 }
 function renderEditor(){
  const bar=$('#site-editor-bar'),ui=$('#site-editor-ui'),main=$('#main');
@@ -202,44 +230,69 @@ function renderEditor(){
   main.innerHTML=`<section class="band"><div class="wrap"><h1>Site Content</h1><p role="status">${esc(editor.error||'Opening Edit Mode…')}</p><a href="${adminExit()}">Back to staff admin</a></div></section>`;
   return;
  }
+ const enteringReview=editor.view==='review'&&editor.renderedView!=='review';
+ editor.renderedView=editor.view;
  document.body.classList.toggle('editor-picking',!!editor.picking&&editor.view==='site');
+ const mapStage=$('#mapstage');
+ if(mapStage)mapStage.inert=editorNavigationLocked();
  const count=Object.keys(editor.draft.changes).length;
  const title=editor.owner==='mine'?'Your draft':`Draft by ${editor.info.drafts.find(d=>String(d.id)===String(editor.owner))?.name||'staff'}`;
- bar.hidden=false;
- bar.innerHTML=`<div class="ed-bar"><div><a href="${adminExit()}">← Staff admin</a><strong>Edit Mode</strong>
-  <span class="ed-state" role="status">${esc(editor.message||(editor.draft.submitted?'Submitted for review':title))}</span></div>
-  <div>${editor.view==='site'?`<label class="ed-page"><span class="sr">Page</span><select data-editor-page aria-label="Choose a page">${editorPages.map(p=>`<option value="${p}" ${currentScreen()===p?'selected':''}>${esc(TITLES[p]||p.replace('work-','Our work · '))}</option>`).join('')}</select></label>
-  ${editorButton('toggle-preview',editor.preview?'Return to editing':'Preview')}`:editorButton('site','Back to editing')}
-  ${editorButton('review',`Review changes (${count})`)}${editorButton('history','Drafts and history')}</div></div>`;
+ const onSite=editor.view==='site';
+ bar.hidden=!onSite;
+ bar.innerHTML=`<div class="ed-bar" role="group" aria-label="Site editing tools">
+  <div class="ed-tools">${[
+   editorTool('navigate','Navigate',`aria-pressed="${!editor.picking}"`),
+   editorTool('select','Select and edit text',`aria-pressed="${!!editor.picking}" aria-controls="site-editor-ui"`),
+   editorTool('image','Edit images (coming soon)','disabled'),
+  ].join('')}</div>
+  <div class="ed-bar-center"><span class="ed-state" role="status">${esc(editor.message||(editor.draft.submitted?'Submitted for review':title))}</span></div>
+  <div class="ed-tools ed-tools-end">${editorTool('review',`Review changes (${count})`)}
+   ${editorTool('discard','Discard all changes',`aria-haspopup="dialog" ${editor.owner==='mine'?'':'disabled'}`)}</div></div>`;
  if(editor.view!=='site'){
   disposeGoogleMap();$('#pnav').innerHTML='';$('#foot').hidden=$('#shore').hidden=true;ui.hidden=true;
+  $('#menubtn').hidden=true;
+  $('#site-editor-notice').textContent='';
   const history=editor.info.history;
   main.innerHTML=`<section class="band ed-review"><div class="wrap">
+   <p class="ed-view-status" role="status">${esc(editor.message||'')}</p>
    ${editor.view==='history'?`<h1>Drafts and history</h1>
     ${editor.info.canPublish?`<h2>Submitted drafts</h2>${editor.info.drafts.map(d=>`<div class="ed-change row"><span>${esc(d.name)} · ${esc(editorDate(d.date))}</span>${editorButton('open-draft','Review draft',editorKey(d.id))}</div>`).join('')||'<p>No drafts awaiting review.</p>'}`:''}
     ${editorButton('mine','Open my draft')}<h2>Published versions</h2>
-    ${history.map(h=>`<details class="ed-change"><summary><strong>Version ${h.id}</strong> · ${esc(editorDate(h.date))} · published by ${esc(h.publisher||'Former staff')}</summary>
+    ${history.map(h=>`<details class="ed-change"><summary><strong>${esc(h.title||'Version '+h.id)}</strong> · ${esc(editorDate(h.date))} · published by ${esc(h.publisher||'Former staff')}</summary>
      <p>Draft by ${esc(h.author||'Former staff')}</p><ul>${Object.entries(h.changes).map(([key,c])=>`<li><b>${esc(c.label)}</b> · ${esc(showValue(c.before,key,c.displayBase,c.choices))} → ${esc(showValue(c.after,key,'Default',c.choices))}</li>`).join('')}</ul>
      ${editorButton('restore','Revert this version in my draft',editorKey(h.id))}</details>`).join('')||'<p>No versions published in Edit Mode yet.</p>'}${missionArchive()}`:
-   `<h1>Review changes</h1><p>${esc(title)} · ${count} ${count===1?'change':'changes'}</p>
+   `<a class="ed-review-back" href="${screenPath(currentScreen())}" data-editor="site"><span aria-hidden="true">←</span> Continue editing</a>
+    <div class="ed-review-heading"><h1>Review changes</h1><p>${esc(title)} · ${count} ${count===1?'change':'changes'}</p></div>
     ${editorBody()||'<p>Changes you save while editing will appear here.</p>'}
-    <div class="row">${editor.info.canPublish?`<button type="button" data-editor="publish" ${!count||editor.review?.some(r=>r.conflict)?'disabled':''}>Publish changes</button>`:
-     `<button type="button" data-editor="submit" ${!count||editor.draft.submitted||editor.review?.some(r=>r.conflict)?'disabled':''}>Submit for review</button>`}</div>`}
+    <div class="row ed-review-actions">${editor.info.canPublish?`<button type="button" data-editor="publish" aria-haspopup="dialog" ${!count||editor.review?.some(r=>r.conflict)?'disabled':''}>Publish changes</button>`:
+     `<button type="button" data-editor="submit" ${!count||editor.draft.submitted||editor.review?.some(r=>r.conflict)?'disabled':''}>Submit for review</button>`}
+     <button type="button" class="ghost" data-editor="cancel-review-discard" aria-haspopup="dialog">${editor.owner==='mine'?'Cancel changes':'Cancel review'}</button></div>`}
    </div></section>`;
+  if(enteringReview)window.scrollTo({top:0,left:0,behavior:'instant'});
   return;
  }
- ui.hidden=!!editor.preview;
- if(editor.preview)return;
+ ui.hidden=!editor.picking||!editor.browsing||!!editor.inline;
+ if(ui.hidden)return;
  const fields=[...editor.fields.values()];
  const field=editor.fields.get(editor.selection)||editor.recordFields?.get(editor.selection);
- ui.innerHTML=`<aside class="ed-panel" aria-label="Edit site content"><div class="row ed-panel-head"><h2>Edit this page</h2>
-   ${editorButton('pick',editor.picking?'Stop selecting':'Select on page',`aria-pressed="${!!editor.picking}"`)}
-   </div><label for="ed-fields">Page fields</label><select id="ed-fields" data-editor-select><option value="">Choose text, a link, or a section</option>
+ ui.innerHTML=`<aside class="ed-context" aria-label="Selected content">
+   ${!field&&editor.collection==null?'<p class="ed-hint">Select text on the page to edit it.</p>':''}
+   ${field&&!field.marker?fieldHTML(field):''}
+   <details class="ed-browse" ${editor.browsing||editor.collection!=null?'open':''}><summary>Page fields and records</summary>
+   <label for="ed-fields">Page fields</label><select id="ed-fields" data-editor-select><option value="">Choose text, a link, or a section</option>
     ${fields.map(f=>`<option value="${esc(f.key)}" ${f.key===editor.selection?'selected':''}>${esc(f.label)}</option>`).join('')}</select>
    <div class="row ed-collections">${['Results','Business profiles','Stories','Site records'].map((label,i)=>editorButton('collection',label,editorKey(i))).join('')}</div>
    ${editor.collection!=null?collectionHTML():''}
-   ${field?fieldHTML(field):''}
+   </details>
   </aside>`;
+}
+function blockEditorNavigation(event){
+ event.preventDefault();
+ event.stopImmediatePropagation();
+ const notice=$('#site-editor-notice');
+ notice.textContent='Switch to Navigate to follow links or switch tabs.';
+ clearTimeout(editor.navigationNoticeTimer);
+ editor.navigationNoticeTimer=setTimeout(()=>{notice.textContent=''},4000);
 }
 
 function missionArchive(){
@@ -337,7 +390,7 @@ function editorBaseline(key,field){
 }
 function colorContrast(element,color){
  const probe=document.createElement('span');
- probe.className='content-color-'+color;
+ applyTextFormat(probe,{color});
  element.append(probe);
  const numbers=value=>value.match(/[\d.]+/g)?.map(Number);
  const foreground=numbers(getComputedStyle(probe).color);
@@ -364,6 +417,7 @@ async function updateDraft(key,value,action='edit',row=null){
  editor.draft=await editorApi('PUT','/draft/'+editor.owner,{
   revision:editor.draft.revision,key,value,action,expected:row?.current,label:row?.label||((field?.label||key)+(key.endsWith('/color')?' · color':'')),
   baseline:editorBaseline(key,key.endsWith('/color')?null:field),displayBase:key.endsWith('/color')?'Site default':displayBase,
+  previous:action==='edit'&&field?.type==='text'?contentValue(key,field.original):undefined,
   choices:field?.choices,
  });
  if(editor.view==='review')await openDraft(editor.owner);
@@ -371,24 +425,231 @@ async function updateDraft(key,value,action='edit',row=null){
  editor.message='Draft saved';
  render();
 }
+function positionInlineTools(){
+ const toolbar=$('#site-editor-format'),marker=editor.inline?.field.marker;
+ if(!marker?.isConnected||toolbar.hidden)return;
+ const rect=marker.getBoundingClientRect(),gap=8;
+ const left=Math.max(gap,Math.min(rect.left,innerWidth-toolbar.offsetWidth-gap));
+ const above=rect.top-toolbar.offsetHeight-gap;
+ const top=above>=gap?above:Math.max(gap,Math.min(rect.bottom+gap,innerHeight-toolbar.offsetHeight-gap));
+ toolbar.style.left=left+'px';
+ toolbar.style.top=top+'px';
+}
+function syncInlineTools(){
+ const {field,format,defaultBold}=editor.inline,toolbar=$('#site-editor-format');
+ applyTextFormat(field.marker,format);
+ toolbar.querySelector('[data-editor="inline-bold"]').setAttribute('aria-pressed',String(format.bold??defaultBold));
+ toolbar.querySelector('[data-editor="inline-underline"]').setAttribute('aria-pressed',String(!!format.underline));
+ toolbar.querySelector('[data-editor="inline-larger"]').disabled=(format.size??10)>=20;
+ toolbar.querySelector('[data-editor="inline-smaller"]').disabled=(format.size??10)<=7;
+ const color=getComputedStyle(field.marker).color;
+ toolbar.querySelector('[data-editor="inline-color"]').style.setProperty('--ed-current-color',color);
+ const rgb=color.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+ toolbar.querySelector('[data-inline-color-value]').value=/^#[\da-f]{6}$/i.test(format.color||'')?format.color:
+  rgb?'#'+rgb.slice(1).map(n=>(+n).toString(16).padStart(2,'0')).join(''):'#000000';
+ positionInlineTools();
+}
+function beginInline(field){
+ const marker=field.marker;
+ if(!marker?.isConnected||marker.closest('[hidden]'))return;
+ const format=Object.fromEntries(Object.keys(formatLabels).map(name=>[name,contentValue(field.base+'/'+name)]));
+ const initial=marker.textContent;
+ const weight=getComputedStyle(marker.parentElement).fontWeight;
+ editor.inline={field,initial,page:currentScreen(),start:{...format},format,defaultBold:weight==='bold'||Number(weight)>=600};
+ editor.browsing=false;$('#site-editor-ui').hidden=true;
+ marker.setAttribute('contenteditable','plaintext-only');
+ marker.setAttribute('role','textbox');
+ marker.setAttribute('aria-label',field.label);
+ marker.classList.add('ed-inline-active');
+ const toolbar=$('#site-editor-format');
+ toolbar.innerHTML=`<div class="ed-format-row" role="group" aria-label="Text formatting">
+  <button type="button" data-editor="inline-larger" aria-label="Increase font size" title="Increase font size">A+</button>
+  <button type="button" data-editor="inline-smaller" aria-label="Decrease font size" title="Decrease font size">A−</button>
+  <button type="button" data-editor="inline-bold" aria-label="Bold" title="Bold"><strong>B</strong></button>
+  <button type="button" data-editor="inline-underline" aria-label="Underline" title="Underline"><u>U</u></button>
+  <button type="button" data-editor="inline-color" aria-label="Text color" title="Text color" aria-expanded="false">A<span aria-hidden="true"></span></button>
+  <button type="button" class="ed-format-save" data-editor="inline-save" aria-label="Save text to draft" title="Save text to draft">✓</button>
+ </div><div class="ed-color-picker" hidden>
+  <button type="button" class="ed-color-wheel" aria-label="Color wheel. Use the custom color picker below for keyboard input." tabindex="-1"></button>
+  <label>Custom color <input type="color" data-inline-color-value></label>
+  <button type="button" data-editor="inline-color-reset">Default color</button>
+ </div>`;
+ toolbar.hidden=false;
+ marker.focus({preventScroll:true});
+ const range=document.createRange();
+ range.selectNodeContents(marker);
+ getSelection().removeAllRanges();getSelection().addRange(range);
+ syncInlineTools();
+}
+function inlineText(marker){
+ return marker.innerText??marker.textContent;
+}
+function inlineEdits(){
+ const {field,format,start,initial}=editor.inline;
+ const edits=[];
+ const text=inlineText(field.marker).trim();
+ if(text!==initial.trim())edits.push({key:field.key,value:text,baseline:editorBaseline(field.key,field),
+  previous:initial.trim(),label:field.label,displayBase:field.original});
+ for(const [name,value] of Object.entries(format)){
+  if(value===start[name])continue;
+  const key=field.base+'/'+name;
+  edits.push({key,value,baseline:liveContent[key]??null,label:field.label+' · '+formatLabels[name],displayBase:'Site default'});
+ }
+ return edits.map(edit=>({action:'edit',...edit}));
+}
+function closeInline({restore=false}={}){
+ if(!editor.inline)return;
+ const {field,initial,start}=editor.inline;
+ if(restore){field.marker.textContent=initial;applyTextFormat(field.marker,start)}
+ field.marker.removeAttribute('contenteditable');
+ field.marker.removeAttribute('role');
+ field.marker.removeAttribute('aria-label');
+ field.marker.classList.remove('ed-inline-active');
+ editor.inline=null;
+ $('#site-editor-format').hidden=true;
+}
+function restoreInlinePreview(preview){
+ if(!preview)return;
+ const marker=[...document.querySelectorAll('[data-editor-pick]')].find(element=>inlineFields.get(element)?.base===preview.field.base);
+ if(!marker)return;
+ beginInline(inlineFields.get(marker));
+ if(!editor.inline)return;
+ editor.inline.initial=preview.initial;
+ editor.inline.start=preview.start;
+ editor.inline.format=preview.format;
+ marker.textContent=preview.text;
+ syncInlineTools();
+}
+async function saveInline(){
+ if(!editor.inline)return;
+ const inline=editor.inline,edits=inlineEdits(),{field,initial}=inline;
+ const color=edits.find(edit=>edit.key.endsWith('/color'))?.value;
+ if(color&&!colorContrast(field.marker,color))throw new Error('This color has too little contrast here. Choose another color.');
+ if(edits.length){
+  inline.saving=true;
+  field.marker.setAttribute('contenteditable','false');
+  try{editor.draft=await editorApi('PUT','/draft/'+editor.owner,{revision:editor.draft.revision,edits})}
+  finally{
+   inline.saving=false;
+   if(editor.inline===inline)field.marker.setAttribute('contenteditable','plaintext-only');
+  }
+  editor.message='Draft saved';
+ }
+ if(editor.inline!==inline)return;
+ // Retain the spaces between this text run and adjacent text or inline elements.
+ const text=edits.find(edit=>edit.key===field.key);
+ if(text)field.marker.textContent=(initial.match(/^\s*/)[0])+text.value+(initial.match(/\s*$/)[0]);
+ closeInline();
+ renderEditor();
+}
+function applyInlineTool(action,button){
+ const {format,defaultBold}=editor.inline;
+ if(action==='inline-color'){
+  const picker=$('.ed-color-picker');picker.hidden=!picker.hidden;
+  button.setAttribute('aria-expanded',String(!picker.hidden));positionInlineTools();return;
+ }
+ if(action==='inline-larger'||action==='inline-smaller'){
+  const size=Math.max(7,Math.min(20,(format.size??10)+(action==='inline-larger'?1:-1)));
+  format.size=size===10?null:size;
+ }
+ if(action==='inline-bold'){
+  const bold=!(format.bold??defaultBold);format.bold=bold===defaultBold?null:bold;
+ }
+ if(action==='inline-underline')format.underline=format.underline?null:true;
+ if(action==='inline-color-reset')format.color=null;
+ syncInlineTools();
+}
+function wheelColor(event,wheel){
+ const rect=wheel.getBoundingClientRect();
+ const x=event.clientX-rect.left-rect.width/2,y=event.clientY-rect.top-rect.height/2;
+ const hue=(Math.atan2(x,-y)*180/Math.PI+360)%360;
+ const sat=Math.min(1,Math.hypot(x,y)/(rect.width/2));
+ return '#'+[5,3,1].map(n=>{
+  const k=(n+hue/60)%6;
+  return Math.round(255*(1-sat*Math.max(0,Math.min(k,4-k,1)))).toString(16).padStart(2,'0');
+ }).join('');
+}
+function openDiscardDialog(showSummary=true){
+ const dialog=$('#site-editor-discard'),changes=Object.entries(editor.draft.changes);
+ const ownDraft=editor.owner==='mine';
+ const dirty=editor.unsaved&&editor.dirtyForm;
+ const unsaved=dirty?[...new FormData(dirty)].map(([key,value])=>({key,value})):null;
+ const inline=editor.inline?inlineEdits():[];
+ dialog.innerHTML=`<header><h2 id="ed-discard-title">${ownDraft?'Discard all changes?':'Leave this review?'}</h2>
+  <p>${ownDraft?'This clears your draft. The live site stays as it is.':'The draft will still be available for review.'}</p></header>
+  ${showSummary?`<div class="ed-discard-list">${changes.length||dirty||inline.length?`<ul>${changes.map(([key,change])=>`<li><strong>${esc(change.label)}</strong>
+   <dl><dt>Before</dt><dd>${esc(showValue(change.base,key,change.displayBase,change.choices))}</dd>
+   <dt>Draft</dt><dd>${esc(showValue(change.value,key,'Default',change.choices))}</dd></dl></li>`).join('')}
+   ${dirty?`<li><strong>Unsaved input</strong><p>${esc(unsaved.map(({key,value})=>unsaved.length===1?value:key+': '+value).join('\n')||'Empty')}</p></li>`:''}
+   ${inline.map(edit=>`<li><strong>${esc(edit.label)} · unsaved</strong><p>${esc(showValue(edit.value,edit.key))}</p></li>`).join('')}
+   </ul>`:'<p>There are no changes in this draft.</p>'}</div>`:''}
+  <div class="ed-dialog-actions"><p class="ed-dialog-error" role="alert"></p><div class="row">
+   <button type="button" class="${ownDraft?'bad':'ghost'}" data-editor="confirm-discard">${ownDraft?'Discard changes':'Leave review'}</button>
+   <button type="button" class="ghost" data-editor="cancel-discard" autofocus>${showSummary?'Continue editing':'Continue review'}</button>
+  </div></div>`;
+ dialog.showModal();
+ dialog.querySelector('[autofocus]').focus();
+}
+function openPublishDialog(){
+ const dialog=$('#site-editor-publish');
+ dialog.innerHTML=`<header><h2 id="ed-publish-title">Name these changes</h2>
+  <p>The title and publish date will appear in your site history.</p></header>
+  <form class="ed-publish-form" data-editor-form="publish"><label for="ed-publish-name">Draft title</label>
+   <input id="ed-publish-name" name="title" required maxlength="120" autofocus>
+   <div class="ed-dialog-actions"><p class="ed-dialog-error" role="alert"></p><div class="row">
+    <button type="submit">Publish changes</button>
+    <button type="button" class="ghost" data-editor="close-publish">Continue review</button>
+   </div></div>
+  </form>`;
+ dialog.showModal();
+ dialog.querySelector('[autofocus]').focus();
+}
+async function publishEditorDraft(title){
+ await editorApi('POST','/publish/'+editor.owner,{revision:editor.draft.revision,title});
+ $('#site-editor-publish').close();
+ location.assign(adminExit()+'?tab=settings');
+}
 async function editorAction(button){
  const action=button.dataset.editor,key=button.dataset.editorKey;
+ if(action==='discard'){openDiscardDialog();return}
+ if(action==='cancel-review-discard'){openDiscardDialog(false);return}
+ if(action==='cancel-discard'){$('#site-editor-discard').close();return}
+ if(action==='confirm-discard'){
+  if(editor.owner==='mine')editor.draft=await editorApi('POST','/discard',{revision:editor.draft.revision});
+  editor.unsaved=false;
+  closeInline();
+  $('#site-editor-discard').close();
+  location.assign(adminExit());return;
+ }
+ if(action==='publish'){openPublishDialog();return}
+ if(action==='close-publish'){$('#site-editor-publish').close();return}
+ if(action==='inline-save')return saveInline();
+ if(action.startsWith('inline-')){applyInlineTool(action,button);return}
+ if(action==='review'||action==='navigate'||action==='select')await saveInline();
  editor.message='';
  if(action==='site'){editor.view='site';render();return}
- if(action==='pick'){editor.picking=!editor.picking;renderEditor();return}
- if(action==='toggle-preview'){editor.preview=!editor.preview;editor.picking=false;renderEditor();return}
- if(action==='field'){editor.selection=key;renderEditor();$('#site-editor-ui form :is(input,textarea,select)')?.focus();return}
+ if(action==='navigate'||action==='select'){
+  editor.picking=action==='select';
+  if(!editor.picking)$('#site-editor-notice').textContent='';
+  editor.selection=null;editor.collection=null;editor.browsing=false;
+  renderEditor();$('[data-editor="'+action+'"]').focus({preventScroll:true});return;
+ }
+ if(action==='field'){
+  editor.selection=key;
+  const field=activeField(key);
+  if(field?.marker){beginInline(field);return}
+  renderEditor();$('#site-editor-ui form :is(input,textarea,select)')?.focus();return;
+ }
  if(action==='collection'||action==='result'){
   editor.collection=action==='result'?0:Number(key);
   editor.metric=action==='result'?key:'';
   editor.selection=null;renderEditor();return;
  }
  if(action==='remove-record')return updateDraft(key,null);
- if(action==='history'||action==='mine'||action==='open-draft'||action==='review'){
-  if(action==='history'){editor.info=await editorApi('GET');editor.view='history'}
-  else if(action==='mine'||action==='open-draft'){await loadPublic();await openDraft(action==='mine'?'mine':key);editor.view=action==='mine'?'site':'review'}
+ if(action==='mine'||action==='open-draft'||action==='review'){
+  if(action==='mine'||action==='open-draft'){await loadPublic();await openDraft(action==='mine'?'mine':key);editor.view=action==='mine'?'site':'review'}
   else{await loadPublic();await openDraft(editor.owner);editor.view='review'}
-  editor.selection=null;editor.picking=false;render();$('#main').focus();return;
+  editor.selection=null;editor.collection=null;editor.browsing=false;editor.picking=false;render();$('#main').focus({preventScroll:true});return;
  }
  if(action==='move'){
   const f=activeField(editor.selection),values=contentValue(f.key,f.original);
@@ -405,11 +666,6 @@ async function editorAction(button){
  if(action==='submit'){
   editor.draft=await editorApi('POST','/submit',{revision:editor.draft.revision});
   editor.message='Submitted for review';render();return;
- }
- if(action==='publish'){
-  const result=await editorApi('POST','/publish/'+editor.owner,{revision:editor.draft.revision});
-  editor.message=result.count?'Published '+result.count+' changes':'The proposed values were already published';
-  editor.info=await editorApi('GET');await loadPublic();await openDraft('mine');editor.view='history';render();return;
  }
  if(action==='restore'){
   if(editor.owner!=='mine')await openDraft('mine');
@@ -435,53 +691,126 @@ async function runEditor(work){
  $('#site-editor-bar').setAttribute('aria-busy','true');
  try{await work()}
  catch(error){
-  if(error.review){editor.review=error.review;liveContent=error.live.values;editor.view='review';render()}
-  const status=$('.ed-state');if(status)status.textContent=error.message;
+  if(error.review){
+   const publishDialog=$('#site-editor-publish');
+   if(publishDialog.open)publishDialog.close();
+   editor.review=error.review;liveContent=error.live.values;editor.view='review';render();
+  }
+  const status=$('.ed-dialog[open] .ed-dialog-error')||$('.ed-view-status')||$('.ed-state');
+  if(status)status.textContent=error.message;
  }finally{editor.busy=false;$('#site-editor-bar').removeAttribute('aria-busy')}
 }
 function leaveEditorField(){
- if(!editor.unsaved)return true;
- if(!confirm('Discard the unsaved edit in this field?'))return false;
+ if(editor.inline?.saving)return false;
+ if((editor.unsaved||editor.inline&&inlineEdits().length)&&!confirm('Discard the unsaved edit in this field?'))return false;
  editor.unsaved=false;
+ closeInline({restore:true});
  return true;
 }
 if(SITE_EDIT){
- addEventListener('beforeunload',event=>{if(editor.unsaved){event.preventDefault();event.returnValue=''}});
+ const siteHeader=$('#topbar').parentElement;
+ const syncEditorHeader=()=>{
+  $('#site-editor-dock').style.setProperty('--editor-header-height',siteHeader.getBoundingClientRect().height+'px');
+ };
+ syncEditorHeader();
+ new ResizeObserver(syncEditorHeader).observe(siteHeader);
+ for(const dialog of document.querySelectorAll('.ed-dialog'))dialog.addEventListener('cancel',event=>{if(editor.busy)event.preventDefault()});
+ addEventListener('beforeunload',event=>{if(editor.unsaved||editor.inline&&inlineEdits().length){event.preventDefault();event.returnValue=''}});
+ addEventListener('scroll',positionInlineTools,true);
+ addEventListener('resize',positionInlineTools);
+ document.addEventListener('keydown',event=>{
+  if(event.target===editor.inline?.field.marker&&!event.isComposing){
+   event.stopImmediatePropagation();
+   if(event.key==='Enter'){event.preventDefault();runEditor(saveInline)}
+   if(event.key==='Escape'){event.preventDefault();closeInline({restore:true})}
+   return;
+  }
+  if(editorNavigationLocked()&&event.target.closest('[data-map-detail]')&&['Escape','ArrowLeft','ArrowRight'].includes(event.key)){
+   blockEditorNavigation(event);
+  }
+ },true);
+ for(const type of ['auxclick','contextmenu','dragstart']){
+  document.addEventListener(type,event=>{
+   if(editorNavigationLocked()&&event.target.closest('#main a[href],#topbar a[href],#foot a[href]'))blockEditorNavigation(event);
+  },true);
+ }
  document.addEventListener('input',event=>{
-  if(event.target.closest('[data-editor-form]'))editor.unsaved=true;
+  if(event.target===editor.inline?.field.marker){positionInlineTools();return}
+  if(event.target.matches('[data-inline-color-value]')&&editor.inline&&!editor.inline.saving){
+   editor.inline.format.color=event.target.value;syncInlineTools();return;
+  }
+  const form=event.target.closest('[data-editor-form]');
+  if(form&&form.dataset.editorForm!=='publish'){editor.unsaved=true;editor.dirtyForm=form}
  });
  document.addEventListener('click',event=>{
-  const button=event.target.closest('button[data-editor]');
-  if(button){event.preventDefault();if(leaveEditorField())runEditor(()=>editorAction(button));return}
+  const button=event.target.closest('button[data-editor],a[data-editor="site"]');
+  if(button){
+   if(button.tagName==='A'&&(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey))return;
+   event.preventDefault();
+   if(button.matches('[data-editor$="discard"],[data-editor^="inline-"]')||
+      editor.inline&&button.matches('[data-editor="review"],[data-editor="navigate"],[data-editor="select"]')||leaveEditorField())runEditor(()=>editorAction(button));
+   return;
+  }
+  const wheel=event.target.closest('.ed-color-wheel');
+  if(wheel&&editor.inline&&!editor.inline.saving){editor.inline.format.color=wheelColor(event,wheel);syncInlineTools();return}
   const inside=event.target.closest('#main,#topbar,#foot');
   if(!inside)return;
   const picked=editor.picking&&event.target.closest('[data-editor-pick]');
-  if(picked){event.preventDefault();event.stopImmediatePropagation();if(!leaveEditorField())return;editor.selection=picked.dataset.editorPick;renderEditor();
-   $('#site-editor-ui form :is(input,textarea,select)')?.focus();return}
+  if(picked){
+   if(picked===editor.inline?.field.marker){
+    if(picked.closest('a,button'))event.preventDefault();
+    event.stopImmediatePropagation();return;
+   }
+   event.preventDefault();event.stopImmediatePropagation();
+   if(editor.unsaved&&!leaveEditorField())return;
+   runEditor(async()=>{
+    await saveInline();
+    const field=inlineFields.get(picked);
+    if(field){beginInline(field);return}
+    editor.selection=picked.dataset.editorPick;editor.collection=null;editor.browsing=true;renderEditor();
+    $('#site-editor-ui form :is(input,textarea,select)')?.focus();
+   });return;
+  }
   const anchor=event.target.closest('a[href]');
+  if(editorNavigationLocked()&&event.target.closest('a[href],button:not(#menubtn),summary,select,[role="tab"],.mapstage')){
+   blockEditorNavigation(event);return;
+  }
   if(editor.ready&&editor.view==='site'&&(anchor||event.target.closest('button'))&&!leaveEditorField()){
    event.preventDefault();event.stopImmediatePropagation();return;
   }
   if(editor.ready&&editor.view==='site'&&anchor&&!editorPages.includes(anchor.dataset.screenLink)){
-   event.preventDefault();event.stopImmediatePropagation();
-   $('.ed-state').textContent='External links are disabled in Edit Mode.';
+   anchor.target='_blank';anchor.rel='noopener noreferrer';
+   event.stopImmediatePropagation();
   }
  },true);
  document.addEventListener('change',event=>{
   const target=event.target;
-  if(target.matches('[data-editor-page],[data-editor-select],[data-editor-metric],[data-editor-record-list]')&&!leaveEditorField()){
-   target.value=target.matches('[data-editor-page]')?currentScreen():target.matches('[data-editor-select]')?editor.selection||'':
+  if(editorNavigationLocked()&&target.matches('[data-mf]')){
+   target.value=MAP.filter;
+   blockEditorNavigation(event);return;
+  }
+  if(target.matches('[data-editor-select],[data-editor-metric],[data-editor-record-list]')&&!leaveEditorField()){
+   target.value=target.matches('[data-editor-select]')?editor.selection||'':
     target.matches('[data-editor-record-list]')?editor.addList||'':editor.metric||'';
    return;
   }
-  if(target.matches('[data-editor-page]'))navigate(target.value);
-  if(target.matches('[data-editor-select]')){editor.selection=target.value;renderEditor();$('#ed-fields').focus()}
+  if(target.matches('[data-editor-select]')){
+   editor.selection=target.value;editor.browsing=true;
+   const field=activeField(target.value);
+   if(field?.marker&&!field.marker.closest('[hidden]')){field.marker.scrollIntoView({block:'center'});beginInline(field)}
+   else{renderEditor();$('#ed-fields').focus()}
+  }
   if(target.matches('[data-editor-metric]')){editor.metric=target.value;renderEditor();$('[data-editor-metric]').focus()}
   if(target.matches('[data-editor-record-list]')){editor.addList=target.value;renderEditor();$('[data-editor-record-list]').focus()}
- });
+ },true);
  document.addEventListener('submit',event=>{
   const form=event.target,mode=form.dataset.editorForm;
   event.preventDefault();event.stopImmediatePropagation();
+  if(mode==='publish'){
+   const title=form.elements.title.value.trim();
+   if(!title){$('.ed-dialog[open] .ed-dialog-error').textContent='Enter a draft title.';form.elements.title.focus();return}
+   runEditor(()=>publishEditorDraft(title));return;
+  }
   if(!mode){$('.ed-state').textContent='Public forms are inactive in Edit Mode.';return}
   if(mode==='record'){
    const data=new FormData(form),key=form.dataset.editorKey,list=form.dataset.list;

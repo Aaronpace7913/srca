@@ -50,7 +50,7 @@ router.get('/', wrap(async (req, res) => {
     WHERE CASE WHEN starts_with(d.setting_key,$1) THEN d.setting_value::jsonb->>'submitted'='true' ELSE false END
     ORDER BY date DESC`, [draftPrefix]) : [];
   const history = await q(`SELECT v.version_id AS id, v.published_at AS date, author.full_name AS author,
-    publisher.full_name AS publisher, v.body::jsonb->'changes' AS changes
+    publisher.full_name AS publisher, v.body::jsonb->>'title' AS title, v.body::jsonb->'changes' AS changes
     FROM (SELECT * FROM page_version WHERE content_key='visual-site' ORDER BY version_id DESC LIMIT 50) v
     LEFT JOIN staff_user author ON (v.body::jsonb->>'authorId')::integer=author.staff_id
     LEFT JOIN staff_user publisher ON v.published_by=publisher.staff_id
@@ -69,19 +69,13 @@ router.get('/draft/:owner', owner, wrap(async (req, res) => {
   res.json({ ...draft, live, review: reviewRows(await inspect(q, draft.changes, live)) });
 }));
 
-router.put('/draft/:owner', owner, wrap(async (req, res) => send(res, await tx(async query => {
-  await query('SELECT pg_advisory_xact_lock(73187, $1)', [req.owner]);
-  const draft = await getDraft(query, req.owner, true);
-  if (!readable(req, draft)) return problem(404, 'This draft is no longer available.');
-  const { revision, key, value, label, baseline, action } = req.body;
-  if (revision !== draft.revision) return stale();
-  if (typeof key !== 'string' || !['edit', 'undo', 'rebase'].includes(action) || !valid(key, action === 'undo' ? draft.changes[key]?.value : value)) {
+async function applyDraftEdit(query, live, changes, edit) {
+  const { key, value, label, baseline, action } = edit || {};
+  if (typeof key !== 'string' || !['edit', 'undo', 'rebase'].includes(action) || !valid(key, action === 'undo' ? changes[key]?.value : value)) {
     return problem(400, 'Enter a valid value for this field.');
   }
-  const changes = { ...draft.changes };
   if (action === 'undo') delete changes[key];
   else {
-    const live = await published(query);
     const [row] = await inspect(query, { [key]: { value, base: null } }, live);
     if (row.missing) return problem(409, 'This item is no longer available to edit.');
     const old = changes[key];
@@ -90,7 +84,7 @@ router.put('/draft/:owner', owner, wrap(async (req, res) => send(res, await tx(a
     if (overlapsRecord(changes, key)) {
       return problem(409, 'This draft already has changes for that record. Review those changes first.');
     }
-    if (action === 'rebase' && (!old || !equal(row.current, req.body.expected))) {
+    if (action === 'rebase' && (!old || !equal(row.current, edit.expected))) {
       return problem(409, 'The published value changed again. Review the latest value.');
     }
     const base = action === 'rebase' ? row.current : old ? old.base : baseline;
@@ -101,11 +95,28 @@ router.put('/draft/:owner', owner, wrap(async (req, res) => send(res, await tx(a
     else changes[key] = {
       base, value,
       label: String(label || old?.label || key).slice(0, 140),
-      displayBase: old ? old.displayBase : String(req.body.displayBase ?? '').slice(0, 5000),
-      ...(key.endsWith('/order') && { choices: old?.choices || (Array.isArray(req.body.choices) ?
-        req.body.choices.slice(0, 400).filter(choice => typeof choice?.id === 'string' && typeof choice?.label === 'string')
+      displayBase: old ? old.displayBase : String(edit.displayBase ?? '').slice(0, 5000),
+      ...(action==='edit'&&typeof edit.previous==='string'&&edit.previous.length<=5000 ? { previous: edit.previous } :
+        action==='edit'&&old?.previous!==undefined ? { previous: old.previous } : {}),
+      ...(key.endsWith('/order') && { choices: old?.choices || (Array.isArray(edit.choices) ?
+        edit.choices.slice(0, 400).filter(choice => typeof choice?.id === 'string' && typeof choice?.label === 'string')
           .map(({ id, label }) => ({ id: id.slice(0, 100), label: label.slice(0, 100) })) : []) }),
     };
+  }
+}
+
+router.put('/draft/:owner', owner, wrap(async (req, res) => send(res, await tx(async query => {
+  await query('SELECT pg_advisory_xact_lock(73187, $1)', [req.owner]);
+  const draft = await getDraft(query, req.owner, true);
+  if (!readable(req, draft)) return problem(404, 'This draft is no longer available.');
+  const { revision, edits = [req.body] } = req.body;
+  if (revision !== draft.revision) return stale();
+  if (!Array.isArray(edits) || edits.length < 1 || edits.length > 5) return problem(400, 'Send up to five draft edits at once.');
+  const changes = { ...draft.changes };
+  const live = await published(query);
+  for (const edit of edits) {
+    const error = await applyDraftEdit(query, live, changes, edit);
+    if (error) return error;
   }
   const next = { revision: revision + 1, submitted: Object.keys(changes).length > 0 && draft.submitted, changes };
   await saveDraft(query, req.owner, next.revision, next.submitted, changes);
@@ -127,6 +138,16 @@ router.post('/records/:kind', wrap(async (req, res) => send(res, await tx(async 
   return { ...draft, revision: revision + 1, changes };
 }))));
 
+router.post('/discard', wrap(async (req, res) => send(res, await tx(async query => {
+  const id = req.session.staff.id;
+  await query('SELECT pg_advisory_xact_lock(73187, $1)', [id]);
+  const draft = await getDraft(query, id, true);
+  if (draft.revision !== req.body.revision) return stale();
+  const next = { revision: draft.revision + 1, submitted: false, changes: {} };
+  await saveDraft(query, id, next.revision, next.submitted, next.changes);
+  return next;
+}))));
+
 router.post('/submit', wrap(async (req, res) => send(res, await tx(async query => {
   const id = req.session.staff.id;
   await query('SELECT pg_advisory_xact_lock(73187, $1)', [id]);
@@ -138,6 +159,8 @@ router.post('/submit', wrap(async (req, res) => send(res, await tx(async query =
 }))));
 
 router.post('/publish/:owner', requireRole('editor'), owner, wrap(async (req, res) => send(res, await tx(async query => {
+  const title = typeof req.body.title === 'string' ? req.body.title.trim() : '';
+  if (!title || title.length > 120) return problem(400, 'Enter a title of 1 to 120 characters.');
   const live = await lockPublication(query);
   await query('SELECT pg_advisory_xact_lock(73187, $1)', [req.owner]);
   const draft = await getDraft(query, req.owner, true);
@@ -154,15 +177,17 @@ router.post('/publish/:owner', requireRole('editor'), owner, wrap(async (req, re
     else if (change.value === null) delete live.values[key];
     else live.values[key] = change.value;
   }
+  let version;
   if (Object.keys(changes).length) {
     await query(`UPDATE page_content SET live_body=$1 WHERE content_key='visual-site'`, [JSON.stringify(live)]);
-    await query(`INSERT INTO page_version (content_key,published_by,body) VALUES ('visual-site',$1,$2)`,
-      [req.session.staff.id, JSON.stringify({ authorId: req.owner, changes })]);
+    [version] = await query(`INSERT INTO page_version (content_key,published_by,body) VALUES ('visual-site',$1,$2)
+      RETURNING version_id AS id, published_at AS date`,
+      [req.session.staff.id, JSON.stringify({ authorId: req.owner, title, changes })]);
     await query('INSERT INTO audit_log (staff_id,action,detail) VALUES ($1,$2,$3)',
       [req.session.staff.id, 'Published site content', String(Object.keys(changes).length) + ' changes']);
   }
   await saveDraft(query, req.owner, draft.revision + 1, false, {});
-  return { count: Object.keys(changes).length };
+  return { count: Object.keys(changes).length, version };
 }))));
 
 router.post('/restore/:id', wrap(async (req, res) => send(res, await tx(async query => {

@@ -298,24 +298,30 @@ const ok = m => console.log('  ✓', m);
   assert.equal((await draft(admin, 0, 'navigation/home/link', 'javascript:alert(1)')).status, 400);
   assert.equal((await draft(admin, 0, heading, 'Editor’s heading')).status, 200);
   assert.equal((await draft(admin, 1, color, 'navy')).status, 200);
-  assert.equal((await admin('POST', editor + '/publish/mine', { revision: 2 })).status, 200);
-  r = await admin('POST', editor + '/publish/' + reviewer, { revision: 2 });
+  assert.equal((await admin('POST', editor + '/publish/mine', { revision: 2, title: '   ' })).status, 400);
+  assert.equal((await admin('POST', editor + '/publish/mine', { revision: 2, title: 'Homepage draft' })).status, 200);
+  r = await admin('POST', editor + '/publish/' + reviewer, { revision: 2, title: 'Reviewed heading' });
   assert.equal(r.status, 409);
   assert.equal(r.body.review[0].current, 'Editor’s heading');
   assert.equal((await admin('PUT', editor + '/draft/' + reviewer, {
     action: 'rebase', revision: 2, key: heading, value: 'Combined heading', expected: 'Editor’s heading',
   })).status, 200);
-  assert.equal((await admin('POST', editor + '/publish/' + reviewer, { revision: 3 })).status, 200);
+  r = await admin('POST', editor + '/publish/' + reviewer, { revision: 3, title: '  Reviewed heading  ' });
+  assert.equal(r.status, 200);
+  const version = r.body.version;
   r = await pub('GET', '/api/public/site');
   assert.equal(r.body.content.values[heading], 'Combined heading');
   assert.equal(r.body.content.values[color], 'navy');
   const release = (await admin('GET', editor)).body.history[0];
+  assert.equal(release.title, 'Reviewed heading');
+  assert.equal(release.date, version.date);
+  assert.ok(Number.isFinite(Date.parse(release.date)));
   assert.equal(release.author, 'Test Viewer'); assert.equal(release.publisher, 'Test Admin');
   assert.equal((await admin('POST', editor + '/restore/' + release.id, { revision: 3 })).status, 200);
   assert.equal((await pub('GET', '/api/public/site')).body.content.values[heading], 'Combined heading');
   const baselineReport = (await pub('GET', '/api/public/entries')).body.find(e => e.type === 'baseline' && e.m.children);
   assert.equal((await draft(admin, 4, 'result/' + baselineReport.id + '/children', 978, 977)).status, 200);
-  r = await admin('POST', editor + '/publish/mine', { revision: 5 });
+  r = await admin('POST', editor + '/publish/mine', { revision: 5, title: 'Correct school total' });
   assert.equal(r.status, 200); assert.equal(r.body.count, 2);
   assert.equal((await pub('GET', '/api/public/entries')).body.find(e => e.id === baselineReport.id).m.children, 978);
   assert.equal((await pub('GET', '/api/public/site')).body.content.values[heading], 'Editor’s heading');
@@ -325,10 +331,44 @@ const ok = m => console.log('  ✓', m);
   assert.equal(r.status, 200);
   const recordKey = Object.keys(r.body.changes)[0];
   assert.ok(!(await pub('GET', '/api/public/site')).body.contacts.some(c => c.name === contact.name));
-  assert.equal((await admin('POST', editor + '/publish/mine', { revision: 7 })).status, 200);
+  assert.equal((await draft(viewer, 4, heading, 'A draft to discard', 'Editor’s heading')).status, 200);
+  assert.equal((await draft(viewer, 5, color, 'green', 'navy')).status, 200);
+  assert.equal((await viewer('POST', editor + '/submit', { revision: 6 })).status, 200);
+  assert.equal((await viewer('POST', editor + '/discard', { revision: 6 })).status, 409);
+  r = await viewer('POST', editor + '/discard', { revision: 7 });
+  assert.deepEqual(r.body, { revision: 8, submitted: false, changes: {} });
+  assert.deepEqual((await viewer('GET', editor + '/draft/mine')).body.changes, {});
+  const inlineEdits = [
+    { key: heading, value: 'Inline heading', baseline: 'Editor’s heading', action: 'edit' },
+    ...Object.entries({ size: 12, bold: false, underline: true, color: '#125084' }).map(([name, value]) => ({
+      key: heading.replace(/\/text$/, '/' + name), value, baseline: name === 'color' ? 'navy' : null, action: 'edit',
+    })),
+  ];
+  r = await viewer('PUT', editor + '/draft/mine', { revision: 8, edits: [...inlineEdits.slice(0, -1),
+    { ...inlineEdits.at(-1), value: 'red;background:black' }] });
+  assert.equal(r.status, 400);
+  assert.deepEqual((await viewer('GET', editor + '/draft/mine')).body.changes, {});
+  r = await viewer('PUT', editor + '/draft/mine', { revision: 8, edits: inlineEdits });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.revision, 9);
+  for (const edit of inlineEdits) assert.equal(r.body.changes[edit.key].value, edit.value);
+  const about = 'about/section-0/div-0/p-0/text-0/text';
+  for (const [revision, previous, value] of [[9, 'About us', 'This also changed'], [10, 'This also changed', 'About Us']]) {
+    assert.equal((await viewer('PUT', editor + '/draft/mine', {
+      revision, key: about, value, previous, baseline: null, displayBase: 'About us', action: 'edit',
+    })).status, 200);
+  }
+  const aboutReview = (await viewer('GET', editor + '/draft/mine')).body.review.find(row => row.key === about);
+  assert.equal(aboutReview.previous, 'This also changed');
+  assert.equal(aboutReview.displayBase, 'About us');
+  assert.equal(aboutReview.base, null);
+  assert.equal(aboutReview.value, 'About Us');
+  assert.ok(!(await admin('GET', editor)).body.drafts.some(d => d.id === reviewer));
+  assert.equal((await pub('GET', '/api/public/site')).body.content.values[heading], 'Editor’s heading');
+  assert.equal((await admin('POST', editor + '/publish/mine', { revision: 7, title: 'Add contact' })).status, 200);
   assert.deepEqual((await pub('GET', '/api/public/site')).body.contacts.find(c => c.name === contact.name).for, contact.for);
   assert.equal((await draft(admin, 8, recordKey, null, contact)).status, 200);
-  assert.equal((await admin('POST', editor + '/publish/mine', { revision: 9 })).status, 200);
+  assert.equal((await admin('POST', editor + '/publish/mine', { revision: 9, title: 'Remove contact' })).status, 200);
   assert.ok(!(await pub('GET', '/api/public/site')).body.contacts.some(c => c.name === contact.name));
   h = await viaHost('admin.srcasolomon.org', '/site-editor');
   assert.equal(h.status, 200); assert.match(h.body, /const SITE_EDIT=true/);
