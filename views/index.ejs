@@ -346,7 +346,17 @@ button.bad-ghost{border-color:var(--red);color:var(--red);background:var(--bg)}
 .bubble.auto{background:transparent;box-shadow:none;border:1.5px dashed var(--line);font-size:15px}
 .thanks{max-width:560px}.thanks-ic{width:56px;height:56px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:30px;font-weight:700;margin-bottom:10px}
 .thanks-steps{padding-left:22px;line-height:1.6;margin:14px 0 22px}.thanks-steps li{margin-bottom:6px}
-.conv .thread{display:flex;flex-direction:column;gap:10px;background:var(--sand);border-radius:16px;padding:14px;max-height:60vh;overflow-y:auto;margin:14px 0}
+.conv.band{padding-top:clamp(12px,2vw,24px);padding-bottom:clamp(16px,2vw,28px)}
+.conv-box{max-width:760px;display:flex;flex-direction:column;height:clamp(460px,calc(100vh - 120px),900px)}
+.conv-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex:none}.conv-head h1{font-size:clamp(22px,2.6vw,30px);margin:0}.conv-head p{margin:4px 0 0;font-size:14.5px}
+.conv-live{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--green);white-space:nowrap;margin-top:6px}
+.conv-live i{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px light-dark(#dcefe0,#1f3a25)}
+.conv .thread{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;background:var(--sand);border-radius:16px;padding:14px;overflow-y:auto;margin:12px 0 10px}
+.conv-reply{flex:none;display:flex;gap:8px;align-items:flex-end;background:var(--bg);border:1.5px solid var(--line);border-radius:16px;padding:8px}
+.conv-reply textarea{flex:1;border:0;box-shadow:none;resize:none;min-height:48px;max-height:140px;padding:6px 8px}
+.conv-reply button{flex:none}
+.conv-note{flex:none;font-size:13px;margin:8px 0 0}
+@media(max-width:600px){.conv-box{height:calc(100dvh - 90px)}.conv-head .conv-live{display:none}}
 .conv .msg{max-width:85%;padding:10px 14px;border-radius:16px;background:var(--bg);white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .conv .msg.them{align-self:flex-start;border-bottom-left-radius:4px}.conv .msg.me{align-self:flex-end;background:#e3f4f2;border-bottom-right-radius:4px}
 .conv .msg small{display:block;margin-top:6px;color:var(--mute);font-size:12.5px;white-space:normal}
@@ -1238,14 +1248,23 @@ V.admin=()=>{if(!U.api)return _adminView();
 
 /* Private donor conversation. Older hash links are supported by the router. */
 const _convView=V.conversation;
+const convMsgs=c=>c.thread.map(m=>`<div class="msg ${m.from==='staff'?'them':'me'}"><div>${esc(m.text)}</div><small>${m.from==='staff'?esc(m.by||'SR&C'):'You'} · ${m.date}</small></div>`).join('');
 V.conversation=()=>{if(!U.api)return _convView();const c=U.conv;
   if(!c){if(U.token&&!U.convLoading&&!U.convError){U.convLoading=true;loadConv()}
     return `<section class="band"><div class="wrap form"><h1>Your conversation</h1><p>${U.convError?esc(U.convError):U.token?'Loading your conversation…':'Open the private link we emailed you to see your conversation with SR&amp;C.'}</p>${U.token&&!U.convError?'':'<a class="btn" href="#contact">Send us a message</a>'}</div></section>`}
-  return `<section class="band conv"><div class="wrap form"><p class="eyebrow">Private conversation</p><h1>You and Solomon Rise &amp; Care</h1><p class="muted">For ${esc(c.email)} · ${c.owner?esc(c.owner)+' is looking after you':'A real person replies within 2 business days'}</p>
-  <div class="thread" id="convthread">${c.thread.map(m=>`<div class="msg ${m.from==='staff'?'them':'me'}"><div>${esc(m.text)}</div><small>${m.from==='staff'?esc(m.by||'SR&C'):'You'} · ${m.date}</small></div>`).join('')}</div>
-  <form data-form="donorReply" class="conv-reply"><label for="dr">Write back</label><textarea id="dr" name="text" rows="3" required maxlength="5000"></textarea><button style="margin-top:10px">Send</button></form>
-  <p class="muted" style="font-size:14px">We’ll email you when we reply. Keep this page’s link; it’s your private key to this conversation.</p></div></section>`};
-const loadConv=async()=>{if(!U.token)return;try{U.conv=await api('GET','/api/public/conversation/'+encodeURIComponent(U.token));U.convError=null}catch(e){U.convError=e.status===404?'This link is not valid. Check you copied the whole link from your email.':e.message}U.convLoading=false;if(currentScreen()==='conversation'){render();const t=$('#convthread');if(t)t.scrollTop=t.scrollHeight}};
+  watchConv();
+  return `<section class="band conv"><div class="wrap conv-box"><div class="conv-head"><div><h1>You and Solomon Rise &amp; Care</h1><p class="muted">Private conversation for ${esc(c.email)} · <span id="convwho">${c.owner?esc(c.owner)+' is looking after you':'A real person replies within 2 business days'}</span></p></div><span class="conv-live" title="New messages show up here by themselves"><i aria-hidden="true"></i>Live</span></div>
+  <div class="thread" id="convthread" tabindex="0" aria-label="Messages" aria-live="polite">${convMsgs(c)}</div>
+  <form data-form="donorReply" class="conv-reply"><label for="dr" class="sr">Write back</label><textarea id="dr" name="text" rows="2" required maxlength="5000" placeholder="Write back to SR&amp;C…"></textarea><button>Send</button></form>
+  <p class="muted conv-note">We’ll also email you when we reply. Keep this page’s link: it’s your private key to this conversation.</p></div></section>`};
+/* New messages appear by themselves: check every 10 seconds while the page is open and visible,
+   and only redraw the messages (never the box you're typing in). */
+function watchConv(){if(watchConv.t)return;watchConv.t=setInterval(async()=>{if(currentScreen()!=='conversation'||!U.token){clearInterval(watchConv.t);watchConv.t=null;return}
+  if(document.hidden||!navigator.onLine)return;
+  try{const c=await api('GET','/api/public/conversation/'+encodeURIComponent(U.token));if(JSON.stringify(c)===JSON.stringify(U.conv))return;U.conv=c;paintConv()}catch{}},10000)}
+function paintConv(){const t=$('#convthread');if(!t){render();return}const atEnd=t.scrollHeight-t.scrollTop-t.clientHeight<60;t.innerHTML=convMsgs(U.conv);if(atEnd)t.scrollTop=t.scrollHeight;
+  const w=$('#convwho');if(w)w.textContent=U.conv.owner?U.conv.owner+' is looking after you':'A real person replies within 2 business days'}
+const loadConv=async()=>{if(!U.token)return;try{U.conv=await api('GET','/api/public/conversation/'+encodeURIComponent(U.token));U.convError=null}catch(e){U.convError=e.status===404?'This link is not valid. Check you copied the whole link from your email.':e.message}U.convLoading=false;if(currentScreen()==='conversation'){if($('#convthread'))paintConv();else{render();const t=$('#convthread');if(t)t.scrollTop=t.scrollHeight}}};
 
 /* field app: send the queue to the server; saved or already-received reports leave the phone */
 async function apiSync(manual){
@@ -1292,7 +1311,7 @@ document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target
     if(kind==='inquiry'){const err=$('#ferr');if(!fd.get('consent')){err.textContent='Please tick the box so we can reply to you.';return}
       const r=await api('POST','/api/public/inquiries',{type:fd.get('type'),name:fd.get('name'),email:fd.get('email'),message:fd.get('message'),phone:fd.get('phone'),org:fd.get('org'),country:fd.get('country'),giving:fd.get('giving'),university:fd.get('university'),pillars:fd.getAll('pillars'),support:fd.getAll('support'),consent:true,hp:fd.get('hp'),typedMs:U.formStart?Date.now()-U.formStart:null,source:U.prefill?'#involved':'#contact'});
       U.token=r.token;U.conv=null;U.lastOwner='';U.lastReply=`Your private conversation link:\n${location.origin}/conversation?c=${encodeURIComponent(r.token)}`;U.prefill='';U.formStart=0;navigate('thanks')}
-    if(kind==='donorReply'){await api('POST','/api/public/conversation/'+encodeURIComponent(U.token),{text:fd.get('text')});toast('Sent');loadConv()}
+    if(kind==='donorReply'){const t=String(fd.get('text')||'').trim();if(!t)return;const btn=f.querySelector('button');btn.disabled=true;try{await api('POST','/api/public/conversation/'+encodeURIComponent(U.token),{text:t});f.reset();await loadConv();const th=$('#convthread');if(th)th.scrollTop=th.scrollHeight}finally{btn.disabled=false}}
     if(kind==='addStaff'){const er=f.querySelector('#serr');try{await api('POST','/api/admin/staff',{name:fd.get('name'),email:fd.get('email'),role:fd.get('role'),password:fd.get('password')})}catch(e){er.textContent=e.message;return}
       toast('Added. Give them their username and first password in person.');await loadSignin();render();return}
     if(kind==='nlSend'){const d=U.nlDraft||{},er=$('#nl-err');er.textContent='';

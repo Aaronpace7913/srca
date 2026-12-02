@@ -141,7 +141,7 @@ router.post('/inquiries', formLimit, wrap(async (req, res) => {
 }));
 
 // The donor's private conversation page (the token in the emailed link is the only key).
-router.get('/conversation/:token', limits.conversation, wrap(async (req, res) => {
+router.get('/conversation/:token', limits.conversationRead, wrap(async (req, res) => {
   const [i] = await q(`SELECT i.inquiry_id, c.email, su.full_name AS owner FROM inquiry i JOIN contact c USING (contact_id)
     LEFT JOIN staff_user su ON su.staff_id = i.owner_id WHERE i.access_token=$1`, [req.params.token]);
   if (!i) return res.status(404).json({ error: 'This link is not valid.' });
