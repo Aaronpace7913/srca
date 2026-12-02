@@ -163,10 +163,11 @@ footer h3{color:var(--navy);font-size:17px;margin-bottom:10px}
 body:has(.ftabs) .toast,body:has(.savebar) .toast{bottom:calc(88px + env(safe-area-inset-bottom))}
 pre{white-space:pre-wrap;background:var(--sand);padding:14px;border-radius:12px;font-size:14px;overflow-x:auto}
 /* ---- admin ---- */
-.side{display:grid;grid-template-columns:200px minmax(0,1fr);gap:28px}
+.side{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px}
 .side nav{display:flex;flex-direction:column;gap:4px}
-.side nav button{justify-content:flex-start;background:transparent;color:var(--ink);border-color:transparent;font-weight:600;border-radius:12px}
+.side nav button{justify-content:flex-start;background:transparent;color:var(--ink);border-color:transparent;font-weight:600;border-radius:12px;font-size:17px;min-height:54px}
 .side nav button.on{background:var(--sand);color:var(--teal)}
+.admin-band{padding-inline:0}
 .admin-band .side{max-width:none;width:100%;padding-inline:clamp(16px,2.5vw,38px)}
 .admin-body{min-width:0}
 .admin-filters{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
@@ -186,7 +187,7 @@ pre{white-space:pre-wrap;background:var(--sand);padding:14px;border-radius:12px;
 .side nav .count{margin-left:auto;background:var(--gold);color:#1d2b3a;border-radius:99px;padding:0 8px;font-size:13px}
 @media(max-width:800px){.side{grid-template-columns:1fr;gap:12px}.side nav{flex-direction:row;align-items:center;overflow-x:auto;gap:6px;margin:0 calc(-1*clamp(16px,2.5vw,38px));padding:4px clamp(16px,2.5vw,38px) 8px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
  .side nav::-webkit-scrollbar{display:none}
- .side nav button,.side nav .navlink{flex:none;height:auto;min-height:42px;padding:8px 14px;white-space:nowrap;margin:0;border:1.5px solid var(--line);border-radius:99px;font-size:15px}
+ .side nav button{flex:none;height:auto;min-height:42px;padding:8px 14px;white-space:nowrap;margin:0;border:1.5px solid var(--line);border-radius:99px;font-size:16px}
  .side nav button.on{border-color:var(--teal)}.side nav .count{margin-left:6px}}
 .todo{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:14px 18px;border-radius:14px;background:var(--bg);border:1px solid var(--line);margin:10px 0;flex-wrap:wrap}
 .todo .ic{width:10px;height:10px;border-radius:50%;flex:none}
@@ -463,7 +464,6 @@ details.more summary::before{content:"+ "}details.more[open] summary::before{con
 .waves{line-height:0;margin:0 calc(-1*max(5vw,18px));overflow:hidden;pointer-events:none}
 .waves svg,#shore svg{display:block;width:200%;height:70px}
 .waves.small svg{height:46px}
-.side nav .navlink{display:block;text-align:left;margin-top:8px;text-decoration:none}
 .hero-waves{margin-top:18px;margin-bottom:calc(-1*clamp(18px,2.5vw,36px))}
 #shore{line-height:0;overflow:hidden;margin-top:8px}
 #shore svg{height:40px}
