@@ -52,24 +52,46 @@ function dashboard(){
 A.today=()=>{const T=todo();return `<h1>Good ${new Date().getHours()<12?'morning':'afternoon'}</h1><p class="muted">${T.length?T.length+' things need you today.':'Nothing needs you right now.'}</p>
  ${T.map(x=>`<div class="todo"><div class="row" style="flex:1;min-width:220px"><span class="ic" style="background:${x.c}"></span><span>${x.t}</span></div><div class="row">${x.b}</div></div>`).join('')||'<div class="card" style="text-align:center;padding:40px"><h2>All caught up</h2><p class="muted">New field reports and messages will show up here.</p></div>'}
  <h3 style="margin-top:28px">This month at a glance</h3><div class="stats"><div class="stat"><b>${staffReports().filter(e=>e.date>=day(30)).length}</b>field reports</div><div class="stat"><b>${S.inquiries.filter(q=>q.date>=day(30)).length}</b>new inquiries</div><div class="stat"><b>${fmt(total('children'))}</b>children in school (public)</div></div>${dashboard()}`};
-A.inbox=()=>{const f=U.f;const list=S.inquiries.filter(q=>(!f.type||q.type===f.type)&&(!f.status||q.status===f.status)&&(!f.pillar||q.pillars.includes(f.pillar))&&(!f.owner||q.owner===f.owner));
+/* Inquiries work like tickets: each has a number (Q-12), one person handles it, and the list
+   shows who has what, so several staff can work at once without answering the same person twice. */
+const ago=iso=>{if(!iso)return'';const m=Math.round((Date.now()-new Date(iso))/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+const who=q=>q.owner?(q.owner===U.user?'You':esc(q.owner)):'';
+A.inbox=()=>{const f=U.f,view=U.qview||'all';
+ const list=S.inquiries.filter(q=>(!f.type||q.type===f.type)&&(!f.status||q.status===f.status)&&(!f.pillar||q.pillars.includes(f.pillar))&&(!f.owner||q.owner===f.owner)
+  &&(view==='all'||(view==='mine'&&q.owner===U.user)||(view==='open'&&!q.owner&&q.status!=='Closed')||(view==='reply'&&lastFrom(q).from==='donor'&&q.status!=='Closed')));
  const sel=(k,opts,lab)=>`<select data-act="filter" data-k="${k}" aria-label="Filter by ${lab}" style="width:auto"><option value="">All ${lab}</option>${opts.map(o=>`<option ${f[k]===o?'selected':''} value="${o}">${P[o]||o}</option>`).join('')}</select>`;
  if(U.open){const q=S.inquiries.find(x=>x.id===U.open);if(q)return qDetail(q)}
- return `<h1>Inquiries</h1><div class="row">${sel('type',['donor','funder','university','business','volunteer/mentor','other'],'types')}${sel('status',['New','Contacted','In conversation','Partner/Donor','Closed'],'statuses')}${sel('pillar',Object.keys(P),'areas')}${sel('owner',STAFF,'owners')}
+ const n=k=>S.inquiries.filter(q=>k==='mine'?q.owner===U.user:k==='open'?!q.owner&&q.status!=='Closed':k==='reply'?lastFrom(q).from==='donor'&&q.status!=='Closed':true).length;
+ const chip=(k,l)=>`<button class="qchip ${view===k?'on':''}" data-act="qview" data-k="${k}">${l} <b>${n(k)}</b></button>`;
+ return `<h1>Inquiries</h1>
+ <div class="row" style="gap:6px;margin-bottom:10px">${chip('all','All')}${chip('open','Nobody has it')}${chip('reply','Needs a reply')}${chip('mine','Mine')}</div>
+ <div class="row">${sel('type',['donor','funder','university','business','volunteer/mentor','other'],'types')}${sel('status',['New','Contacted','In conversation','Partner/Donor','Closed'],'statuses')}${sel('pillar',Object.keys(P),'areas')}${sel('owner',STAFF,'owners')}
  <button class="ghost sm" data-act="csv" ${can('admin')?'':'disabled title="Admins only"'}>Export CSV</button></div><div id="csvbox"></div>
- ${list.map(q=>{const l=lastFrom(q);return `<div class="todo" data-act="open" data-id="${q.id}" style="cursor:pointer"><div style="flex:1;min-width:220px"><b>${esc(q.name)}</b> <span class="tag">${esc(q.type)}</span><span class="tag ${q.status==='Partner/Donor'?'ok':''}">${q.status}</span>${late(q)?'<span class="tag bad">waiting 5+ days</span>':''}${l.from==='donor'&&q.status!=='Closed'?'<span class="tag warn">needs reply</span>':''}${q.repeat?`<span class="tag">${q.repeat} messages</span>`:''}
- <div class="muted">${esc(l.text||'').slice(0,90)}</div></div><span class="muted">${esc(q.owner||'Unassigned')}</span></div>`}).join('')||'<p class="muted">No inquiries match.</p>'}`};
-function qDetail(q){const t=triage(q),dis=can('editor')?'':'disabled';
- return `<button class="ghost sm" data-act="back">← All inquiries</button><h1 style="margin-top:12px">${esc(q.name)}</h1>
- <p class="muted">${esc(q.email)} ${q.org?'· '+esc(q.org):''} · ${esc(q.country)} · ${q.pillars.map(p=>P[p]).join(', ')} ${q.giving?'· '+esc(q.giving):''} · came from ${esc(q.source)}</p>
+ ${list.map(q=>{const l=lastFrom(q);return `<div class="todo qrow" data-act="open" data-id="${q.id}" style="cursor:pointer"><div style="flex:1;min-width:220px"><span class="qnum">${q.id}</span> <b>${esc(q.name)}</b> <span class="tag">${esc(q.type)}</span><span class="tag ${q.status==='Partner/Donor'?'ok':''}">${q.status}</span>${late(q)?'<span class="tag bad">waiting 5+ days</span>':''}${l.from==='donor'&&q.status!=='Closed'?'<span class="tag warn">needs reply</span>':''}
+ <div class="muted">${l.from==='staff'?'You: ':''}${esc(l.text||'').slice(0,90)}</div></div>
+ <span class="qowner ${q.owner?(q.owner===U.user?'me':''):'none'}">${q.owner?'🙋 '+who(q):'Nobody yet'}</span></div>`}).join('')||'<p class="muted">No inquiries here.</p>'}`};
+function qDetail(q){const t=triage(q),dis=can('editor')?'':'disabled',mine=q.owner===U.user,first=esc(q.name.split(' ')[0]);
+ const ticket=!U.api?'':q.owner?`<div class="ticket ${mine?'me':''}"><span>🙋 <b>${mine?'You are':esc(q.owner)+' is'}</b> handling this${q.claimed?' · since '+ago(q.claimed):''}</span>
+   ${mine||can('admin')?`<button class="sm ghost" data-act="tkLetGo" data-id="${q.id}" ${dis}>${mine?'Let it go':'Unassign'}</button>`:''}${!mine?`<button class="sm ghost" data-act="tkTake" data-id="${q.id}" data-force="1" ${dis}>Take over</button>`:''}</div>`
+  :`<div class="ticket none"><span><b>Nobody is handling this yet.</b> Take it so other staff know it’s yours.</span><button class="sm" data-act="tkTake" data-id="${q.id}" ${dis}>Take this inquiry</button></div>`;
+ return `<button class="ghost sm" data-act="back">← All inquiries</button>
+ <h1 style="margin-top:12px"><span class="qnum big">${q.id}</span> ${esc(q.name)}</h1>
+ <p class="muted">${esc(q.email)} ${q.org?'· '+esc(q.org):''} ${q.country?'· '+esc(q.country):''} ${q.pillars.length?'· '+q.pillars.map(p=>P[p]).join(', '):''} ${q.giving?'· '+esc(q.giving):''} · came from ${esc(q.source)}</p>
+ ${ticket}
  <div class="row"><label style="margin:0">Status <select data-act="status" data-id="${q.id}" ${dis} style="width:auto">${['New','Contacted','In conversation','Partner/Donor','Closed'].map(s=>`<option ${q.status===s?'selected':''}>${s}</option>`).join('')}</select></label>
- <label style="margin:0">Owner <select data-act="owner" data-id="${q.id}" ${dis} style="width:auto"><option value="">Unassigned</option>${STAFF.map(s=>`<option ${q.owner===s?'selected':''}>${s}</option>`).join('')}</select></label></div>
- <div class="note"><b>AI suggests:</b> ${t.spam?'<b>spam</b>':`${t.type} · ${P[t.pillar]} · ${t.value} value · owner ${t.owner}`} <button class="sm ghost" data-act="accept" data-id="${q.id}" ${dis}>Use suggestion</button><br><span class="muted">Changes you make by hand are logged to measure AI accuracy.</span></div>
- <h3>Conversation</h3><div class="thread">${q.thread.map(m=>`<div class="msg ${m.from==='staff'?'staff':''}">${esc(m.text)}<small>${m.from==='staff'?esc(m.by):esc(q.name.split(' ')[0])} · ${m.date}</small></div>`).join('')}</div>
- <label for="reply">Your reply <span class="muted" style="font-weight:400">(AI draft — edit before sending; nothing sends automatically)</span></label><textarea id="reply" rows="5">${esc(draftReply(q))}</textarea>
- <div class="row" style="margin-top:10px"><button data-act="send" data-id="${q.id}" ${dis}>Send reply by email</button><span class="muted">Sends from SR&amp;C\u2019s email address; their reply comes back into this thread.</span></div>
- <h3 style="margin-top:22px">Private notes</h3>${(q.notes||[]).map(n=>`<div class="muted">• ${esc(n)}</div>`).join('')||'<p class="muted">None yet.</p>'}
- <div class="row"><input id="note" placeholder="Add a note or another contact person" aria-label="Note" style="flex:1"><button class="sm" data-act="note" data-id="${q.id}" ${dis}>Add</button></div>`}
+ ${U.api?'':`<label style="margin:0">Owner <select data-act="owner" data-id="${q.id}" ${dis} style="width:auto"><option value="">Unassigned</option>${STAFF.map(s=>`<option ${q.owner===s?'selected':''}>${s}</option>`).join('')}</select></label>`}</div>
+ ${U.api?'':`<div class="note"><b>AI suggests:</b> ${t.spam?'<b>spam</b>':`${t.type} · ${P[t.pillar]} · ${t.value} value · owner ${t.owner}`} <button class="sm ghost" data-act="accept" data-id="${q.id}" ${dis}>Use suggestion</button></div>`}
+ <h3>Conversation <span class="muted" style="font-weight:400;font-size:15px">· emails go to ${esc(q.email)}</span></h3>
+ <div class="chat" id="chat">${q.thread.map(m=>`<div class="bubble ${m.from==='staff'?'out':'in'}"><div class="btext">${esc(m.text)}</div>
+   <small>${m.from==='staff'?esc(m.by||'Staff'):first} · ${m.at?ago(m.at):m.date}${m.from==='staff'&&U.api?(m.emailed?' · ✉ emailed':m.emailError?` · <span class="bad">⚠ ${esc(m.emailError)}</span>`:''):''}</small></div>`).join('')}</div>
+ <div class="composer"><label for="reply" class="sr">Your reply to ${first}</label>
+  <textarea id="reply" rows="5" placeholder="Write to ${first}… or tap “Draft with AI”" ${dis}>${esc((U.compose||{})[q.id]??(U.api?'':draftReply(q)))}</textarea>
+  <p id="aiNote" class="muted" style="margin:6px 0 0;font-size:14px">${esc((U.aiNote||{})[q.id]||'AI only writes a draft here. Nothing is sent until you press Send.')}</p>
+  <div class="row" style="margin-top:8px;gap:8px"><button class="ghost" data-act="${U.api?'aiDraft':'noop'}" data-id="${q.id}" ${dis}>✨ Draft with AI</button>
+  <button data-act="${U.api?'sendMail':'send'}" data-id="${q.id}" ${dis}>Send email to ${first}</button></div>
+  <p class="muted" style="font-size:14px;margin:6px 0 0">They get it by email with a button to answer. Their answer shows up here, and the person handling this gets an email.</p></div>
+ <h3 style="margin-top:22px">Private notes <span class="muted" style="font-weight:400;font-size:15px">· only staff see these</span></h3>${(q.notes||[]).map(n=>`<div class="muted">• ${esc(n)}</div>`).join('')||'<p class="muted">None yet.</p>'}
+ <div class="row"><input id="note" placeholder="Add a note for other staff" aria-label="Note" style="flex:1"><button class="sm" data-act="note" data-id="${q.id}" ${dis}>Add</button></div>`}
 const RSTAT=[['pending','Pending'],['approved','Approved'],['rejected','Rejected']];
 const reviewCard=(e,dis)=>`<div class="card" style="margin:12px 0"><div class="row" style="justify-content:space-between;align-items:flex-start"><div style="flex:1;min-width:220px"><b>${esc(pname(e))}</b>${!e.ref&&e.placeLabel?' <span class="tag warn">New place</span>':''}${e.edited?' <span class="tag">Edited</span>':''} · ${esc(kindLabel(e.type))} · ${e.date}${e.pillar?' · '+esc(P[e.pillar]||e.pillar):''}<br>${mline(e.m)}${e.note?'<br>'+esc(e.note):''}
  <div class="muted">${e.id} · recorded by ${esc(e.by)} · ${e.lat!=null?`GPS ${(+e.lat).toFixed(3)}, ${(+e.lng).toFixed(3)}${e.approx?' (project location; phone GPS wasn’t available)':''}`:'no location'}</div>

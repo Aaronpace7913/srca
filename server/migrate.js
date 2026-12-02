@@ -58,6 +58,10 @@ const STEPS = [
     used_at    TIMESTAMPTZ,
     expires_at TIMESTAMPTZ NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
+  // 2026-12: donor chat by email, and tickets (who is handling which inquiry).
+  `ALTER TABLE inquiry_message ADD COLUMN IF NOT EXISTS emailed_at TIMESTAMPTZ`,
+  `ALTER TABLE inquiry_message ADD COLUMN IF NOT EXISTS email_error TEXT`,
+  `ALTER TABLE inquiry ADD COLUMN IF NOT EXISTS claimed_at TIMESTAMPTZ`,
 ];
 
 module.exports = async function migrate() {

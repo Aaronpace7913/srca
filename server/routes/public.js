@@ -1,6 +1,7 @@
 // Public API: everything the website shows to visitors, plus the inquiry form.
 // Only APPROVED field reports leave this API, and photos/stories only with active consent.
 const router = require('express').Router();
+const notify = require('../notify');
 const crypto = require('crypto');
 const rateLimit = require('express-rate-limit');
 const { q, tx } = require('../db');
@@ -74,7 +75,7 @@ router.get('/site', wrap(async (req, res) => {
 
 // ---------- inquiry form ----------
 // Spam protection: a hidden "website" field bots fill in, plus a limit of 3 messages per minute per IP.
-const formLimit = rateLimit({ windowMs: 60 * 1000, limit: 3, standardHeaders: true, legacyHeaders: false, message: { error: 'Please wait a minute before sending again.' } });
+const formLimit = rateLimit({ windowMs: 60 * 1000, limit: +process.env.FORM_RATE_LIMIT || 3, standardHeaders: true, legacyHeaders: false, message: { error: 'Please wait a minute before sending again.' } });
 const TYPES = ['donor', 'funder', 'university', 'business', 'volunteer/mentor', 'other'];
 const SUPPORT = ['funding', 'student projects', 'mentoring', 'expertise', 'in-kind'];
 const looksSpammy = t => /click here|crypto|viagra|casino|https?:\/\//i.test(t);
@@ -105,8 +106,13 @@ router.post('/inquiries', formLimit, wrap(async (req, res) => {
     await t('INSERT INTO inquiry_message (inquiry_id, body) VALUES ($1,$2)', [i.inquiry_id, message]);
     return i;
   });
-  // In production this is where the auto-reply and staff notification emails are sent (Amazon SES).
   res.json({ ok: true, id: 'Q-' + out.inquiry_id, token });
+  // Emails go out after answering, so a slow or failed email never loses the message.
+  if (notify.ready() && !looksSpammy(message)) {
+    notify.inquiryReceived({ to: email, name, token }).catch(e => console.warn('Inquiry confirmation email failed:', e.message));
+    notify.notifyStaff(out.inquiry_id, { subject: `New ${type} inquiry from ${name} (Q-${out.inquiry_id})`, text: `${name} wrote: "${message.slice(0, 300)}${message.length > 300 ? '…' : ''}"` })
+      .catch(e => console.warn('Staff notification failed:', e.message));
+  }
 }));
 
 // The donor's private conversation page (the token in the emailed link is the only key).
@@ -127,6 +133,11 @@ router.post('/conversation/:token', formLimit, wrap(async (req, res) => {
   await q('INSERT INTO inquiry_message (inquiry_id, body) VALUES ($1,$2)', [i.inquiry_id, text]);
   if (i.status === 'Closed') await q(`UPDATE inquiry SET status='In conversation' WHERE inquiry_id=$1`, [i.inquiry_id]);
   res.json({ ok: true });
+  if (notify.ready()) {
+    const [c] = await q('SELECT c.full_name FROM inquiry i JOIN contact c USING (contact_id) WHERE i.inquiry_id=$1', [i.inquiry_id]);
+    notify.notifyStaff(i.inquiry_id, { subject: `${c.full_name} replied (Q-${i.inquiry_id})`, text: `${c.full_name} wrote: "${text.slice(0, 300)}${text.length > 300 ? '…' : ''}"` })
+      .catch(e => console.warn('Staff notification failed:', e.message));
+  }
 }));
 
 // University applications from the public project board.

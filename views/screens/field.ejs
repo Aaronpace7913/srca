@@ -13,7 +13,7 @@
 const FL={en:{title:'SR&C Field',online:'Online',offline:'No signal',checking:'Checking…',sim:'No signal (test)',
   tabNew:'New report',tabWait:'Not sent yet',tabSent:'Sent',
   allSent:'All your reports are sent',waitingN:'saved on this phone, not sent yet',autoSend:'They will send by themselves when you have signal. You don’t need to do anything.',sendNow:'Send now',
-  signInTitle:'Sign in',signInWhy:'Sign in one time on this phone. After that, the app stays signed in for about 6 months, even with no signal.',signInNeedsSignal:'You need signal the first time you sign in. After that the app works with no signal.',makeAcct:'Make an account',
+  signOut:'Sign out',signedOut:'Signed out',signOutWarn:'They stay safe on this phone and send after you sign in again.',signInTitle:'Sign in',signInWhy:'Sign in one time on this phone. After that, the app stays signed in for about 6 months, even with no signal.',signInNeedsSignal:'You need signal the first time you sign in. After that the app works with no signal.',makeAcct:'Make an account',
   signIn:'Sign in to send',signInFirst:'Sign in one time so your reports can send.',needsFixLong:'needs fixing. Tap it to fix it.',
   start:'What do you want to report?',startHint:'Pick one. We will ask a few short questions, one at a time.',
   waitTitle:'Not sent yet',waitHelp:'These reports are safe on this phone. They have not reached the office yet. They will send by themselves when you have signal.',waitNone:'Nothing is waiting. Every report has reached the office.',
@@ -42,7 +42,7 @@ const FL={en:{title:'SR&C Field',online:'Online',offline:'No signal',checking:'C
  pij:{title:'SR&C Field',online:'Online',offline:'Nomoa signal',checking:'Lukim…',sim:'Nomoa signal (test)',
   tabNew:'Niu ripot',tabWait:'No go yet',tabSent:'Go finis',
   allSent:'Evri ripot hem go finis',waitingN:'stap long fon, no go yet',autoSend:'Bae olketa go seleva taem signal hem kam bak.',sendNow:'Sendim nao',
-  signInTitle:'Sain in',signInWhy:'Sain in wanfala taem long fon ia. Bihaen, app bae stap sain in kolsap 6 mans, nomata nomoa signal.',signInNeedsSignal:'Iu nidim signal long fes taem iu sain in.',makeAcct:'Mekem akaont',
+  signOut:'Sain aot',signedOut:'Iu sain aot finis',signOutWarn:'Olketa stap sef long fon an bae go taem iu sain in moa.',signInTitle:'Sain in',signInWhy:'Sain in wanfala taem long fon ia. Bihaen, app bae stap sain in kolsap 6 mans, nomata nomoa signal.',signInNeedsSignal:'Iu nidim signal long fes taem iu sain in.',makeAcct:'Mekem akaont',
   signIn:'Sain in fo sendim',signInFirst:'Sain in wanfala taem fo sendim olketa.',needsFixLong:'nidim fiks. Tapim hem.',
   start:'Wanem nao iu laek ripotim?',startHint:'Pikim wanfala. Bae iumi askem smol kwestin, wanfala wanfala.',
   waitTitle:'No go yet',waitHelp:'Olketa ripot ia sef long fon. Olketa no kasem ofis yet. Bae olketa go seleva taem signal hem kam.',waitNone:'Nating hem weit. Evri ripot hem kasem ofis.',
@@ -104,11 +104,14 @@ const online=()=>U.net==='online'||(U.net==='checking'&&navigator.onLine!==false
 const netBadge=()=>`<button class="netbadge ${U.net}" data-net data-f="ping" aria-live="polite" title="Tap to check again"><i></i><b>${U.airplane?ft('sim'):ft(U.net)}</b></button>`;
 U.ftab=U.ftab||'new';
 V.field=()=>`<div class="fapp"><header class="fhead"><a href="#field" data-f="home" class="fbrand"><img src="/brand/logo/svg/srca-icon-color.svg" alt="" width="30" height="30"><span>${ft('title')}</span></a>
- <div class="row" style="gap:6px">${netBadge()}<button class="langbtn" data-f="lang" aria-label="Language">${U.lang==='en'?'Pijin':'English'}</button></div></header>
+ <div class="row" style="gap:6px">${netBadge()}<button class="langbtn" data-f="lang" aria-label="Language">${U.lang==='en'?'Pijin':'English'}</button>${U.api&&U.user?`<button class="langbtn" data-f="signout">${ft('signOut')}</button>`:''}</div></header>
+ ${U.confirmOut?`<div class="fcard" style="margin:10px;border:2px solid var(--red)"><p style="margin:0 0 10px"><b>${S.queue.length} ${S.queue.length>1?'reports are':'report is'} not sent yet.</b> ${ft('signOutWarn')}</p><div class="row" style="gap:8px"><button class="ghost" data-f="signoutNo">${ft('cancel')}</button><button data-f="signoutYes">${ft('signOut')}</button></div></div>`:''}
  ${needSignIn()?`<main class="fbody">${fieldSignIn()}</main>`:`<main class="fbody">${U.rp?wizard(U.rp):U.ftab==='wait'?waitTab():U.ftab==='sent'?sentTab():fieldHome()}</main>${U.rp?'':ftabs()}`}${U.tally?tallyView():''}</div>`;
 /* Sign in once, right here. "Keep me signed in" and "Don't ask again on this phone" are ticked,
    so it lasts about 6 months (and renews each time the app is used). After that first sign-in
    the app also opens with no signal. */
+async function fieldSignOut(){try{await api('POST','/api/auth/logout')}catch{}
+ U.user=null;U.role=null;U.step=null;U.rp=null;U.ftab='new';try{localStorage.removeItem('srca-who')}catch{};render();toast(ft('signedOut'))}
 const needSignIn=()=>U.api&&U.authChecked&&!U.user;
 function fieldSignIn(){askSignup();
  if(U.newCodes)return `<div class="fcard fsign">${backupList(U.newCodes)}</div>`;
@@ -272,7 +275,8 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-f]
  const F={
   home(){ev.preventDefault();U.rp=null;U.ftab='new';render()},ftab(){U.ftab=k;U.rp=null;render();scrollTo(0,0)},
   next(){nextStep()},prev(){const st=STEPS(f);goStep(st[Math.max(0,st.indexOf(f.si)-1)])},goto(){goStep(k)},ping(){U.net='checking';paintNet();checkNet()},lang(){U.lang=U.lang==='en'?'pij':'en';f?refreshF():render()},
-  signin(){U.back='field';navigate('admin')},sendnow(){sync(true)},edit(){editReport(k)},new(){startReport(k)},gps(){locate()},
+  signin(){U.back='field';navigate('admin')},
+  signout(){if(S.queue.length&&!U.confirmOut){U.confirmOut=1;render();scrollTo(0,0);return}U.confirmOut=0;fieldSignOut()},signoutNo(){U.confirmOut=0;render()},signoutYes(){U.confirmOut=0;fieldSignOut()},sendnow(){sync(true)},edit(){editReport(k)},new(){startReport(k)},gps(){locate()},
   type(){f.type=k;f.err='';goStep('where')},
   pickplace(){f.err='';f.pickOpen=false;if(k.startsWith('mine:')){const mp=(S.myPlaces||[]).find(x=>x.name===k.slice(5));f.ref='__other';f.placeLabel=mp.name;f.pillar=mp.pillar||''}
    else{f.ref=k;if(k!=='__other'){f.placeLabel='';f.pillar=place(k).pillar}else{f.pillar='';f.placeLabel=''}}

@@ -4,6 +4,7 @@ const rateLimit = require('express-rate-limit');
 const { q, tx } = require('../db');
 const bcrypt = require('bcryptjs');
 const { requireStaff, requireRole, audit, clean, wrap } = require('../lib');
+const notify = require('../notify');
 
 router.use(requireRole('viewer')); // field-only accounts can send reports but can't open Staff admin
 
@@ -149,12 +150,12 @@ router.post('/consent/:entryId/withdraw', requireRole('editor'), wrap(async (req
 router.get('/inquiries', wrap(async (req, res) => {
   const rows = await q(`
     SELECT i.inquiry_id, i.inquiry_type AS type, c.full_name AS name, c.email, c.phone, COALESCE(c.organization,'') AS org, c.country,
-      i.giving_range AS giving, i.university_program AS university, i.source_page AS source, i.status, i.owner_id, su.full_name AS owner,
+      i.giving_range AS giving, i.university_program AS university, i.source_page AS source, i.status, i.owner_id, su.full_name AS owner, to_char(i.claimed_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"') AS claimed,
       i.is_spam AS spam, to_char(i.created_at,'YYYY-MM-DD') AS date, to_char(i.first_response_at,'YYYY-MM-DD') AS responded,
       (SELECT COUNT(*) FROM inquiry i2 WHERE i2.contact_id=i.contact_id)::int AS repeat,
       (SELECT json_agg(p.code) FROM inquiry_pillar ip JOIN pillar p USING (pillar_id) WHERE ip.inquiry_id=i.inquiry_id) AS pillars,
       (SELECT json_agg(support_type) FROM inquiry_support s WHERE s.inquiry_id=i.inquiry_id) AS support,
-      (SELECT json_agg(json_build_object('from', CASE WHEN m.staff_id IS NULL THEN 'donor' ELSE 'staff' END, 'by', s2.full_name, 'text', m.body, 'date', to_char(m.created_at,'YYYY-MM-DD')) ORDER BY m.created_at)
+      (SELECT json_agg(json_build_object('from', CASE WHEN m.staff_id IS NULL THEN 'donor' ELSE 'staff' END, 'by', s2.full_name, 'text', m.body, 'date', to_char(m.created_at,'YYYY-MM-DD'), 'at', to_char(m.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"'), 'emailed', m.emailed_at IS NOT NULL, 'emailError', m.email_error) ORDER BY m.created_at)
          FROM inquiry_message m LEFT JOIN staff_user s2 ON s2.staff_id=m.staff_id WHERE m.inquiry_id=i.inquiry_id) AS thread,
       (SELECT json_agg(to_char(n.created_at,'YYYY-MM-DD')||': '||n.body ORDER BY n.created_at) FROM inquiry_note n WHERE n.inquiry_id=i.inquiry_id) AS notes
     FROM inquiry i JOIN contact c USING (contact_id) LEFT JOIN staff_user su ON su.staff_id=i.owner_id
@@ -175,17 +176,88 @@ router.patch('/inquiries/:id', requireRole('editor'), wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
-// Staff reply. Nothing is sent automatically: a person writes or approves every reply.
+// Staff reply. A person writes or approves every reply; it is saved, then emailed to the donor
+// with a button to answer. If the email fails the reply is still saved and the error is shown.
 router.post('/inquiries/:id/reply', requireRole('editor'), wrap(async (req, res) => {
   const id = +String(req.params.id).replace(/\D/g, ''), text = clean(req.body.text, 5000);
   if (!text) return res.status(400).json({ error: 'Write a reply first.' });
-  await tx(async t => {
-    await t('INSERT INTO inquiry_message (inquiry_id, staff_id, body) VALUES ($1,$2,$3)', [id, req.session.staff.id, text]);
+  const [m] = await tx(async t => {
+    const r = await t('INSERT INTO inquiry_message (inquiry_id, staff_id, body) VALUES ($1,$2,$3) RETURNING message_id', [id, req.session.staff.id, text]);
     await t(`UPDATE inquiry SET first_response_at=COALESCE(first_response_at, now()), status=CASE WHEN status='New' THEN 'Contacted' ELSE status END,
-      owner_id=COALESCE(owner_id,$2) WHERE inquiry_id=$1`, [id, req.session.staff.id]);
+      owner_id=COALESCE(owner_id,$2), claimed_at=CASE WHEN owner_id IS NULL THEN now() ELSE claimed_at END WHERE inquiry_id=$1`, [id, req.session.staff.id]);
+    return r;
   });
   await audit(req, `Replied to Q-${id}`);
+  let emailed = false, error = null;
+  if (!notify.ready()) error = 'Email is not set up yet, so the donor can only see this on their private link.';
+  else {
+    const [i] = await q('SELECT c.email, c.full_name, i.access_token FROM inquiry i JOIN contact c USING (contact_id) WHERE i.inquiry_id=$1', [id]);
+    try {
+      await notify.staffReply({ to: i.email, name: i.full_name, staffName: req.session.staff.name, text, token: i.access_token });
+      emailed = true;
+    } catch (e) {
+      console.warn('Reply email failed:', e.name, e.message);
+      error = /not verified|sandbox/i.test(e.message)
+        ? 'Saved, but not emailed: Amazon SES is still in test mode and can only email srcasolomon.org addresses. Ask AWS for "production access" to email donors.'
+        : 'Saved, but the email could not be sent. Try again later.';
+    }
+  }
+  await q('UPDATE inquiry_message SET emailed_at=CASE WHEN $2 THEN now() END, email_error=$3 WHERE message_id=$1', [m.message_id, emailed, error]);
+  res.json({ ok: true, emailed, error });
+}));
+
+// Tickets: one person handles each inquiry, so several staff can work at once without doubling up.
+router.post('/inquiries/:id/claim', requireRole('editor'), wrap(async (req, res) => {
+  const id = +String(req.params.id).replace(/\D/g, ''), me = req.session.staff.id;
+  const [i] = await q('SELECT i.owner_id, su.full_name AS owner FROM inquiry i LEFT JOIN staff_user su ON su.staff_id=i.owner_id WHERE i.inquiry_id=$1', [id]);
+  if (!i) return res.status(404).json({ error: 'Inquiry not found.' });
+  if (i.owner_id && i.owner_id !== me && !req.body.force) return res.status(409).json({ error: `${i.owner} is already handling this.`, owner: i.owner });
+  await q(`UPDATE inquiry SET owner_id=$2, claimed_at=now(), status=CASE WHEN status='New' THEN 'In conversation' ELSE status END WHERE inquiry_id=$1`, [id, me]);
+  await audit(req, i.owner_id && i.owner_id !== me ? `Took over Q-${id} from ${i.owner}` : `Took Q-${id}`);
   res.json({ ok: true });
+}));
+router.post('/inquiries/:id/release', requireRole('editor'), wrap(async (req, res) => {
+  const id = +String(req.params.id).replace(/\D/g, ''), s = req.session.staff;
+  const [i] = await q('SELECT owner_id FROM inquiry WHERE inquiry_id=$1', [id]);
+  if (!i) return res.status(404).json({ error: 'Inquiry not found.' });
+  if (i.owner_id && i.owner_id !== s.id && s.role !== 'admin') return res.status(403).json({ error: 'Only the person handling it, or an admin, can let it go.' });
+  await q('UPDATE inquiry SET owner_id=NULL, claimed_at=NULL WHERE inquiry_id=$1', [id]);
+  await audit(req, `Let go of Q-${id}`);
+  res.json({ ok: true });
+}));
+
+// AI draft of a reply. Only this conversation (name, type, messages) is sent to OpenAI; the draft
+// goes into the reply box for a person to edit and send. Without a working key, a plain template is used.
+const draftLimit = rateLimit({ windowMs: 60_000, limit: 10, keyGenerator: req => String(req.session.staff.id), standardHeaders: true, legacyHeaders: false, message: { error: 'Too many drafts. Try again in a minute.' } });
+router.post('/inquiries/:id/draft', requireRole('editor'), draftLimit, wrap(async (req, res) => {
+  const id = +String(req.params.id).replace(/\D/g, '');
+  const [i] = await q('SELECT i.inquiry_type AS type, c.full_name AS name FROM inquiry i JOIN contact c USING (contact_id) WHERE i.inquiry_id=$1', [id]);
+  if (!i) return res.status(404).json({ error: 'Inquiry not found.' });
+  const thread = await q(`SELECT CASE WHEN staff_id IS NULL THEN 'Them' ELSE 'SR&C' END AS who, body FROM inquiry_message WHERE inquiry_id=$1 ORDER BY created_at`, [id]);
+  const first = (i.name || '').split(' ')[0] || 'there', me = (req.session.staff.name || '').split(' ')[0];
+  const fallback = `Hi ${first},\n\nThank you for reaching out to Solomon Rise & Care. [Answer their question here.]\n\nWarm regards,\n${me}\nSolomon Rise & Care`;
+  const key = process.env.OPENAI_API_KEY;
+  if (!key) return res.json({ draft: fallback, ai: false, note: 'AI is not set up, so this is a simple template.' });
+  const tone = String(req.body.tone || '').slice(0, 100);
+  try {
+    const r = await fetch('https://api.openai.com/v1/responses', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: process.env.OPENAI_MODEL || 'gpt-5-mini',
+        instructions: `You draft email replies for staff of Solomon Rise & Care (SR&C), a charity in the Solomon Islands working in education, clean water and shelter, and job creation. Write a warm, short, plain-English reply (under 160 words) to the latest message from "Them", signed by ${me || 'the staff member'}. Do not invent facts, numbers, dates, promises or links; where a specific fact is needed, write [square brackets] for staff to fill in. Reply with only the email body.${tone ? ' Tone: ' + tone + '.' : ''}`,
+        input: `Inquiry type: ${i.type}. Their name: ${i.name}.\n\n` + thread.map(m => `${m.who}: ${m.body}`).join('\n\n'),
+        max_output_tokens: 700, reasoning: { effort: 'low' }, store: false,
+      }),
+      signal: AbortSignal.timeout(25_000),
+    });
+    if (!r.ok) { console.warn('AI draft failed with status', r.status); return res.json({ draft: fallback, ai: false, note: r.status === 401 ? 'The AI key is not working (ask an admin to update OPENAI_API_KEY), so this is a simple template.' : 'AI is busy, so this is a simple template.' }); }
+    const out = await r.json();
+    const draft = (out.output || []).filter(x => x.type === 'message').flatMap(x => x.content || []).map(p => p.text || '').join('\n').trim();
+    res.json({ draft: draft || fallback, ai: !!draft });
+  } catch (e) {
+    console.warn('AI draft failed:', e.name);
+    res.json({ draft: fallback, ai: false, note: 'AI did not answer, so this is a simple template.' });
+  }
 }));
 
 router.post('/inquiries/:id/notes', requireRole('editor'), wrap(async (req, res) => {
