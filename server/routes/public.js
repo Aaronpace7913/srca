@@ -7,6 +7,7 @@ const rateLimit = require('express-rate-limit');
 const { q, tx } = require('../db');
 const googleMaps = require('../google-maps');
 const { clean, isEmail, wrap } = require('../lib');
+const { published } = require('../site-content');
 
 // Approved reports in the shape the front end already understands.
 // Stories are only included when consent is active (and a guardian agreed for a child).
@@ -53,13 +54,15 @@ router.get('/site', wrap(async (req, res) => {
   const [mission] = await q(`SELECT live_body FROM page_content WHERE content_key='mission'`);
   const [places, pillars, metrics] = await Promise.all([
     q(`SELECT p.code AS id, p.name, p.kind, pl.code AS pillar, p.hub, p.latitude::float AS lat,
-      p.longitude::float AS lng, p.blurb, p.status_label AS status
+      p.longitude::float AS lng, p.blurb, p.status_label AS status, p.start_note AS "startDate",
+      p.stage
       FROM place p JOIN pillar pl USING (pillar_id) ORDER BY p.place_id`),
     q('SELECT code, name FROM pillar ORDER BY pillar_id'),
     q('SELECT code, label FROM metric WHERE is_public ORDER BY metric_id'),
   ]);
   res.json({
     mission: mission?.live_body,
+    content: await published(),
     map: { places, pillars, metrics, googleMaps },
     contacts: await q('SELECT site_contact_id AS id, full_name AS name, role, email, handles AS "for" FROM site_contact ORDER BY site_contact_id'),
     board: await q('SELECT board_member_id AS id, full_name AS name, role FROM board_member ORDER BY board_member_id'),

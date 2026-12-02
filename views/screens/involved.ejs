@@ -5,12 +5,12 @@ const ICO={give:'<svg width="40" height="40" viewBox="0 0 24 24" fill="none" str
 V.involved=()=>pageHead('Get involved','Choose how you’d like to help','Pick one. Each path ends with a short form, and a real person replies within 2 business days.')+`<section class="band"><div class="wrap">
 <div class="paths">
  <div class="path"><div class="pico">${ICO.give}</div><h2>Donors &amp; foundations</h2><p>Help keep children in school, build WASH stations, repair homes, and support widows and single mothers.</p>
-  <ul class="ticks"><li>977 children kept in school through school fees</li><li>105 WASH stations built for 450+ people</li><li>65 widows and single mothers receiving food support</li></ul>
-  ${U.fx?`<p class="muted" style="margin:0 0 10px">Live rate: US$100 \u2248 SBD ${fmt(Math.round(100*U.fx))}</p>`:''}<button data-act="prefill" data-type="donor">Talk to us about giving</button></div>
+  <ul class="ticks"><li>${contentNumber('children',total('children'))} children kept in school through school fees</li><li>${contentNumber('wash',total('wash'))} WASH stations built for ${contentNumber('washPeople',total('washPeople'),'+')} people</li><li>${contentNumber('food',total('food'))} widows and single mothers receiving food support</li></ul>
+  ${U.fx?`<p class="muted" style="margin:0 0 10px">Live rate: US$100 \u2248 SBD <span data-content-protected>${fmt(Math.round(100*U.fx))}</span></p>`:''}<button data-act="prefill" data-type="donor">Talk to us about giving</button></div>
  <div class="path"><div class="pico">${ICO.uni}</div><h2>Universities</h2><p>Student teams take on real problems from our project board. Approved teams receive funding at each milestone.</p>
   <ul class="ticks">${S.problems.slice(0,3).map(u=>`<li>${esc(u.title)}</li>`).join('')}</ul>
   <div class="row"><button data-act="prefill" data-type="university">Contact us</button><a class="btn ghost" href="#projects">See all problems</a></div></div>
  <div class="path"><div class="pico">${ICO.biz}</div><h2>Businesses</h2><p>Help our first SR&amp;C-owned businesses get started: a job first, then a business.</p>
-  <ul class="ticks">${PLACES.filter(p=>p.kind==='business').map(p=>`<li>${esc(p.name)}</li>`).join('')}</ul>
+  <ul class="ticks">${publicPlaces().filter(p=>p.kind==='business').map(p=>`<li data-content-id="${esc(p.id)}" data-content-source="place/${esc(p.id)}/name">${esc(p.name)}</li>`).join('')}</ul>
   <button data-act="prefill" data-type="business">Talk to us about partnering</button></div>
 </div></div></section>`;

@@ -105,12 +105,8 @@ const ok = m => console.log('  ✓', m);
 
   // Staff admin on the live site saves everything to the database (no browser-only changes).
   r = await admin('GET', '/api/admin/consents'); assert.ok(r.body.some(c => c.who.includes('Mary K.'))); ok('Consent tab lists real consent records');
-  r = await admin('POST', '/api/admin/site/board', { name: 'Test Member', role: 'Chair' });
-  r = await pub('GET', '/api/public/site'); const bm = r.body.board.find(b => b.name === 'Test Member'); assert.ok(bm && bm.id);
-  r = await admin('DELETE', `/api/admin/site/board/${bm.id}`); assert.equal(r.status, 200);
-  r = await pub('GET', '/api/public/site'); assert.ok(!r.body.board.some(b => b.name === 'Test Member')); ok('site lists: add and remove are saved');
-  await admin('PUT', '/api/admin/content/mission', { body: 'Mission v2', publish: true });
-  r = await admin('GET', '/api/admin/content/mission'); assert.equal(r.body.live, 'Mission v2'); assert.ok(r.body.history.length >= 1); ok('mission versions are kept for restore');
+  assert.equal((await admin('POST', '/api/admin/site/board', { name: 'Direct write', role: 'Chair' })).status, 404);
+  assert.equal((await admin('PUT', '/api/admin/content/mission', { body: 'Direct write', publish: true })).status, 404);
   r = await pub('GET', '/api/public/site'); const prob = r.body.problems[0].id;
   r = await pub('POST', '/api/public/applications', { problem: prob, team: 'BYU IS team', contact: 'team@byu.edu', pitch: 'Offline PWA' });
   r = await admin('GET', '/api/admin/applications'); const ap = r.body.find(a => a.team === 'BYU IS team'); assert.ok(ap && ap.status === 'Submitted');
@@ -276,6 +272,68 @@ const ok = m => console.log('  ✓', m);
   h = await viaHost('field.srcasolomon.org', '/manifest.json'); assert.equal(JSON.parse(h.body).start_url, '/');
   ok('each site has its own address, page titles, and search-engine settings; no prototype bar');
   r = await admin('GET', '/api/admin/staff/all'); assert.ok(r.body.find(x => x.email === 'fo.one' && x.role === 'field'));
+
+  const editor = '/api/admin/site-editor';
+  const query = require('../db').q;
+  const [editorSchema] = await query("SELECT to_regclass('site_draft') AS draft, to_regclass('site_release') AS release");
+  assert.deepEqual(editorSchema, { draft: null, release: null }, 'works with the existing app tables');
+  await query("INSERT INTO page_version (content_key,body) VALUES ('mission','Earlier mission text')");
+  const heading = 'home/section-0/div-0/h1-0/text-0/text';
+  const color = 'home/section-0/div-0/h1-0/text-0/color';
+  const draft = (as, revision, key, value, baseline = null) => as('PUT', editor + '/draft/mine', {
+    revision, key, value, baseline, action: 'edit', label: 'Home heading',
+  });
+  assert.equal((await pub('GET', editor)).status, 401);
+  const reviewer = (await viewer('GET', editor)).body.staffId;
+  assert.equal((await draft(viewer, 0, heading, 'Viewer’s heading')).status, 200);
+  assert.equal((await draft(viewer, 0, heading, 'Stale tab')).status, 409);
+  assert.equal((await pub('GET', '/api/public/site')).body.content.values[heading], undefined);
+  assert.equal((await viewer('POST', editor + '/publish/mine', { revision: 1 })).status, 403);
+  assert.equal((await admin('GET', editor + '/draft/' + reviewer)).status, 404);
+  assert.equal((await viewer('POST', editor + '/submit', { revision: 1 })).status, 200);
+  const editorHome = (await admin('GET', editor)).body;
+  assert.ok(editorHome.drafts.some(d => d.id === reviewer));
+  assert.equal(editorHome.mission.history[0].text, 'Earlier mission text');
+  assert.equal((await viewer('GET', '/api/admin/content/visual-site')).status, 404);
+  assert.equal((await draft(admin, 0, 'navigation/home/link', 'javascript:alert(1)')).status, 400);
+  assert.equal((await draft(admin, 0, heading, 'Editor’s heading')).status, 200);
+  assert.equal((await draft(admin, 1, color, 'navy')).status, 200);
+  assert.equal((await admin('POST', editor + '/publish/mine', { revision: 2 })).status, 200);
+  r = await admin('POST', editor + '/publish/' + reviewer, { revision: 2 });
+  assert.equal(r.status, 409);
+  assert.equal(r.body.review[0].current, 'Editor’s heading');
+  assert.equal((await admin('PUT', editor + '/draft/' + reviewer, {
+    action: 'rebase', revision: 2, key: heading, value: 'Combined heading', expected: 'Editor’s heading',
+  })).status, 200);
+  assert.equal((await admin('POST', editor + '/publish/' + reviewer, { revision: 3 })).status, 200);
+  r = await pub('GET', '/api/public/site');
+  assert.equal(r.body.content.values[heading], 'Combined heading');
+  assert.equal(r.body.content.values[color], 'navy');
+  const release = (await admin('GET', editor)).body.history[0];
+  assert.equal(release.author, 'Test Viewer'); assert.equal(release.publisher, 'Test Admin');
+  assert.equal((await admin('POST', editor + '/restore/' + release.id, { revision: 3 })).status, 200);
+  assert.equal((await pub('GET', '/api/public/site')).body.content.values[heading], 'Combined heading');
+  const baselineReport = (await pub('GET', '/api/public/entries')).body.find(e => e.type === 'baseline' && e.m.children);
+  assert.equal((await draft(admin, 4, 'result/' + baselineReport.id + '/children', 978, 977)).status, 200);
+  r = await admin('POST', editor + '/publish/mine', { revision: 5 });
+  assert.equal(r.status, 200); assert.equal(r.body.count, 2);
+  assert.equal((await pub('GET', '/api/public/entries')).body.find(e => e.id === baselineReport.id).m.children, 978);
+  assert.equal((await pub('GET', '/api/public/site')).body.content.values[heading], 'Editor’s heading');
+  assert.equal((await draft(admin, 6, 'navigation/root/order', ['home', 'section-1'])).status, 400);
+  const contact = { name: 'Draft Contact', role: 'Intake', email: 'contact@test.local', for: ['donor', 'other'] };
+  r = await admin('POST', editor + '/records/contacts', { revision: 6, value: contact });
+  assert.equal(r.status, 200);
+  const recordKey = Object.keys(r.body.changes)[0];
+  assert.ok(!(await pub('GET', '/api/public/site')).body.contacts.some(c => c.name === contact.name));
+  assert.equal((await admin('POST', editor + '/publish/mine', { revision: 7 })).status, 200);
+  assert.deepEqual((await pub('GET', '/api/public/site')).body.contacts.find(c => c.name === contact.name).for, contact.for);
+  assert.equal((await draft(admin, 8, recordKey, null, contact)).status, 200);
+  assert.equal((await admin('POST', editor + '/publish/mine', { revision: 9 })).status, 200);
+  assert.ok(!(await pub('GET', '/api/public/site')).body.contacts.some(c => c.name === contact.name));
+  h = await viaHost('admin.srcasolomon.org', '/site-editor');
+  assert.equal(h.status, 200); assert.match(h.body, /const SITE_EDIT=true/);
+  for (const script of h.body.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(script[1]);
+  ok('site editor guards drafts, resolves concurrent changes, versions releases, and corrects source results');
 
     // No SESSION_SECRET is set in these tests: the app made its own and stored it once.
   const secrets = await require('../db').q(`SELECT setting_value FROM app_setting WHERE setting_key='session_secret'`);

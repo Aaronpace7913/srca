@@ -45,7 +45,7 @@ V.map=()=>`<section class="band" style="padding-top:clamp(18px,2.5vw,28px);paddi
 </div></section>`;
 function placeList(items){
  if(!items.length)return `<p class="muted">${MAP.data?'No places in this focus area.':'Reload to see current places.'}</p>`;
- const groupList=({code,name,places})=>`<details class="map-focus-group" open><summary style="--focus-color:${mapColor(code)}">${esc(name)}</summary><ul>${places.map(p=>`<li><button type="button" class="map-place" data-mlist="${esc(p.id)}"><span class="dot" style="background:${mapColor(p.pillar)}" aria-hidden="true"></span><span data-map-title>${esc(p.name)}</span></button></li>`).join('')}</ul></details>`;
+ const groupList=({code,name,places})=>`<details class="map-focus-group" data-content-id="${esc(code||'other')}" open><summary style="--focus-color:${mapColor(code)}">${esc(name)}</summary><ul data-content-order>${places.map(p=>`<li data-content-id="${esc(p.id)}"><button type="button" class="map-place" data-mlist="${esc(p.id)}"><span class="dot" style="background:${mapColor(p.pillar)}" aria-hidden="true"></span><span data-map-title data-content-source="place/${esc(p.id)}/name">${esc(p.name)}</span></button></li>`).join('')}</ul></details>`;
  const pillars=MAP.data.pillars;
  const sections=pillars.map(({code,name})=>({code,name,places:items.filter(p=>p.pillar===code)}));
  sections.push({name:'Other places',places:items.filter(p=>!pillars.some(({code})=>p.pillar===code))});
@@ -54,10 +54,10 @@ function placeList(items){
 function placeCard(p){
  const reports=MAP.data.entries.filter(e=>e.ref===p.id);
  const recent=reports.filter(e=>e.type!=='baseline'&&!e.story).slice(0,3);
- const totals=MAP.data.metrics.map(({code,label})=>({label,value:reports.reduce((sum,e)=>sum+(e.m[code]||0),0)})).filter(m=>m.value);
- const reportMetrics=e=>MAP.data.metrics.filter(({code})=>e.m[code]!=null).map(({code,label})=>`${fmt(e.m[code])} ${esc(label)}`).join(' · ');
- const reportCard=e=>`<article class="map-report">
-  <header class="map-report-header"><span>Field report</span><time datetime="${esc(e.date)}">${esc(e.date)}</time></header>
+ const totals=MAP.data.metrics.map(({code,label})=>({code,label,value:reports.reduce((sum,e)=>sum+(e.m[code]||0),0)})).filter(m=>m.value);
+ const reportMetrics=e=>MAP.data.metrics.filter(({code})=>e.m[code]!=null).map(({code,label})=>`${contentNumber(code,e.m[code])} ${esc(label)}`).join(' · ');
+ const reportCard=e=>`<article class="map-report" data-content-id="${esc(e.id.toLowerCase())}">
+  <header class="map-report-header"><span>Field report</span><time data-content-protected datetime="${esc(e.date)}">${esc(e.date)}</time></header>
   <p class="map-report-results"><b>Reported results</b><span>${reportMetrics(e)||esc(e.type)}</span></p>
   ${e.note?`<p class="map-report-note">${esc(e.note)}</p>`:''}
   ${(e.photos||[]).length?`<div class="map-report-photos">${e.photos.map(s=>`<img src="${esc(s)}" alt="Photo from this field report (shared with consent)" loading="lazy" decoding="async">`).join('')}</div>`:''}
@@ -65,12 +65,12 @@ function placeCard(p){
  const list=mapPlaces(),i=list.findIndex(place=>place.id===p.id);
  return `<div class="map-detail-header">
   <button type="button" class="map-detail-back" data-mback aria-label="Back to places"><span aria-hidden="true"></span></button>
-  <h2 tabindex="-1" data-map-heading><span data-map-title>${esc(p.name)}</span></h2>
- </div><div data-map-detail-body>
+  <h2 tabindex="-1" data-map-heading><span data-map-title data-content-source="place/${esc(p.id)}/name">${esc(p.name)}</span></h2>
+ </div><div data-map-detail-body data-content-id="${esc(p.id)}">
  <p class="map-place-meta"><span class="tag" style="background:${mapColor(p.pillar)};color:#fff">${esc(mapPillar(p.pillar))}</span>${p.status?`<span class="tag warn">${esc(p.status)}</span>`:''}</p>
  ${p.hub?`<p class="muted map-place-meta">${esc(locationLabel(p.hub))}</p>`:''}
- ${ph(p.id,p.name,'16/9')}<p class="map-blurb">${esc(p.blurb)}</p>
- ${totals.length?`<dl class="map-stats">${totals.map(({label,value})=>`<div><dt>${fmt(value)}</dt><dd>${esc(label)}</dd></div>`).join('')}</dl>`:''}
+ ${ph(p.id,p.name,'16/9')}<p class="map-blurb" data-content-source="place/${esc(p.id)}/blurb">${esc(p.blurb)}</p>
+ ${totals.length?`<dl class="map-stats" data-content-order>${totals.map(({code,label,value})=>`<div data-content-id="${code.toLowerCase()}"><dt>${contentNumber(code,value)}</dt><dd>${esc(label)}</dd></div>`).join('')}</dl>`:''}
  ${recent.length?`<section class="map-reports" aria-labelledby="latest-field-reports"><h3 id="latest-field-reports">Latest field reports</h3><p class="map-reports-intro">Recent updates recorded by field teams.</p>${recent.map(reportCard).join('')}</section>`:''}
  ${list.length>1?`<div class="row map-steps"><button type="button" class="sm ghost" data-mstep="-1">‹ Prev</button><span class="muted">${i+1} of ${list.length}</span><button type="button" class="sm" data-mstep="1">Next ›</button></div>`:''}</div>`;
 }
@@ -104,7 +104,14 @@ function refreshMapPanel(){
  const p=mapPlace(MAP.sel),detail=$('[data-map-detail]');
  $('[data-map-browse]').hidden=!!p;
  detail.hidden=!p;
- if(p){detail.innerHTML=placeCard(p);detail.scrollTop=0;}
+ if(SITE_EDIT)for(const key of editor.fields.keys())if(key.startsWith('map/detail-'))editor.fields.delete(key);
+ if(p){detail.innerHTML=placeCard(p);detail.scrollTop=0;applySiteContent('map',detail,'map/detail-'+p.id)}
+ if(SITE_EDIT&&editor.ready&&editor.view==='site')renderEditor();
+}
+function refreshMapBrowse(){
+ const list=$('[data-map-list]');
+ list.innerHTML=placeList(mapPlaces());
+ applySiteContent('map',list,'map/browse');
 }
 function selectPlace(id,{focus=false,source,fromCluster=false}={}){
  const p=mapPlace(id);if(!p)return;
@@ -113,7 +120,7 @@ function selectPlace(id,{focus=false,source,fromCluster=false}={}){
  if(pane)mapBrowseScroll.set(pane,pane.scrollTop);
  const filterChanged=!!MAP.filter&&MAP.filter!==p.pillar;
  if(filterChanged){
-  MAP.filter='';$('[data-mf]').value='';$('[data-map-list]').innerHTML=placeList(mapPlaces());
+  MAP.filter='';$('[data-mf]').value='';refreshMapBrowse();
  }
  MAP.sel=id;refreshMapPanel();setMapPanelExpanded(true);
  if(googleMapActive())selectGooglePlace(p,{fromCluster,filterChanged});
@@ -158,6 +165,7 @@ async function backToPlaces(){
 }
 function initMap(){
  const stage=$('#mapstage');if(!stage)return;
+ applySiteContent('map',$('[data-map-list]'),'map/browse');
  if(!mapPlace(MAP.sel))MAP.sel=null;
  if(U.focus&&MAP.data){
   const id=U.focus;U.focus=null;
@@ -169,7 +177,7 @@ function initMap(){
 document.addEventListener('change',e=>{
  if(!e.target.matches('[data-mf]'))return;
  MAP.filter=e.target.value;MAP.sel=null;
- $('[data-map-list]').innerHTML=placeList(mapPlaces());refreshMapPanel();
+ refreshMapBrowse();refreshMapPanel();
  closeGoogleCluster();
  if(googleMapActive())drawGooglePins();
 });

@@ -1,0 +1,502 @@
+const editorPages=['home','about','work','work-education','work-needs','work-jobs','businesses','map','accountability','contact','involved','projects','privacy'];
+const editorPage=page=>editorPages.includes(page)?page:'home';
+const editorColors={ink:'Ink',navy:'Navy',teal:'Teal',green:'Green',red:'Red'};
+const editor={ready:false,view:'site',owner:'mine',draft:{changes:{}},fields:new Map(),selection:null};
+let liveContent={};
+const originalFooter=$('#foot').innerHTML;
+
+function contentValue(key,fallback=null){
+ const change=SITE_EDIT&&editor.draft.changes[key];
+ return change ? (change.value??fallback) : (liveContent[key]??fallback);
+}
+const contentNumber=(metric,value,suffix='')=>`<span data-content-result="${esc(metric)}">${fmt(value)}${suffix}</span>`;
+const publicPlaces=()=>U.api&&MAP.data?MAP.data.places:PLACES;
+function previewSources(){
+ const {entries,site}=editor.source, places=site.map.places.map(p=>({...p}));
+ const rows=entries.map(e=>({...e,m:{...e.m}}));
+ S.site={contacts:site.contacts.map(r=>({...r})),board:site.board.map(r=>({...r})),docs:site.docs.map(r=>({...r})),
+  spend:site.spend.map(r=>({...r})),spendNote:''};
+ S.page.mission.live=site.mission;
+ for(const [key,change] of Object.entries(editor.draft.changes)){
+  const [kind,id,field]=key.split('/');
+  if(kind==='record'){
+   const index=S.site[id].findIndex(record=>String(record.id)===field);
+   if(change.value===null){if(index>=0)S.site[id].splice(index,1)}
+   else if(index<0)S.site[id].push({id:Number(field),...change.value});
+   else S.site[id][index]={id:Number(field),...change.value};
+  }
+  if(kind==='mission')S.page.mission.live=change.value;
+  if(kind==='place'){const p=places.find(p=>p.id===id);if(p)p[field]=change.value}
+  if(kind==='result'||kind==='story'){
+   const row=rows.find(e=>e.id===id);
+   if(row){if(kind==='story')row.note=change.value;else row.m[field]=change.value}
+  }
+  const record=S.site[kind]?.find?.(r=>String(r.id)===id);
+  if(record)record[field]=change.value;
+ }
+ MAP.data={...site.map,places,entries:rows};S.entries=rows;
+}
+
+const contentPathPart=element=>{
+ const index=[...element.parentElement.children].filter(e=>e.tagName===element.tagName).indexOf(element);
+ return element.dataset.contentId||element.tagName.toLowerCase()+'-'+index;
+};
+function contentPath(element,root){
+ const parts=[];
+ for(let node=element;node!==root;node=node.parentElement)parts.unshift(contentPathPart(node));
+ return parts.join('/')||'root';
+}
+const contentExcluded='svg,script,style,option,textarea,[aria-hidden="true"],[data-content-ignore],.hp,.mapstage,.map-panel-toggle,.map-steps';
+const reorderGroups='.wrap,.grid,.rows,.tabs,.timeline,.pnav,.work-nav-menu,.statrow,.values,.facts,.paths,.ticks,[data-content-order]';
+function applySiteContent(page,only=null,onlyScope=page+'/detail'){
+ const editing=SITE_EDIT&&editor.ready;
+ if(!editing&&!Object.keys(liveContent).length)return;
+ if(editing&&!only)editor.fields.clear();
+ const pane=page==='accountability'?(U.acc||'results'):'';
+ const roots=only?[[only,onlyScope]]:[[$('#main'),page],[$('#pnav'),'navigation'],[$('#foot'),'footer']];
+ for(const [root,scope] of roots){
+  if(!root)continue;
+  if(editing&&only)for(const key of editor.fields.keys())if(key.startsWith(scope+'/'))editor.fields.delete(key);
+  const items=[...root.querySelectorAll('*')].filter(el=>!el.closest(contentExcluded)&&(only||!el.closest('[data-map-detail],[data-map-list]')));
+  const pathOf=el=>{
+   const tab=el.closest('.acc-pane');
+   return pane&&tab&&root.contains(tab)?'panel-'+pane+'/'+contentPath(el,tab):contentPath(el,root);
+  };
+  const paths=new Map(items.map(el=>[el,pathOf(el)])), itemSet=new Set(items);
+  const orders=[];
+  for(const group of [root,...items.filter(e=>e.matches(reorderGroups))]){
+   if(only&&group===root)continue;
+   const children=[...group.children].filter(e=>itemSet.has(e)&&!e.matches('svg,[data-content-fixed],.acc-pane,.mapbox')&&
+    (group.id!=='main'||e.tagName==='SECTION'));
+   if(children.length<2||(!group.matches(reorderGroups)&&group!==root))continue;
+   const ids=children.map(contentPathPart);
+   if(new Set(ids).size!==ids.length)continue;
+   const key=scope+'/'+pathOf(group)+'/order';
+   const labels=children.map((el,i)=>({id:ids[i],label:contentLabel(el)}));
+   if(editing)editor.fields.set(key,{key,type:'order',label:'Order of '+(group.getAttribute('aria-label')||group.previousElementSibling?.matches('h2,h3')&&contentLabel(group.previousElementSibling)||labels[0].label+' and neighboring items'),original:ids,choices:labels});
+   orders.push({children,ids,order:contentValue(key)});
+  }
+  for(const el of items){
+   if(!el.parentElement)continue;
+   const path=scope+'/'+paths.get(el);
+   const protectedText=el.closest('[data-content-result],[data-content-protected]');
+   const source=el.dataset.contentSource;
+   if(editing&&el.dataset.contentResult){
+    const key=path+'/result',metric=el.dataset.contentResult;
+    editor.fields.set(key,{key,type:'results',label:(METRIC[metric]||metric)+' · source reports',metric});
+    el.dataset.editorPick=key;
+   }
+   const textNodes=[...el.childNodes].filter(n=>n.nodeType===Node.TEXT_NODE&&n.textContent.trim());
+   if(textNodes.length&&(!protectedText||el.dataset.contentResult)){
+    textNodes.forEach((node,index)=>{
+     const raw=node.textContent,original=raw.trim(),base=path+'/text-'+index;
+     const key=source||base+'/text',colorKey=base+'/color';
+     if(!protectedText&&!source)node.textContent=raw.replace(original,()=>contentValue(key,original));
+     const color=contentValue(colorKey);
+     if(color&&el.hasAttribute('data-count'))el.classList.add('content-color-'+color);
+     else if(color){
+      const span=document.createElement('span');
+      span.className='content-color-'+color;
+      node.replaceWith(span);span.append(node);
+     }
+     if(editing&&!protectedText)editor.fields.set(key,{key,colorKey,type:'text',label:original.slice(0,95),original,source:!!source,element:el});
+     if(editing&&protectedText&&el.dataset.contentResult){
+      const f=editor.fields.get(path+'/result');f.colorKey=colorKey;f.element=el;
+     }
+     if(editing&&!protectedText){
+      const target=node.parentElement;
+      // A direct text span lets the surrounding link or button keep its normal action.
+      const marker=target===el?document.createElement('span'):target;
+      if(marker!==target){node.replaceWith(marker);marker.append(node)}
+      marker.dataset.editorPick=key;
+     }
+    });
+   }
+   if(el.matches('a[href]')&&!el.hasAttribute('data-content-no-link-edit')){
+    const key=path+'/link',original=el.getAttribute('href'),href=contentValue(key);
+    if(editing)editor.fields.set(key,{key,type:'link',label:'Link · '+contentLabel(el),original:el.dataset.screenLink?'#'+el.dataset.screenLink:original});
+    if(href){
+     const route=href.startsWith('#')?href.slice(1):href.replace(/^\//,'');
+     if(editorPages.includes(route)||href==='/'){
+      el.dataset.screenLink=href==='/'?'home':route;el.href=screenPath(el.dataset.screenLink);
+     }else{delete el.dataset.screenLink;el.href=href}
+    }
+   }
+  }
+  for(const {children,ids,order} of orders){
+   if(!Array.isArray(order))continue;
+   const slots=children.map(el=>{const slot=document.createComment('content slot');el.replaceWith(slot);return slot});
+   const ranked=[...order.filter(id=>ids.includes(id)),...ids.filter(id=>!order.includes(id))];
+   slots.forEach((slot,index)=>slot.replaceWith(children[ids.indexOf(ranked[index])]));
+  }
+  for(const option of root.querySelectorAll('select option')){
+   const key=scope+'/'+pathOf(option)+'/text',original=option.textContent;
+   const value=option.value;
+   option.value=value;
+   option.textContent=contentValue(key,original);
+   if(editing)editor.fields.set(key,{key,type:'text',label:'Option · '+original,original});
+  }
+ }
+}
+function contentLabel(el){
+ return (el.querySelector('.work-nav>a,h1,h2,h3')?.textContent||el.innerText||el.textContent||el.getAttribute('aria-label')||el.tagName)
+  .trim().replace(/\s+/g,' ').slice(0,80);
+}
+
+const editorApi=async(method,path='',body)=>{
+ const response=await fetch('/api/admin/site-editor'+path,{method,cache:'no-store',headers:{'Content-Type':'application/json'},
+  body:body===undefined?undefined:JSON.stringify(body)});
+ const result=await response.json();
+ if(!response.ok)throw Object.assign(new Error(result.error||'The editor request failed.'),result,{status:response.status});
+ return result;
+};
+async function openSiteEditor(){
+ try{
+  editor.info=await editorApi('GET');
+  await Promise.all([loadPublic(),openDraft('mine')]);
+  editor.ready=true;
+ }catch(error){editor.error=error.status===401?'Sign in to the staff admin site to open Edit Mode.':error.message}
+ render();
+}
+async function openDraft(owner){
+ const draft=await editorApi('GET','/draft/'+owner);
+ editor.owner=owner;editor.draft=draft;editor.review=draft.review;
+ liveContent=draft.live.values;
+}
+const adminExit=()=>SITE==='admin'?'/':'/admin';
+const editorDate=value=>new Date(value).toLocaleString();
+const editorButton=(action,label,extra='')=>`<button type="button" class="sm ghost" data-editor="${action}" ${extra}>${label}</button>`;
+const editorKey=(key)=>`data-editor-key="${esc(key)}"`;
+function showValue(value,key,fallback='Default',choices=[]){
+ if(key.startsWith('record/'))return value===null?'No record':Object.entries(value||{}).map(([field,entry])=>
+  field[0].toUpperCase()+field.slice(1)+': '+(Array.isArray(entry)?entry.join(', '):entry)).join('\n');
+ if(value===null||value===undefined)return fallback||'Default';
+ if(key.endsWith('/order'))return value.map(id=>choices.find(c=>c.id===id)?.label||id).join(' → ');
+ if(key.endsWith('/color'))return editorColors[value]||value;
+ return value===''?'Empty':String(value);
+}
+function editorBody(){
+ const groups=new Map();
+ for(const row of editor.review||[]){
+  const scope=row.key.split('/')[0];
+  const label={home:'Home',navigation:'Main navigation',footer:'Footer',place:'Projects and businesses',story:'Stories',result:'Results',record:'Site records',
+   mission:'Shared mission · Home and About',spend:'Spending',board:'Board',docs:'Documents',contacts:'Contacts'}[scope]||TITLES[scope]||scope;
+  if(!groups.has(label))groups.set(label,[]);
+  groups.get(label).push(row);
+ }
+ return [...groups].map(([group,rows])=>`<section class="ed-group"><h2>${esc(group)}</h2>${rows.map(row=>`
+  <article class="ed-change ${row.conflict?'ed-conflict':''}"><h3>${esc(row.label)}</h3>
+  <dl><div><dt>${row.conflict?'Original':'Published'}</dt><dd>${esc(showValue(row.conflict?row.base:row.current,row.key,row.displayBase,row.choices))}</dd></div>
+  ${row.conflict?`<div><dt>Current published value</dt><dd>${esc(row.missing?'Item is no longer available':showValue(row.current,row.key,row.displayBase,row.choices))}</dd></div>`:''}
+  <div><dt>Proposed</dt><dd>${esc(showValue(row.value,row.key,'Default',row.choices))}</dd></div></dl>
+  <div class="row">${editorButton('undo',row.conflict?'Keep published value':'Undo change',editorKey(row.key))}
+  ${row.conflict&&!row.missing?editorButton('rebase','Keep proposed value',editorKey(row.key)):''}
+  ${row.conflict&&!row.missing&&typeof row.value==='string'&&/\/(text|note|blurb|name|role|label|title)$/.test(row.key)?
+   `<form class="ed-merge" data-editor-form="merge" ${editorKey(row.key)}><label>Combine the edits<textarea name="value" rows="3">${esc(row.value)}</textarea></label><button class="sm">Use combined version</button></form>`:''}
+  </div></article>`).join('')}</section>`).join('');
+}
+function renderEditor(){
+ const bar=$('#site-editor-bar'),ui=$('#site-editor-ui'),main=$('#main');
+ if(!editor.ready){
+  $('#pnav').innerHTML='';$('#foot').hidden=$('#shore').hidden=true;
+  main.innerHTML=`<section class="band"><div class="wrap"><h1>Site Content</h1><p role="status">${esc(editor.error||'Opening Edit Mode…')}</p><a href="${adminExit()}">Back to staff admin</a></div></section>`;
+  return;
+ }
+ document.body.classList.toggle('editor-picking',!!editor.picking&&editor.view==='site');
+ const count=Object.keys(editor.draft.changes).length;
+ const title=editor.owner==='mine'?'Your draft':`Draft by ${editor.info.drafts.find(d=>String(d.id)===String(editor.owner))?.name||'staff'}`;
+ bar.hidden=false;
+ bar.innerHTML=`<div class="ed-bar"><div><a href="${adminExit()}">← Staff admin</a><strong>Edit Mode</strong>
+  <span class="ed-state" role="status">${esc(editor.message||(editor.draft.submitted?'Submitted for review':title))}</span></div>
+  <div>${editor.view==='site'?`<label class="ed-page"><span class="sr">Page</span><select data-editor-page aria-label="Choose a page">${editorPages.map(p=>`<option value="${p}" ${currentScreen()===p?'selected':''}>${esc(TITLES[p]||p.replace('work-','Our work · '))}</option>`).join('')}</select></label>
+  ${editorButton('toggle-preview',editor.preview?'Return to editing':'Preview')}`:editorButton('site','Back to editing')}
+  ${editorButton('review',`Review changes (${count})`)}${editorButton('history','Drafts and history')}</div></div>`;
+ if(editor.view!=='site'){
+  disposeGoogleMap();$('#pnav').innerHTML='';$('#foot').hidden=$('#shore').hidden=true;ui.hidden=true;
+  const history=editor.info.history;
+  main.innerHTML=`<section class="band ed-review"><div class="wrap">
+   ${editor.view==='history'?`<h1>Drafts and history</h1>
+    ${editor.info.canPublish?`<h2>Submitted drafts</h2>${editor.info.drafts.map(d=>`<div class="ed-change row"><span>${esc(d.name)} · ${esc(editorDate(d.date))}</span>${editorButton('open-draft','Review draft',editorKey(d.id))}</div>`).join('')||'<p>No drafts awaiting review.</p>'}`:''}
+    ${editorButton('mine','Open my draft')}<h2>Published versions</h2>
+    ${history.map(h=>`<details class="ed-change"><summary><strong>Version ${h.id}</strong> · ${esc(editorDate(h.date))} · published by ${esc(h.publisher||'Former staff')}</summary>
+     <p>Draft by ${esc(h.author||'Former staff')}</p><ul>${Object.entries(h.changes).map(([key,c])=>`<li><b>${esc(c.label)}</b> · ${esc(showValue(c.before,key,c.displayBase,c.choices))} → ${esc(showValue(c.after,key,'Default',c.choices))}</li>`).join('')}</ul>
+     ${editorButton('restore','Revert this version in my draft',editorKey(h.id))}</details>`).join('')||'<p>No versions published in Edit Mode yet.</p>'}${missionArchive()}`:
+   `<h1>Review changes</h1><p>${esc(title)} · ${count} ${count===1?'change':'changes'}</p>
+    ${editorBody()||'<p>Changes you save while editing will appear here.</p>'}
+    <div class="row">${editor.info.canPublish?`<button type="button" data-editor="publish" ${!count||editor.review?.some(r=>r.conflict)?'disabled':''}>Publish changes</button>`:
+     `<button type="button" data-editor="submit" ${!count||editor.draft.submitted||editor.review?.some(r=>r.conflict)?'disabled':''}>Submit for review</button>`}</div>`}
+   </div></section>`;
+  return;
+ }
+ ui.hidden=!!editor.preview;
+ if(editor.preview)return;
+ const fields=[...editor.fields.values()];
+ const field=editor.fields.get(editor.selection)||editor.recordFields?.get(editor.selection);
+ ui.innerHTML=`<aside class="ed-panel" aria-label="Edit site content"><div class="row ed-panel-head"><h2>Edit this page</h2>
+   ${editorButton('pick',editor.picking?'Stop selecting':'Select on page',`aria-pressed="${!!editor.picking}"`)}
+   </div><label for="ed-fields">Page fields</label><select id="ed-fields" data-editor-select><option value="">Choose text, a link, or a section</option>
+    ${fields.map(f=>`<option value="${esc(f.key)}" ${f.key===editor.selection?'selected':''}>${esc(f.label)}</option>`).join('')}</select>
+   <div class="row ed-collections">${['Results','Business profiles','Stories','Site records'].map((label,i)=>editorButton('collection',label,editorKey(i))).join('')}</div>
+   ${editor.collection!=null?collectionHTML():''}
+   ${field?fieldHTML(field):''}
+  </aside>`;
+}
+
+function missionArchive(){
+ const archive=editor.info.mission;
+ if(!archive?.draft&&!archive?.history.length)return '';
+ return `<h2>Mission archive</h2>
+  ${archive.draft?`<details class="ed-change"><summary>Draft from the previous editor</summary><p>${esc(archive.draft)}</p>
+   ${editorButton('import-mission','Copy into my draft',editorKey('draft'))}</details>`:''}
+  ${archive.history.map((record,index)=>`<details class="ed-change"><summary>${esc(editorDate(record.date))} · ${esc(record.author||'Former staff')}</summary>
+   <p>${esc(record.text)}</p>${editorButton('import-mission','Copy into my draft',editorKey(index))}</details>`).join('')}`;
+}
+const editorLists={
+ contacts:{label:'Contact people',fields:{name:'Name',role:'Role',email:'Email',for:'Contact categories'}},
+ board:{label:'Board and leadership',fields:{name:'Name',role:'Role'}},
+ docs:{label:'Reports and documents',fields:{title:'Title',year:'Year',url:'File link'}},
+ spend:{label:'Spending',fields:{label:'Category',amount:'Amount (USD)'}},
+};
+function sourceFields(){
+ const {site,entries}=editor.source;
+ const f=(key,label,original,type='text')=>({key,label,original:original??'',source:true,type});
+ const results=entries.flatMap(e=>Object.entries(e.m).map(([metric,value])=>({
+  ...f('result/'+e.id+'/'+metric,(METRIC[metric]||metric)+' · '+e.date+' · '+e.id,value,'number'),metric,
+ })));
+ const businesses=site.map.places.map(p=>({label:p.name,fields:[
+  f('place/'+p.id+'/name','Name',p.name),f('place/'+p.id+'/blurb','Description',p.blurb),
+  ...(p.kind==='business'?[f('place/'+p.id+'/status','Status label',p.status),f('place/'+p.id+'/startDate','Start note',p.startDate),
+   f('place/'+p.id+'/stage','Business stage',p.stage,'stage')]:[]),
+ ]}));
+ const stories=entries.filter(e=>e.story).map(e=>({label:e.date+' · '+e.id,fields:[f('story/'+e.id+'/note','Story text',e.note)]}));
+ const records=[{label:'Shared mission · Home and About',fields:[f('mission/text','Mission',site.mission)]},
+  ...Object.entries(editorLists).flatMap(([list,{fields}])=>site[list].map(r=>({label:r.name||r.title||r.label,
+   record:f('record/'+list+'/'+r.id,r.name||r.title||r.label,Object.fromEntries(Object.keys(fields).map(col=>[col,r[col]??''])),'record'),
+   fields:Object.keys(fields).filter(col=>col!=='for').map(col=>f(list+'/'+r.id+'/'+col,fields[col],r[col],col==='amount'?'number':'text'))})))];
+ editor.recordFields=new Map([...results,...[...businesses,...stories,...records].flatMap(g=>g.fields)].map(field=>[field.key,field]));
+ for(const {record} of records)if(record)editor.recordFields.set(record.key,record);
+ return [results,businesses,stories,records];
+}
+function recordForm(list,key='',values={}){
+ return `<form data-editor-form="record" data-list="${list}" ${editorKey(key)}>
+  ${Object.entries(editorLists[list].fields).map(([field,label])=>{
+   if(field==='for')return `<fieldset><legend>${label}</legend>${['donor','funder','university','business','other'].map(type=>
+    `<label class="chk"><input type="checkbox" name="for" value="${type}" ${values.for?.includes(type)?'checked':''}>${type}</label>`).join('')}</fieldset>`;
+   const type={email:'email',url:'url',amount:'number'}[field]||'text';
+   const attributes=field==='amount'?'min="0" max="999999999999" step="0.01" required':['name','title','label'].includes(field)?'required':'';
+   return `<label>${label}<input name="${field}" type="${type}" value="${esc(values[field]??'')}" ${attributes}></label>`;
+  }).join('')}<button class="sm">Save record to draft</button></form>`;
+}
+function collectionHTML(){
+ const [results,businesses,stories,records]=sourceFields();
+ const metric=editor.metric;
+ const groups=[metric?results.filter(r=>r.metric===metric):results,businesses,stories,records];
+ const items=groups[editor.collection];
+ const button=(field,label=field.label)=>editorButton('field',esc(label),editorKey(field.key));
+ return `<div class="ed-records">${editor.collection===0?`<label>Metric<select data-editor-metric>
+  <option value="">All metrics</option>${Object.entries(METRIC).filter(([key])=>results.some(r=>r.metric===key))
+  .map(([key,label])=>`<option value="${key}" ${metric===key?'selected':''}>${esc(label)}</option>`).join('')}</select></label>
+  <p class="muted">Changing a source report updates the totals everywhere it is shown.</p>`:''}
+  ${items.map(item=>item.fields?`<details><summary>${esc(item.label)}</summary><div class="row">${item.fields.map(f=>button(f)).join('')}
+   ${item.record?`${editorButton('field','Edit record',editorKey(item.record.key))}${editorButton('remove-record','Remove',editorKey(item.record.key))}`:''}</div></details>`:button(item)).join('')||'<p>No records to edit.</p>'}
+  ${editor.collection===3&&editor.owner==='mine'?`<label>Add a record<select data-editor-record-list><option value="">Choose a list</option>
+   ${Object.entries(editorLists).map(([key,list])=>`<option value="${key}" ${editor.addList===key?'selected':''}>${list.label}</option>`).join('')}</select></label>
+   ${editor.addList?recordForm(editor.addList):''}
+   ${Object.entries(editor.draft.changes).filter(([key,c])=>key.startsWith('record/')&&c.base===null&&c.value!==null).map(([key,c])=>
+    `<details><summary>New · ${esc(c.label)}</summary>${recordForm(key.split('/')[1],key,c.value)}</details>`).join('')}`:''}</div>`;
+}
+function fieldHTML(field){
+ const {key,type,label,original,colorKey}=field;
+ if(type==='record')return `<section class="ed-field"><h3>${esc(label)}</h3>${recordForm(key.split('/')[1],key,contentValue(key,original))}</section>`;
+ const colors=colorKey?`<form data-editor-form="color" ${editorKey(colorKey)}><label>Text color
+  <select name="value"><option value="">Site default</option>${Object.entries(editorColors).map(([name,title])=>
+   `<option value="${name}" ${contentValue(colorKey)===name?'selected':''}>${title}</option>`).join('')}</select></label>
+  <button class="sm ghost">Save color</button></form>`:'';
+ if(type==='results')return `<section class="ed-field"><h3>${esc(label)}</h3>
+  ${editorButton('result', 'Edit source reports',editorKey(field.metric))}${colors}</section>`;
+ if(type==='order'){
+  const values=contentValue(key,original);
+  const ranked=[...values.filter(id=>original.includes(id)),...original.filter(id=>!values.includes(id))];
+  return `<section class="ed-field"><h3>${esc(label)}</h3><ol class="ed-order">${ranked.map((id,i)=>`<li><span>${esc(field.choices.find(c=>c.id===id).label)}</span>
+   ${editorButton('move','↑',`data-editor-item="${id}" data-editor-dir="-1" aria-label="Move item up" ${i?'':'disabled'}`)}
+   ${editorButton('move','↓',`data-editor-item="${id}" data-editor-dir="1" aria-label="Move item down" ${i<ranked.length-1?'':'disabled'}`)}</li>`).join('')}</ol></section>`;
+ }
+ const value=contentValue(key,original);
+ const input=type==='text'?`<textarea name="value" rows="4" maxlength="5000">${esc(value)}</textarea>`:
+  type==='stage'?`<select name="value">${STAGES.map((name,i)=>`<option value="${i}" ${value===i?'selected':''}>${name}</option>`).join('')}</select>`:
+  type==='number'?`<input name="value" type="number" step="0.01" min="0" max="999999999999" required value="${esc(value)}">`:
+  `<input name="value" required maxlength="1000" value="${esc(value)}">`;
+ return `<section class="ed-field"><h3>${esc(label)}</h3>
+  <form data-editor-form="${type}" ${editorKey(key)}><label>${type==='link'?'Link destination':type==='number'?'Value':type==='stage'?'Stage':'Text'}${input}</label>
+  <button class="sm">Save to draft</button></form>${colors}</section>`;
+}
+const activeField=key=>editor.fields.get(key)||editor.recordFields?.get(key);
+function editorBaseline(key,field){
+ if(!field?.source)return liveContent[key]??null;
+ return editor.recordFields?.get(key)?.original??field.original;
+}
+function colorContrast(element,color){
+ const probe=document.createElement('span');
+ probe.className='content-color-'+color;
+ element.append(probe);
+ const numbers=value=>value.match(/[\d.]+/g)?.map(Number);
+ const foreground=numbers(getComputedStyle(probe).color);
+ probe.remove();
+ let background;
+ for(let el=element;el;el=el.parentElement){
+  const channels=numbers(getComputedStyle(el).backgroundColor);
+  if(channels?.length===3||channels?.[3]===1){background=channels;break}
+ }
+ if(!background||!foreground)return true;
+ const light=channels=>channels.slice(0,3).map(v=>v/255).reduce((sum,v,i)=>sum+[.2126,.7152,.0722][i]*
+  (v<=.04045?v/12.92:((v+.055)/1.055)**2.4),0);
+ const colors=[light(background),light(foreground)].sort((a,b)=>b-a);
+ const style=getComputedStyle(element),size=parseFloat(style.fontSize);
+ const large=size>=24||(size>=18.67&&Number(style.fontWeight)>=700);
+ return (colors[0]+.05)/(colors[1]+.05)>=(large?3:4.5);
+}
+async function updateDraft(key,value,action='edit',row=null){
+ const field=activeField(key)||[...editor.fields.values()].find(f=>f.colorKey===key);
+ if(action==='edit'&&value&&key.endsWith('/color')&&field?.element&&!colorContrast(field.element,value)){
+  throw new Error('This color has too little contrast here. Choose another color.');
+ }
+ const displayBase=field?.type==='order'?field.choices.map(c=>c.label).join(' → '):field?.original;
+ editor.draft=await editorApi('PUT','/draft/'+editor.owner,{
+  revision:editor.draft.revision,key,value,action,expected:row?.current,label:row?.label||((field?.label||key)+(key.endsWith('/color')?' · color':'')),
+  baseline:editorBaseline(key,key.endsWith('/color')?null:field),displayBase:key.endsWith('/color')?'Site default':displayBase,
+  choices:field?.choices,
+ });
+ if(editor.view==='review')await openDraft(editor.owner);
+ editor.unsaved=false;
+ editor.message='Draft saved';
+ render();
+}
+async function editorAction(button){
+ const action=button.dataset.editor,key=button.dataset.editorKey;
+ editor.message='';
+ if(action==='site'){editor.view='site';render();return}
+ if(action==='pick'){editor.picking=!editor.picking;renderEditor();return}
+ if(action==='toggle-preview'){editor.preview=!editor.preview;editor.picking=false;renderEditor();return}
+ if(action==='field'){editor.selection=key;renderEditor();$('#site-editor-ui form :is(input,textarea,select)')?.focus();return}
+ if(action==='collection'||action==='result'){
+  editor.collection=action==='result'?0:Number(key);
+  editor.metric=action==='result'?key:'';
+  editor.selection=null;renderEditor();return;
+ }
+ if(action==='remove-record')return updateDraft(key,null);
+ if(action==='history'||action==='mine'||action==='open-draft'||action==='review'){
+  if(action==='history'){editor.info=await editorApi('GET');editor.view='history'}
+  else if(action==='mine'||action==='open-draft'){await loadPublic();await openDraft(action==='mine'?'mine':key);editor.view=action==='mine'?'site':'review'}
+  else{await loadPublic();await openDraft(editor.owner);editor.view='review'}
+  editor.selection=null;editor.picking=false;render();$('#main').focus();return;
+ }
+ if(action==='move'){
+  const f=activeField(editor.selection),values=contentValue(f.key,f.original);
+  const order=[...values.filter(id=>f.original.includes(id)),...f.original.filter(id=>!values.includes(id))];
+  const from=order.indexOf(button.dataset.editorItem),to=from+Number(button.dataset.editorDir);
+  if(from<0||to<0||to>=order.length)return;
+  [order[from],order[to]]=[order[to],order[from]];
+  return updateDraft(f.key,order);
+ }
+ if(action==='undo'||action==='rebase'){
+  const row=editor.review.find(r=>r.key===key);
+  return updateDraft(key,row.value,action,row);
+ }
+ if(action==='submit'){
+  editor.draft=await editorApi('POST','/submit',{revision:editor.draft.revision});
+  editor.message='Submitted for review';render();return;
+ }
+ if(action==='publish'){
+  const result=await editorApi('POST','/publish/'+editor.owner,{revision:editor.draft.revision});
+  editor.message=result.count?'Published '+result.count+' changes':'The proposed values were already published';
+  editor.info=await editorApi('GET');await loadPublic();await openDraft('mine');editor.view='history';render();return;
+ }
+ if(action==='restore'){
+  if(editor.owner!=='mine')await openDraft('mine');
+  const result=await editorApi('POST','/restore/'+key,{revision:editor.draft.revision});
+  await loadPublic();await openDraft('mine');editor.view='review';
+  editor.message=result.skipped.length?'Restore prepared. Skipped: '+result.skipped.join(', '):'Reverted values copied into your draft';
+  render();
+ }
+ if(action==='import-mission'){
+  if(editor.owner!=='mine')await openDraft('mine');
+  if(editor.draft.changes['mission/text'])throw new Error('Your draft already includes a mission edit. Review that edit before importing.');
+  await loadPublic();
+  sourceFields();
+  const archive=editor.info.mission;
+  const value=key==='draft'?archive.draft:archive.history[Number(key)].text;
+  editor.view='review';
+  await updateDraft('mission/text',value);
+ }
+}
+async function runEditor(work){
+ if(editor.busy)return;
+ editor.busy=true;
+ $('#site-editor-bar').setAttribute('aria-busy','true');
+ try{await work()}
+ catch(error){
+  if(error.review){editor.review=error.review;liveContent=error.live.values;editor.view='review';render()}
+  const status=$('.ed-state');if(status)status.textContent=error.message;
+ }finally{editor.busy=false;$('#site-editor-bar').removeAttribute('aria-busy')}
+}
+function leaveEditorField(){
+ if(!editor.unsaved)return true;
+ if(!confirm('Discard the unsaved edit in this field?'))return false;
+ editor.unsaved=false;
+ return true;
+}
+if(SITE_EDIT){
+ addEventListener('beforeunload',event=>{if(editor.unsaved){event.preventDefault();event.returnValue=''}});
+ document.addEventListener('input',event=>{
+  if(event.target.closest('[data-editor-form]'))editor.unsaved=true;
+ });
+ document.addEventListener('click',event=>{
+  const button=event.target.closest('button[data-editor]');
+  if(button){event.preventDefault();if(leaveEditorField())runEditor(()=>editorAction(button));return}
+  const inside=event.target.closest('#main,#topbar,#foot');
+  if(!inside)return;
+  const picked=editor.picking&&event.target.closest('[data-editor-pick]');
+  if(picked){event.preventDefault();event.stopImmediatePropagation();if(!leaveEditorField())return;editor.selection=picked.dataset.editorPick;renderEditor();
+   $('#site-editor-ui form :is(input,textarea,select)')?.focus();return}
+  const anchor=event.target.closest('a[href]');
+  if(editor.ready&&editor.view==='site'&&(anchor||event.target.closest('button'))&&!leaveEditorField()){
+   event.preventDefault();event.stopImmediatePropagation();return;
+  }
+  if(editor.ready&&editor.view==='site'&&anchor&&!editorPages.includes(anchor.dataset.screenLink)){
+   event.preventDefault();event.stopImmediatePropagation();
+   $('.ed-state').textContent='External links are disabled in Edit Mode.';
+  }
+ },true);
+ document.addEventListener('change',event=>{
+  const target=event.target;
+  if(target.matches('[data-editor-page],[data-editor-select],[data-editor-metric],[data-editor-record-list]')&&!leaveEditorField()){
+   target.value=target.matches('[data-editor-page]')?currentScreen():target.matches('[data-editor-select]')?editor.selection||'':
+    target.matches('[data-editor-record-list]')?editor.addList||'':editor.metric||'';
+   return;
+  }
+  if(target.matches('[data-editor-page]'))navigate(target.value);
+  if(target.matches('[data-editor-select]')){editor.selection=target.value;renderEditor();$('#ed-fields').focus()}
+  if(target.matches('[data-editor-metric]')){editor.metric=target.value;renderEditor();$('[data-editor-metric]').focus()}
+  if(target.matches('[data-editor-record-list]')){editor.addList=target.value;renderEditor();$('[data-editor-record-list]').focus()}
+ });
+ document.addEventListener('submit',event=>{
+  const form=event.target,mode=form.dataset.editorForm;
+  event.preventDefault();event.stopImmediatePropagation();
+  if(!mode){$('.ed-state').textContent='Public forms are inactive in Edit Mode.';return}
+  if(mode==='record'){
+   const data=new FormData(form),key=form.dataset.editorKey,list=form.dataset.list;
+   const value=Object.fromEntries(Object.keys(editorLists[list].fields).map(field=>[field,
+    field==='for'?data.getAll(field):field==='amount'?Number(data.get(field)):String(data.get(field)).trim()]));
+   if(key){runEditor(()=>updateDraft(key,value));return}
+   runEditor(async()=>{
+    editor.draft=await editorApi('POST','/records/'+list,{revision:editor.draft.revision,value});
+    editor.unsaved=false;editor.addList='';editor.message='Record saved to draft';render();
+   });
+   return;
+  }
+  const key=form.dataset.editorKey,raw=new FormData(form).get('value');
+  const value=mode==='number'||mode==='stage'?Number(raw):mode==='color'&&!raw?null:raw;
+  const row=mode==='merge'?editor.review.find(r=>r.key===key):null;
+  runEditor(()=>updateDraft(key,value,row?'rebase':'edit',row));
+ },true);
+}

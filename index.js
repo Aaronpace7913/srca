@@ -7,9 +7,14 @@ const PROD = process.env.NODE_ENV === 'production';
 const { siteOf, urls: hostUrls, DOMAIN: SITE_DOMAIN } = require('./server/hosts');
 const COOKIE_DOMAIN = process.env.COOKIE_DOMAIN || (PROD && !process.env.ALLOW_ANY_HOST ? SITE_DOMAIN : undefined);
 const localStart = require.main === module && !PROD;
+const scratchStart = localStart && process.env.SRCA_LOCAL_DATABASE === '1';
 
 // Local npm start targets the same RDS database as Elastic Beanstalk.
-if (localStart) {
+if (scratchStart && (!process.env.DATABASE_URL || process.env.DB_HOST || process.env.DB_SECRET_ARN)) {
+  console.error('Set DATABASE_URL for the development database and clear DB_HOST and DB_SECRET_ARN.');
+  process.exit(1);
+}
+if (localStart && !scratchStart) {
   const envFile = path.join(__dirname, '.env.aws');
   if (existsSync(envFile)) process.loadEnvFile(envFile);
   if (process.env.NODE_ENV === 'production') {
@@ -119,6 +124,7 @@ app.use((req, res, next) => {
 app.use('/api/auth', require('./server/routes/auth'));
 app.use('/api/public', require('./server/routes/public'));
 app.use('/api/field', require('./server/routes/field'));
+app.use('/api/admin/site-editor', require('./server/routes/site-editor'));
 app.use('/api/admin', require('./server/routes/admin'));
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
@@ -139,11 +145,11 @@ app.use((err, req, res, next) => {
 const port = process.env.PORT || 8080; // Beanstalk's Node platform expects 8080
 if (require.main === module) {
   const listen = () => {
-    if (localStart) return app.listen(port, 'localhost', () => console.log(`SR&C running at http://localhost:${port} using the configured AWS database`));
+    if (localStart) return app.listen(port, 'localhost', () => console.log(`SR&C running at http://localhost:${port} using the ${scratchStart ? 'development' : 'configured AWS'} database`));
     return app.listen(port, () => console.log(`SR&C running on port ${port}`));
   };
   // Verify access before listening locally. Only the deployed app runs bootstrap/migrations.
-  const ready = localStart ? q('SELECT 1 FROM public.place LIMIT 0') : require('./server/bootstrap')();
+  const ready = localStart && !scratchStart ? q('SELECT 1 FROM public.place LIMIT 0') : require('./server/bootstrap')();
   ready.then(listen, async error => {
     console.error('Database startup failed:', error.message);
     // Keep the deployed health endpoint available during transient database outages.

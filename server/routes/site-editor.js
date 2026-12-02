@@ -1,0 +1,193 @@
+const router = require('express').Router();
+const { tx, q } = require('../db');
+const { requireRole, wrap } = require('../lib');
+const { equal, published, valid, inspect, reserveRecord } = require('../site-content');
+
+router.use(requireRole('viewer'), (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
+
+const empty = { revision: 0, submitted: false, changes: {} };
+// Keep drafts private in the existing application store. Local startup does not run DDL.
+const draftPrefix = 'site-editor-draft:';
+const canPublish = req => ['editor', 'admin'].includes(req.session.staff.role);
+function owner(req, res, next) {
+  const own = req.session.staff.id;
+  req.owner = req.params.owner === 'mine' ? own : Number(req.params.owner);
+  if (!Number.isSafeInteger(req.owner) || req.owner < 1 || (req.owner !== own && !canPublish(req))) {
+    return res.status(403).json({ error: 'You cannot open this draft.' });
+  }
+  next();
+}
+const getDraft = async (query, id, lock = false) => {
+  const [row] = await query(`SELECT setting_value FROM app_setting WHERE setting_key=$1${lock ? ' FOR UPDATE' : ''}`, [draftPrefix + id]);
+  return row ? JSON.parse(row.setting_value) : empty;
+};
+const readable = (req, draft) => req.owner === req.session.staff.id || draft.submitted;
+const reviewRows = checked => checked.map(({ key, change, current, missing, conflict }) => ({ key, ...change, current, missing, conflict }));
+const send = (res, result) => res.status(result.status || 200).json(result.body || result);
+const problem = (status, error, extra = {}) => ({ status, body: { error, ...extra } });
+const stale = () => problem(409, 'This draft changed in another session. Reload the editor to get the latest saved draft.');
+function overlapsRecord(changes, key) {
+  const [kind, id, field] = key.split('/');
+  return kind === 'record' ? Object.keys(changes).some(other => other.startsWith(id + '/' + field + '/')) :
+    Object.hasOwn(changes, 'record/' + kind + '/' + id);
+}
+const saveDraft = (query, id, revision, submitted, changes) => query(`
+  INSERT INTO app_setting (setting_key,setting_value) VALUES ($1,$2)
+  ON CONFLICT (setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value`,
+  [draftPrefix + id, JSON.stringify({ revision, submitted, changes, updatedAt: new Date().toISOString() })]);
+// One short transaction holds the publication row while checking and writing a release.
+const lockPublication = async query => {
+  await query(`INSERT INTO page_content (content_key,live_body) VALUES ('visual-site','{"values":{}}') ON CONFLICT DO NOTHING`);
+  return published(query, true);
+};
+
+router.get('/', wrap(async (req, res) => {
+  const drafts = canPublish(req) ? await q(`SELECT s.staff_id AS id, s.full_name AS name, d.setting_value::jsonb->>'updatedAt' AS date
+    FROM staff_user s JOIN app_setting d ON d.setting_key=$1||s.staff_id::text
+    WHERE CASE WHEN starts_with(d.setting_key,$1) THEN d.setting_value::jsonb->>'submitted'='true' ELSE false END
+    ORDER BY date DESC`, [draftPrefix]) : [];
+  const history = await q(`SELECT v.version_id AS id, v.published_at AS date, author.full_name AS author,
+    publisher.full_name AS publisher, v.body::jsonb->'changes' AS changes
+    FROM (SELECT * FROM page_version WHERE content_key='visual-site' ORDER BY version_id DESC LIMIT 50) v
+    LEFT JOIN staff_user author ON (v.body::jsonb->>'authorId')::integer=author.staff_id
+    LEFT JOIN staff_user publisher ON v.published_by=publisher.staff_id
+    ORDER BY v.version_id DESC`);
+  const [mission] = await q(`SELECT draft_body AS draft FROM page_content WHERE content_key='mission'`);
+  const missionHistory = await q(`SELECT v.published_at AS date, s.full_name AS author, v.body AS text
+    FROM page_version v LEFT JOIN staff_user s ON s.staff_id=v.published_by
+    WHERE v.content_key='mission' ORDER BY v.published_at DESC, v.version_id DESC LIMIT 50`);
+  res.json({ drafts, history, mission: { draft: mission?.draft, history: missionHistory }, staffId: req.session.staff.id, canPublish: canPublish(req) });
+}));
+
+router.get('/draft/:owner', owner, wrap(async (req, res) => {
+  const draft = await getDraft(q, req.owner);
+  if (!readable(req, draft)) return send(res, problem(404, 'This draft is no longer available.'));
+  const live = await published();
+  res.json({ ...draft, live, review: reviewRows(await inspect(q, draft.changes, live)) });
+}));
+
+router.put('/draft/:owner', owner, wrap(async (req, res) => send(res, await tx(async query => {
+  await query('SELECT pg_advisory_xact_lock(73187, $1)', [req.owner]);
+  const draft = await getDraft(query, req.owner, true);
+  if (!readable(req, draft)) return problem(404, 'This draft is no longer available.');
+  const { revision, key, value, label, baseline, action } = req.body;
+  if (revision !== draft.revision) return stale();
+  if (typeof key !== 'string' || !['edit', 'undo', 'rebase'].includes(action) || !valid(key, action === 'undo' ? draft.changes[key]?.value : value)) {
+    return problem(400, 'Enter a valid value for this field.');
+  }
+  const changes = { ...draft.changes };
+  if (action === 'undo') delete changes[key];
+  else {
+    const live = await published(query);
+    const [row] = await inspect(query, { [key]: { value, base: null } }, live);
+    if (row.missing) return problem(409, 'This item is no longer available to edit.');
+    const old = changes[key];
+    const kind = key.split('/')[0];
+    if (kind === 'record' && row.current === null && !old) return problem(409, 'This record no longer exists.');
+    if (overlapsRecord(changes, key)) {
+      return problem(409, 'This draft already has changes for that record. Review those changes first.');
+    }
+    if (action === 'rebase' && (!old || !equal(row.current, req.body.expected))) {
+      return problem(409, 'The published value changed again. Review the latest value.');
+    }
+    const base = action === 'rebase' ? row.current : old ? old.base : baseline;
+    if (!valid(key, base)) {
+      return problem(400, 'Reload the editor before editing this field.');
+    }
+    if (equal(value, base) || (action === 'rebase' && equal(value, row.current))) delete changes[key];
+    else changes[key] = {
+      base, value,
+      label: String(label || old?.label || key).slice(0, 140),
+      displayBase: old ? old.displayBase : String(req.body.displayBase ?? '').slice(0, 5000),
+      ...(key.endsWith('/order') && { choices: old?.choices || (Array.isArray(req.body.choices) ?
+        req.body.choices.slice(0, 400).filter(choice => typeof choice?.id === 'string' && typeof choice?.label === 'string')
+          .map(({ id, label }) => ({ id: id.slice(0, 100), label: label.slice(0, 100) })) : []) }),
+    };
+  }
+  const next = { revision: revision + 1, submitted: Object.keys(changes).length > 0 && draft.submitted, changes };
+  await saveDraft(query, req.owner, next.revision, next.submitted, changes);
+  return next;
+}))));
+
+router.post('/records/:kind', wrap(async (req, res) => send(res, await tx(async query => {
+  const staffId = req.session.staff.id;
+  const kind = req.params.kind;
+  const { revision, value } = req.body;
+  if (value === null || !valid('record/' + kind + '/1', value)) return problem(400, 'Enter valid values for this record.');
+  await query('SELECT pg_advisory_xact_lock(73187, $1)', [staffId]);
+  const draft = await getDraft(query, staffId, true);
+  if (draft.revision !== revision) return stale();
+  const id = await reserveRecord(query, kind);
+  const key = 'record/' + kind + '/' + id;
+  const changes = { ...draft.changes, [key]: { base: null, value, label: value.name || value.title || value.label } };
+  await saveDraft(query, staffId, revision + 1, draft.submitted, changes);
+  return { ...draft, revision: revision + 1, changes };
+}))));
+
+router.post('/submit', wrap(async (req, res) => send(res, await tx(async query => {
+  const id = req.session.staff.id;
+  await query('SELECT pg_advisory_xact_lock(73187, $1)', [id]);
+  const draft = await getDraft(query, id, true);
+  if (draft.revision !== req.body.revision) return stale();
+  if (!Object.keys(draft.changes).length) return problem(400, 'Make a change before submitting.');
+  await saveDraft(query, id, draft.revision + 1, true, draft.changes);
+  return { ...draft, revision: draft.revision + 1, submitted: true };
+}))));
+
+router.post('/publish/:owner', requireRole('editor'), owner, wrap(async (req, res) => send(res, await tx(async query => {
+  const live = await lockPublication(query);
+  await query('SELECT pg_advisory_xact_lock(73187, $1)', [req.owner]);
+  const draft = await getDraft(query, req.owner, true);
+  if (!readable(req, draft)) return problem(404, 'This draft is no longer available.');
+  if (draft.revision !== req.body.revision) return stale();
+  const checked = await inspect(query, draft.changes, live, true);
+  const review = reviewRows(checked);
+  if (checked.some(row => row.conflict)) return problem(409, 'Resolve the conflicts before publishing.', { review, live });
+  const changes = {};
+  for (const { key, change, current, record } of checked) {
+    if (equal(current, change.value)) continue;
+    changes[key] = { before: current, after: change.value, label: change.label, displayBase: change.displayBase, choices: change.choices };
+    if (record) await record.write(change.value);
+    else if (change.value === null) delete live.values[key];
+    else live.values[key] = change.value;
+  }
+  if (Object.keys(changes).length) {
+    await query(`UPDATE page_content SET live_body=$1 WHERE content_key='visual-site'`, [JSON.stringify(live)]);
+    await query(`INSERT INTO page_version (content_key,published_by,body) VALUES ('visual-site',$1,$2)`,
+      [req.session.staff.id, JSON.stringify({ authorId: req.owner, changes })]);
+    await query('INSERT INTO audit_log (staff_id,action,detail) VALUES ($1,$2,$3)',
+      [req.session.staff.id, 'Published site content', String(Object.keys(changes).length) + ' changes']);
+  }
+  await saveDraft(query, req.owner, draft.revision + 1, false, {});
+  return { count: Object.keys(changes).length };
+}))));
+
+router.post('/restore/:id', wrap(async (req, res) => send(res, await tx(async query => {
+  const id = req.session.staff.id;
+  const releaseId = Number(req.params.id);
+  if (!Number.isSafeInteger(releaseId) || releaseId < 1) return problem(404, 'Version not found.');
+  await query('SELECT pg_advisory_xact_lock(73187, $1)', [id]);
+  const draft = await getDraft(query, id, true);
+  if (draft.revision !== req.body.revision) return stale();
+  const [release] = await query(`SELECT body::jsonb->'changes' AS changes FROM page_version
+    WHERE content_key='visual-site' AND version_id=$1`, [releaseId]);
+  if (!release) return problem(404, 'Version not found.');
+  const changes = { ...draft.changes };
+  const requested = Object.fromEntries(Object.entries(release.changes).map(([key, change]) => [key, { value: change.before, base: change.after }]));
+  const checked = await inspect(query, requested, await published(query));
+  const skipped = [];
+  for (const { key, current, missing, change } of checked) {
+    if (missing || Object.hasOwn(changes, key) || overlapsRecord(changes, key)) { skipped.push(release.changes[key].label); continue; }
+    if (!equal(current, change.value)) changes[key] = {
+      ...change, label: release.changes[key].label, displayBase: release.changes[key].displayBase, choices: release.changes[key].choices,
+    };
+  }
+  const next = { revision: draft.revision + 1, submitted: false, changes };
+  await saveDraft(query, id, next.revision, false, changes);
+  return { ...next, skipped };
+}))));
+
+module.exports = router;

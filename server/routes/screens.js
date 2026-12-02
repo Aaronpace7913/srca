@@ -23,6 +23,12 @@ function page(screen) {
 }
 
 router.get(['/', '/index.html', '/home'], (req, res, next) => page('home')(req, res, next));
+router.get('/site-editor', (req, res) => {
+  const site = siteOf(req);
+  if (site === 'public' || site === 'field') return res.redirect(urls.admin + '/site-editor');
+  res.set('Cache-Control', 'no-store');
+  res.render('index', { screen: 'admin', site, siteUrls: site ? urls : null, ...meta('admin', site), siteEditor: true });
+});
 for (const screen of screens) router.get('/' + screen, (req, res, next) => page(screen)(req, res, next));
 
 router.get('/brand/index.html', (req, res) => res.redirect('/brand/'));

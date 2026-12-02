@@ -4,7 +4,7 @@ const HISTORY=[
  ['Microloans','600+ microloans','Loans went to members who had taken the Church’s Starting and Growing a Business class.'],
  ['What we learned','A job first','Most of the businesses didn’t succeed. Most borrowers had never held a job, and business money often went to family needs. Our new model: a job first, then a business.'],
  ['2026','What’s next','110 local employees, 977 children in school, 105 WASH stations, and two 6-month pilots to build businesses SR&C owns.']];
-V.about=()=>pageHead('About us','Solomon Rise &amp; Care','Uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.')+`
+V.about=()=>pageHead('About us','Solomon Rise &amp; Care',`<span data-content-source="mission/text">${esc(S.page.mission.live)}</span>`)+`
 <section class="band"><div class="wrap split" style="align-items:start"><div class="rowsbox">
 <dl class="rows"><div><dt>Who we serve</dt><dd>Members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands, and others in the community when Church leaders direct.</dd></div>
 <div><dt>How needs are found</dt><dd>Local Church leaders, Relief Society sisters and ministering visits identify the families most in need.</dd></div>
@@ -23,7 +23,7 @@ ${ph('founders','Corey and Janis Lindley')}</div></section>
 <section class="band alt blush"><div class="wrap"><p class="eyebrow">Our history</p><h2>How we got here</h2>
 <ol class="timeline">${HISTORY.map(([when,t,d])=>`<li><span class="when">${when}</span><h3>${t}</h3><p>${d}</p></li>`).join('')}</ol></div></section>
 <section class="band"><div class="wrap grid">
-${S.site.board.length?`<div class="card"><p class="eyebrow">Board &amp; leadership</p>${S.site.board.map(b=>`<div class="person" style="margin-top:10px;background:var(--bg)"><div class="avatar" aria-hidden="true">${esc(b.name.split(' ').map(w=>w[0]).join('').slice(0,2))}</div><div><b>${esc(b.name)}</b><br><span class="muted">${esc(b.role)}</span></div></div>`).join('')}</div>`:''}
+${S.site.board.length?`<div class="card" data-content-id="board" data-content-order><p class="eyebrow" data-content-fixed>Board &amp; leadership</p>${S.site.board.map(b=>`<div class="person" data-content-id="board-${b.id}" style="margin-top:10px;background:var(--bg)"><div class="avatar" aria-hidden="true">${esc(b.name.split(' ').map(w=>w[0]).join('').slice(0,2))}</div><div><b data-content-source="board/${b.id}/name">${esc(b.name)}</b><br><span class="muted" data-content-source="board/${b.id}/role">${esc(b.role)}</span></div></div>`).join('')}</div>`:''}
 <div class="card"><p class="eyebrow">Current partners</p><div class="person" style="background:var(--bg)"><div class="avatar" aria-hidden="true" style="background:var(--green)">OC</div><div><b>Orchard Charities</b><br><span class="muted">Funding partner</span></div></div>
 <div class="person" style="background:var(--bg);margin-top:10px"><div class="avatar" aria-hidden="true" style="background:var(--teal)">CJ</div><div><b>The Lindley family</b><br><span class="muted">Founders and main funders</span></div></div>
 <div class="person" style="background:var(--bg);margin-top:10px"><div class="avatar" aria-hidden="true" style="background:var(--navy)">WV</div><div><b>World Vision</b><br><span class="muted">HER Project, possible pilot</span></div></div>

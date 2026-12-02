@@ -2,18 +2,18 @@ V.home=()=>`
 <section class="band hero"><div class="wrap"><div>
  <p class="eyebrow">Honiara, Solomon Islands</p>
  <h1>Bridging the gap between need and opportunity</h1>
- <p class="lead">${esc(S.page.mission.live)}</p>
+ <p class="lead" data-content-source="mission/text">${esc(S.page.mission.live)}</p>
  <div class="row" style="margin-top:20px"><a class="btn" href="#involved">Get involved</a><a class="btn ghost" href="#work">See our work</a></div></div>
  ${heroShow()}</div>${waves('#E3F4F2','hero-waves')}</section>
 <section class="band lagoon" style="padding-top:clamp(16px,2.5vw,32px)"><div class="wrap">
  <p class="eyebrow">Solomon Rise &amp; Care at a glance</p>
  <div class="statrow">
-  ${statLink('#work-needs',total('wash'),'WASH stations built: water, toilets, showers and sinks for '+fmt(total('washPeople'))+'+ people')}
-  ${statLink('#work-education',total('children'),'children kept in school through school fees')}
-  ${statLink('#work-jobs',total('employees'),'local employees, all members of the Church')}
-  ${statLink('#work-needs',total('food'),'widows and single mothers receiving food support')}
-  ${statLink('#businesses',total('loans'),'microloans provided to start small businesses','+')}
- </div><p class="src">Added up from approved reports · SR&amp;C program data, as of ${asOf()} · <a href="#accountability">How we count</a></p></div></section>
+  ${statLink('#work-needs','wash','WASH stations built: water, toilets, showers and sinks for '+contentNumber('washPeople',total('washPeople'),'+')+' people')}
+  ${statLink('#work-education','children','children kept in school through school fees')}
+  ${statLink('#work-jobs','employees','local employees, all members of the Church')}
+  ${statLink('#work-needs','food','widows and single mothers receiving food support')}
+  ${statLink('#businesses','loans','microloans provided to start small businesses','+')}
+ </div><p class="src">Added up from approved reports · SR&amp;C program data, as of <span data-content-protected>${asOf()}</span> · <a href="#accountability">How we count</a></p></div></section>
 <section class="band alt"><div class="wrap"><div class="center" style="margin-bottom:28px"><p class="eyebrow">How needs are found</p><h2>Three focus areas</h2><p class="lead">Local Church leaders, Relief Society sisters and ministering visits identify the families most in need.</p></div>
  <div class="grid">
   <a class="pcard" href="#work-education">${ph('education','Education','3/2')}<div class="in"><h3>Education</h3><p>In the Solomon Islands, families pay school fees. Without help, many children simply can’t attend.</p><span class="more">Learn more →</span></div></a>

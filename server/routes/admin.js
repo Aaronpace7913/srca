@@ -280,51 +280,10 @@ router.get('/inquiries.csv', requireRole('admin'), wrap(async (req, res) => {
   res.type('text/csv').attachment('srca-inquiries.csv').send([cols.join(','), ...rows.map(r => cols.map(c => cell(r[c])).join(','))].join('\n'));
 }));
 
-// ---------- site content ----------
-router.put('/content/:key', requireRole('editor'), wrap(async (req, res) => {
-  const key = clean(req.params.key, 50), body = clean(req.body.body, 5000), publish = !!req.body.publish;
-  if (!body) return res.status(400).json({ error: 'Text cannot be empty.' });
-  await tx(async t => {
-    if (publish) {
-      const [old] = await t('SELECT live_body FROM page_content WHERE content_key=$1', [key]);
-      if (old) await t('INSERT INTO page_version (content_key, body, published_by) VALUES ($1,$2,$3)', [key, old.live_body, req.session.staff.id]);
-      await t('INSERT INTO page_content (content_key, live_body) VALUES ($1,$2) ON CONFLICT (content_key) DO UPDATE SET live_body=$2, draft_body=NULL', [key, body]);
-    } else {
-      await t('UPDATE page_content SET draft_body=$2 WHERE content_key=$1', [key, body]);
-    }
-  });
-  await audit(req, publish ? `Published ${key}` : `Saved draft of ${key}`);
-  res.json({ ok: true });
-}));
-
-const LISTS = {
-  contacts: { table: 'site_contact', cols: ['full_name', 'role', 'email', 'handles'], map: b => [clean(b.name, 200), clean(b.role, 200), clean(b.email, 200) || null, (b.for || []).map(String)] },
-  board: { table: 'board_member', cols: ['full_name', 'role'], map: b => [clean(b.name, 200), clean(b.role, 200)] },
-  docs: { table: 'document', cols: ['title', 'doc_year', 'url'], map: b => [clean(b.title, 200), clean(b.year, 20) || null, /^https?:\/\//.test(b.url || '') ? clean(b.url, 500) : null] },
-  spend: { table: 'spending_line', cols: ['label', 'amount'], map: b => [clean(b.label, 200), Math.max(0, +b.amount || 0)] },
-};
-router.post('/site/:list', requireRole('editor'), wrap(async (req, res) => {
-  const L = LISTS[req.params.list];
-  if (!L) return res.status(404).json({ error: 'Unknown list' });
-  const vals = L.map(req.body || {});
-  if (!vals[0]) return res.status(400).json({ error: 'Please fill in the first field.' });
-  await q(`INSERT INTO ${L.table} (${L.cols.join(',')}) VALUES (${L.cols.map((_, i) => '$' + (i + 1)).join(',')})`, vals);
-  await audit(req, `Added to ${req.params.list}`, vals[0]);
-  res.json({ ok: true });
-}));
-
-router.delete('/site/:list/:id', requireRole('editor'), wrap(async (req, res) => {
-  const L = LISTS[req.params.list];
-  if (!L) return res.status(404).json({ error: 'Unknown list' });
-  const [row] = await q(`DELETE FROM ${L.table} WHERE ${L.table}_id=$1 RETURNING ${L.cols[0]} AS name`, [+req.params.id || 0]);
-  if (!row) return res.status(404).json({ error: 'Already removed.' });
-  await audit(req, `Removed from ${req.params.list}`, row.name);
-  res.json({ ok: true });
-}));
-
-// Draft, live text and earlier published versions (for "Restore").
+// Read the previous editor's archive. All content writes go through Site Content.
 router.get('/content/:key', wrap(async (req, res) => {
   const key = clean(req.params.key, 50);
+  if (key !== 'mission') return res.status(404).json({ error: 'Content archive not found.' });
   const [c] = await q('SELECT live_body, draft_body FROM page_content WHERE content_key=$1', [key]);
   const history = await q(`SELECT to_char(v.published_at,'YYYY-MM-DD HH24:MI') AS when, COALESCE(s.full_name,'') AS by, v.body AS text
     FROM page_version v LEFT JOIN staff_user s ON s.staff_id=v.published_by WHERE v.content_key=$1 ORDER BY v.published_at DESC LIMIT 20`, [key]);
