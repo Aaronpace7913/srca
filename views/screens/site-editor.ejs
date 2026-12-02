@@ -337,7 +337,7 @@ function sourceFields(){
   ...(p.kind==='business'?[f('place/'+p.id+'/status','Status label',p.status),f('place/'+p.id+'/startDate','Start note',p.startDate),
    f('place/'+p.id+'/stage','Business stage',p.stage,'stage')]:[]),
  ]}));
- const stories=entries.filter(e=>e.story).map(e=>({label:e.date+' · '+e.id,fields:[f('story/'+e.id+'/note','Story text',e.note)]}));
+ const stories=entries.filter(e=>e.story&&e.postToStories).map(e=>({label:e.date+' · '+e.id,fields:[f('story/'+e.id+'/note','Story text',e.note)]}));
  const records=[{label:'Shared mission · Home and About',fields:[f('mission/text','Mission',site.mission)]},
   ...Object.entries(editorLists).flatMap(([list,{fields}])=>site[list].map(r=>({label:r.name||r.title||r.label,
    record:f('record/'+list+'/'+r.id,r.name||r.title||r.label,Object.fromEntries(Object.keys(fields).map(col=>[col,r[col]??''])),'record'),

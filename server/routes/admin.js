@@ -106,9 +106,10 @@ router.get('/entries', wrap(async (req, res) => {
   const status = ['pending', 'approved', 'rejected', 'recent', 'all'].includes(req.query.status) ? req.query.status : 'pending';
   const rows = await q(`
     SELECT fe.entry_id, fe.client_id, p.code AS ref, COALESCE(pl.code, epl.code) AS pillar, fe.place_label, fe.activities, fe.updated_at IS NOT NULL AS edited, fe.entry_type AS type, to_char(fe.entry_date,'YYYY-MM-DD') AS date,
-      fe.latitude::float AS lat, fe.longitude::float AS lng, fe.note, COALESCE(su.full_name, fe.recorded_label) AS by, fe.review_status AS status,
+      fe.latitude::float AS lat, fe.longitude::float AS lng, fe.note, COALESCE(su.full_name, fe.recorded_label) AS by, fe.review_status AS status, COALESCE(fe.post_to_stories, fe.review_status='approved') AS post_to_stories,
       (SELECT json_object_agg(m.code, em.value) FROM entry_metric em JOIN metric m USING (metric_id) WHERE em.entry_id=fe.entry_id) AS m,
-      (SELECT json_agg(photo_id) FROM photo WHERE entry_id=fe.entry_id) AS photo_ids,
+      (SELECT json_agg(photo_id ORDER BY photo_id) FROM photo WHERE entry_id=fe.entry_id) AS photo_ids,
+      (SELECT json_agg(photo_id) FROM photo WHERE entry_id=fe.entry_id AND COALESCE(map_approved, fe.review_status='approved')) AS map_photo_ids,
       c.given_by, c.is_child, c.guardian_name, fe.location_approx,
       (SELECT json_agg(json_build_object('name',cp.person_name,'agreed',cp.agreed,'child',cp.is_child,'guardian',cp.guardian_name)) FROM consent_person cp WHERE cp.consent_id=c.consent_id) AS people
     FROM field_entry fe LEFT JOIN place p ON p.place_id=fe.place_id LEFT JOIN pillar pl ON pl.pillar_id=p.pillar_id LEFT JOIN pillar epl ON epl.pillar_id=fe.pillar_id
@@ -116,7 +117,7 @@ router.get('/entries', wrap(async (req, res) => {
     WHERE ${status === 'recent' ? "fe.review_status<>'pending' AND fe.entry_type<>'baseline'" : status === 'all' ? "fe.entry_type<>'baseline'" : 'fe.review_status=$1'}
     ORDER BY ${status === 'recent' ? 'fe.reviewed_at DESC NULLS LAST LIMIT 30' : 'fe.created_at'}`, ['recent', 'all'].includes(status) ? [] : [status]);
   res.json(rows.map(r => ({ id: 'E-' + r.entry_id, cid: r.client_id, ref: r.ref, placeLabel: r.place_label, activities: r.activities || [], edited: r.edited, pillar: r.pillar, type: r.type, date: r.date, lat: r.lat, lng: r.lng,
-    note: r.note, by: r.by, status: r.status, story: r.type === 'story', consentBy: r.given_by, child: r.is_child, guardian: r.guardian_name, people: r.people || [], approx: r.location_approx,
+    note: r.note, by: r.by, status: r.status, story: r.type === 'story', postToStories: r.post_to_stories, mapPhotoIds: r.map_photo_ids || [], consentBy: r.given_by, child: r.is_child, guardian: r.guardian_name, people: r.people || [], approx: r.location_approx,
     m: Object.fromEntries(Object.entries(r.m || {}).map(([k, v]) => [k, +v])), photos: (r.photo_ids || []).map(id => `/api/admin/photo/${id}`) })));
 }));
 
@@ -131,9 +132,25 @@ router.post('/entries/:id/review', requireRole('editor'), wrap(async (req, res) 
   const id = +String(req.params.id).replace(/\D/g, ''), decision = req.body.decision;
   // Review status is pending, approved or rejected; a reviewer can change it later (it's logged).
   if (!['pending', 'approved', 'rejected'].includes(decision)) return res.status(400).json({ error: 'Choose pending, approved or rejected.' });
-  const [old] = await q('SELECT review_status FROM field_entry WHERE entry_id=$1', [id]);
-  if (!old) return res.status(404).json({ error: 'Report not found.' });
-  await q(`UPDATE field_entry SET review_status=$1, reviewed_by=$2, reviewed_at=now() WHERE entry_id=$3`, [decision, decision === 'pending' ? null : req.session.staff.id, id]);
+  const photoIds = req.body.mapPhotoIds ?? [];
+  if (!Array.isArray(photoIds) || photoIds.some(id => !Number.isInteger(id) || id < 1 || id > 2147483647))
+    return res.status(400).json({ error: 'Choose photos from this report.' });
+  const old = await tx(async t => {
+    const [report] = await t('SELECT review_status, entry_type FROM field_entry WHERE entry_id=$1 FOR UPDATE', [id]);
+    if (!report) return null;
+    if (decision === 'approved' && photoIds.length) {
+      const photos = await t('SELECT photo_id FROM photo WHERE entry_id=$1 AND photo_id=ANY($2::int[])', [id, photoIds]);
+      if (photos.length !== new Set(photoIds).size) return false;
+    }
+    await t('UPDATE photo SET map_approved=(photo_id=ANY($2::int[])) WHERE entry_id=$1',
+      [id, decision === 'approved' ? photoIds : []]);
+    await t(`UPDATE field_entry SET review_status=$1, reviewed_by=$2, reviewed_at=now(), post_to_stories=$4 WHERE entry_id=$3`,
+      [decision, decision === 'pending' ? null : req.session.staff.id, id,
+        decision === 'approved' && report.entry_type === 'story' && req.body.postToStories === true]);
+    return report;
+  });
+  if (old === null) return res.status(404).json({ error: 'Report not found.' });
+  if (old === false) return res.status(400).json({ error: 'Choose photos from this report.' });
   await audit(req, `Field report E-${id} ${decision}`, `was ${old.review_status}`);
   res.json({ ok: true });
 }));
