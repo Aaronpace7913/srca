@@ -6,6 +6,7 @@
 const router = require('express').Router();
 const { q, tx } = require('../db');
 const { requireStaff, audit, clean, wrap } = require('../lib');
+const MAX_PHOTOS = 12; // per report
 
 const TYPES = ['visit', 'served', 'built', 'business', 'story', 'report'];
 const ACTIVITIES = ['visit', 'helped', 'built', 'food', 'school', 'training', 'business', 'story', 'photo', 'other'];
@@ -24,14 +25,17 @@ router.get('/places', requireStaff, wrap(async (req, res) => {
 
 router.post('/entries', requireStaff, wrap(async (req, res) => {
   const items = Array.isArray(req.body.entries) ? req.body.entries.slice(0, 50) : [];
-  const saved = [], duplicates = [], rejected = [], photos = [], problems = {};
+  const saved = [], duplicates = [], rejected = [], photos = [], problems = {}, conflicts = [];
   for (const e of items) {
     if (!UUID.test(String(e.cid)) || !TYPES.includes(e.type) || !/^\d{4}-\d{2}-\d{2}$/.test(String(e.date))) { rejected.push(e.cid); continue; }
-    const hasMedia = (e.photos || []).length || e.oldPhotos || e.type === 'story' || e.voice;
+    // Photos can arrive with the report or after it (photosPending: uploaded in the background).
+    const hasMedia = (e.photos || []).length || e.oldPhotos || +e.photosPending > 0 || e.type === 'story' || e.voice;
     const people = consentPeople(e);
+    // Photos of places or things (no people shown) don't need anyone's consent; stories always do.
+    const noPeople = e.noPeople === true && e.type !== 'story' && !e.voice && !people.length;
     // Consent is recorded for each person shown when there are photos or a story;
     // every person must have agreed, and a child needs a parent or guardian's name.
-    if (hasMedia && (!people.length || people.some(p => !p.name || !p.agreed || (p.child && !p.guardian)))) { rejected.push(e.cid); continue; }
+    if (hasMedia && !noPeople && (!people.length || people.some(p => !p.name || !p.agreed || (p.child && !p.guardian)))) { rejected.push(e.cid); problems[e.cid] = 'Add the name of each person shown and tick that they said yes, or tick “No people in these photos”.'; continue; }
     if (e.form === 2) { // reports from the current app: check the required fields
       if (!FORM_TYPES.includes(e.type) || !PILLARS.includes(e.pillar) || e.date > today()) { rejected.push(e.cid); continue; }
       if ((NEEDS[e.type] || []).some(k => num((e.m || {})[k]) == null)) { rejected.push(e.cid); continue; }
@@ -54,9 +58,9 @@ router.post('/entries', requireStaff, wrap(async (req, res) => {
         continue;
       }
     }
-    e._people = people;
+    e._people = people; e._noPeople = noPeople;
     const result = await tx(async t => {
-      if (e.edit) return editEntry(t, req, e, hasMedia, photos);
+      if (e.edit) { const r = await editEntry(t, req, e, hasMedia, photos); if (r === 'conflict') { conflicts.push(e.cid); return 'saved'; } return r; }
       // A listed place (ref) or a place the field worker typed in (placeLabel + focus area).
       const [place] = e.ref ? await t('SELECT place_id FROM place WHERE code=$1', [String(e.ref)]) : [];
       const label = clean(e.placeLabel, 200);
@@ -73,7 +77,7 @@ router.post('/entries', requireStaff, wrap(async (req, res) => {
         await t('INSERT INTO entry_metric (entry_id, metric_id, value) SELECT $1, metric_id, $3 FROM metric WHERE code=$2', [id, code, num(v)]);
       }
       if (hasMedia) await saveConsent(t, id, e);
-      (e.photos || []).slice(0, 6).forEach((p, i) => photos.push([id, p, i]));
+      (e.photos || []).slice(0, MAX_PHOTOS).forEach((p, i) => photos.push([id, p, i]));
       return 'saved';
     });
     ({ saved, duplicates, rejected })[result === 'saved' ? 'saved' : result === 'duplicate' ? 'duplicates' : 'rejected'].push(e.cid);
@@ -82,7 +86,8 @@ router.post('/entries', requireStaff, wrap(async (req, res) => {
   for (const [id, dataUrl, i] of photos) await savePhoto(id, dataUrl, 'p' + i);
   const edits = items.filter(e => e.edit && saved.includes(e.cid)).length;
   if (saved.length) await audit(req, 'Field reports synced', `${saved.length - edits} new, ${edits} edited, ${duplicates.length} already had`);
-  res.json({ saved, duplicates, rejected, problems });
+  if (conflicts.length) await audit(req, 'Field report edit conflict', `${conflicts.length} report(s) were changed by two people; both versions kept for review`);
+  res.json({ saved, duplicates, rejected, problems, conflicts });
 }));
 
 async function transcribeStory(voice) {
@@ -109,29 +114,41 @@ async function transcribeStory(voice) {
 
 // Change a report that already synced. Allowed for the person who wrote it, or an editor/admin.
 // The edit goes back to "pending" so a reviewer checks it before the public numbers change.
+// Conflicts: the phone says which version it started from. If someone else changed the report since
+// then, this edit is kept as a second version and staff choose; nothing is overwritten silently.
 async function editEntry(t, req, e, hasMedia, photos) {
-  const [fe] = await t('SELECT entry_id, recorded_by, review_status FROM field_entry WHERE client_id=$1 FOR UPDATE', [e.cid]);
+  const [fe] = await t('SELECT entry_id, recorded_by, review_status, version FROM field_entry WHERE client_id=$1 FOR UPDATE', [e.cid]);
   if (!fe) return 'rejected';
   const me = req.session.staff;
   if (fe.recorded_by !== me.id && !['editor', 'admin'].includes(me.role)) return 'rejected';
   const [place] = e.ref ? await t('SELECT place_id FROM place WHERE code=$1', [String(e.ref)]) : [];
+  if (!place && !clean(e.placeLabel, 200)) return 'rejected';
+  const start = Math.max(0, Math.min(50, parseInt(e.photoStart, 10) || 0));
+  (e.photos || []).slice(0, MAX_PHOTOS).forEach((p, i) => photos.push([fe.entry_id, p, start + i]));
+  const base = parseInt(e.baseVersion, 10);
+  if (base && base !== fe.version) {
+    const { photos: _p, voice: _v, _people, _noPeople, ...data } = e;
+    await t('INSERT INTO field_entry_conflict (entry_id, data, staff_id) VALUES ($1,$2::jsonb,$3)', [fe.entry_id, JSON.stringify({ ...data, people: _people, noPeople: _noPeople }), me.id]);
+    await t(`UPDATE field_entry SET review_status='pending', reviewed_by=NULL, reviewed_at=NULL WHERE entry_id=$1`, [fe.entry_id]);
+    return 'conflict';
+  }
+  await applyEdit(t, fe.entry_id, e, hasMedia);
+  return 'saved';
+}
+async function applyEdit(t, entryId, e, hasMedia) {
+  const [place] = e.ref ? await t('SELECT place_id FROM place WHERE code=$1', [String(e.ref)]) : [];
   const label = clean(e.placeLabel, 200);
-  if (!place && !label) return 'rejected';
   const acts = (Array.isArray(e.activities) ? e.activities : []).filter(a => ACTIVITIES.includes(a));
   await t(`UPDATE field_entry SET place_id=$2, place_label=$3, pillar_id=(SELECT pillar_id FROM pillar WHERE code=$4), activities=$5, entry_type=$6,
-      entry_date=$7, latitude=$8, longitude=$9, location_approx=$11, note=$10, review_status='pending', reviewed_by=NULL, reviewed_at=NULL, updated_at=now()
+      entry_date=$7, latitude=$8, longitude=$9, location_approx=$11, note=$10, review_status='pending', reviewed_by=NULL, reviewed_at=NULL, updated_at=now(), version=version+1
     WHERE entry_id=$1`,
-    [fe.entry_id, place ? place.place_id : null, place ? null : label, place ? null : (PILLARS.includes(e.pillar) ? e.pillar : null), acts, e.type, e.date, num(e.lat), num(e.lng), clean(e.note, 4000) || null, !!e.approx]);
-  await t('DELETE FROM entry_metric WHERE entry_id=$1', [fe.entry_id]);
+    [entryId, place ? place.place_id : null, place ? null : label, place ? null : (PILLARS.includes(e.pillar) ? e.pillar : null), acts, e.type, e.date, num(e.lat), num(e.lng), clean(e.note, 4000) || null, !!e.approx]);
+  await t('DELETE FROM entry_metric WHERE entry_id=$1', [entryId]);
   for (const [code, v] of Object.entries(e.m || {})) {
     if (num(v) == null || num(v) < 0) continue;
-    await t('INSERT INTO entry_metric (entry_id, metric_id, value) SELECT $1, metric_id, $3 FROM metric WHERE code=$2', [fe.entry_id, code, num(v)]);
+    await t('INSERT INTO entry_metric (entry_id, metric_id, value) SELECT $1, metric_id, $3 FROM metric WHERE code=$2', [entryId, code, num(v)]);
   }
-  if (hasMedia) await saveConsent(t, fe.entry_id, e);
-  // New photos are numbered after the ones already sent, so a retried edit can't add the same photo twice.
-  const start = Math.max(0, Math.min(50, parseInt(e.photoStart, 10) || 0));
-  (e.photos || []).slice(0, 6).forEach((p, i) => photos.push([fe.entry_id, p, start + i]));
-  return 'saved';
+  if (hasMedia) await saveConsent(t, entryId, e);
 }
 
 // The signed-in person's own recent reports, so they can see what happened to them and fix one.
@@ -139,7 +156,7 @@ router.get('/mine', requireStaff, wrap(async (req, res) => {
   const rows = await q(`
     SELECT fe.entry_id, fe.client_id AS cid, p.code AS ref, fe.place_label, COALESCE(pl.code, epl.code) AS pillar, fe.activities, fe.entry_type AS type,
       to_char(fe.entry_date,'YYYY-MM-DD') AS date, fe.latitude::float AS lat, fe.longitude::float AS lng, fe.note, fe.review_status AS status,
-      c.given_by, c.is_child, c.guardian_name, fe.location_approx,
+      c.given_by, c.is_child, c.guardian_name, fe.location_approx, fe.version,
       (SELECT json_agg(json_build_object('name',cp.person_name,'agreed',cp.agreed,'child',cp.is_child,'guardian',cp.guardian_name)) FROM consent_person cp WHERE cp.consent_id=c.consent_id) AS people,
       (SELECT count(*)::int FROM photo ph WHERE ph.entry_id=fe.entry_id) AS photo_count,
       COALESCE((SELECT json_object_agg(m.code, em.value::float) FROM entry_metric em JOIN metric m USING (metric_id) WHERE em.entry_id=fe.entry_id), '{}') AS m
@@ -148,7 +165,7 @@ router.get('/mine', requireStaff, wrap(async (req, res) => {
     WHERE fe.recorded_by=$1 AND fe.entry_type<>'baseline' ORDER BY COALESCE(fe.updated_at, fe.created_at) DESC LIMIT 30`, [req.session.staff.id]);
   res.json(rows.map(r => ({ cid: r.cid, ref: r.ref, placeLabel: r.place_label, pillar: r.pillar, activities: r.activities || [], type: r.type, date: r.date,
     lat: r.lat, lng: r.lng, note: r.note || '', status: r.status, story: r.type === 'story', consentBy: r.given_by || '', child: !!r.is_child, guardian: r.guardian_name || '', people: r.people || [], approx: r.location_approx,
-    photoCount: r.photo_count, m: r.m })));
+    photoCount: r.photo_count, m: r.m, version: r.version })));
 }));
 
 // One consent record per report, plus one row per person shown (name, agreed, child + guardian).
@@ -159,7 +176,12 @@ function consentPeople(e) {
   return list.slice(0, 30).map(p => ({ name: clean(p.name, 200), agreed: p.agreed === true, child: !!p.child, guardian: clean(p.guardian, 200) }));
 }
 async function saveConsent(t, entryId, e) {
-  const people = e._people, kids = people.filter(p => p.child);
+  const people = e._people || [], kids = people.filter(p => p.child);
+  if (!people.length && e._noPeople) {
+    await t(`INSERT INTO consent (entry_id, given_by, given_on, is_child, guardian_name) VALUES ($1,'No people shown (checked by the field officer)',$2,FALSE,NULL)
+      ON CONFLICT (entry_id) DO UPDATE SET given_by=EXCLUDED.given_by, is_child=FALSE, guardian_name=NULL, withdrawn_at=NULL`, [entryId, e.date]);
+    return;
+  }
   const [c] = await t(`INSERT INTO consent (entry_id, given_by, given_on, is_child, guardian_name) VALUES ($1,$2,$3,$4,$5)
       ON CONFLICT (entry_id) DO UPDATE SET given_by=EXCLUDED.given_by, is_child=EXCLUDED.is_child, guardian_name=EXCLUDED.guardian_name, withdrawn_at=NULL
       RETURNING consent_id`,
@@ -171,21 +193,37 @@ async function saveConsent(t, entryId, e) {
 const today = () => new Date(Date.now() + 11 * 3600e3).toISOString().slice(0, 10); // Solomon Islands time (UTC+11)
 
 // Background photo upload for a report that already synced (lets photos resume after a dropout).
+// The phone sends each photo on its own after the report itself, so a dropped connection only
+// repeats one photo, and sending the same photo twice stores it once.
 router.post('/entries/:cid/photos', requireStaff, wrap(async (req, res) => {
-  const [fe] = await q('SELECT entry_id FROM field_entry WHERE client_id=$1', [req.params.cid]);
+  if (!UUID.test(req.params.cid)) return res.status(400).json({ error: 'Bad report ID' });
+  const [fe] = await q('SELECT entry_id, recorded_by FROM field_entry WHERE client_id=$1', [req.params.cid]);
   if (!fe) return res.status(404).json({ error: 'Report not found' });
-  await savePhoto(fe.entry_id, req.body.data, clean(req.body.photoId, 80) || 'p0');
+  const me = req.session.staff;
+  if (fe.recorded_by !== me.id && !['editor', 'admin'].includes(me.role)) return res.status(403).json({ error: 'Not your report' });
+  const [{ n }] = await q('SELECT count(*)::int AS n FROM photo WHERE entry_id=$1', [fe.entry_id]);
+  const photoId = clean(req.body.photoId, 80) || 'p0';
+  const [have] = await q('SELECT 1 FROM photo WHERE entry_id=$1 AND client_photo_id=$2', [fe.entry_id, photoId]);
+  if (have) return res.json({ ok: true, duplicate: true });
+  if (n >= MAX_PHOTOS) return res.status(400).json({ error: `A report can have up to ${MAX_PHOTOS} photos.` });
+  const ok = await savePhoto(fe.entry_id, req.body.data, photoId);
+  if (!ok) return res.status(400).json({ error: 'That photo could not be read. Take it again.' });
   res.json({ ok: true });
 }));
 
 const num = v => (v === '' || v == null || isNaN(+v) ? null : +v);
 async function savePhoto(entryId, dataUrl, clientPhotoId) {
   const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(dataUrl || ''));
-  if (!m) return;
+  if (!m) return false;
   const buf = Buffer.from(m[2], 'base64');
-  if (buf.length > 1.5e6) return; // the phone shrinks photos first; anything this big is a mistake
+  if (buf.length < 4 || buf.length > 1.5e6) return false; // the phone shrinks photos first; anything this big is a mistake
+  // Check the first bytes really are a JPEG, PNG or WebP image.
+  const isImg = (buf[0] === 0xff && buf[1] === 0xd8) || buf.subarray(0, 4).toString('latin1') === '\x89PNG' || buf.subarray(8, 12).toString('latin1') === 'WEBP';
+  if (!isImg) return false;
   await q(`INSERT INTO photo (entry_id, client_photo_id, mime_type, data) VALUES ($1,$2,$3,$4)
     ON CONFLICT (entry_id, client_photo_id) DO NOTHING`, [entryId, clientPhotoId, m[1], buf]);
+  return true;
 }
 
 module.exports = router;
+module.exports.applyEdit = applyEdit;

@@ -6,7 +6,7 @@ V.involved=()=>pageHead('Get involved','Choose how you’d like to help','Pick o
 <div class="paths">
  <div class="path"><div class="pico">${ICO.give}</div><h2>Donors &amp; foundations</h2><p>Help keep children in school, build WASH stations, repair homes, and support widows and single mothers.</p>
   <ul class="ticks"><li>${contentNumber('children',total('children'))} children kept in school through school fees</li><li>${contentNumber('wash',total('wash'))} WASH stations built for ${contentNumber('washPeople',total('washPeople'),'+')} people</li><li>${contentNumber('food',total('food'))} widows and single mothers receiving food support</li></ul>
-  ${U.fx?`<p class="muted" style="margin:0 0 10px">Live rate: US$100 \u2248 SBD <span data-content-protected>${fmt(Math.round(100*U.fx))}</span></p>`:''}<button data-act="prefill" data-type="donor">Talk to us about giving</button></div>
+  <p class="src" style="margin:-6px 0 10px">From approved field reports, as of <span data-content-protected>${asOf()||'—'}</span></p>${U.fx?`<p class="muted" style="margin:0 0 10px">Live rate: US$100 \u2248 SBD <span data-content-protected>${fmt(Math.round(100*U.fx))}</span></p>`:''}<button data-act="prefill" data-type="donor">Talk to us about giving</button></div>
  <div class="path"><div class="pico">${ICO.uni}</div><h2>Universities</h2><p>Student teams take on real problems from our project board. Approved teams receive funding at each milestone.</p>
   <ul class="ticks">${S.problems.slice(0,3).map(u=>`<li>${esc(u.title)}</li>`).join('')}</ul>
   <div class="row"><button data-act="prefill" data-type="university">Contact us</button><a class="btn ghost" href="#projects">See all problems</a></div></div>

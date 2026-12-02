@@ -77,12 +77,16 @@ const KINDS=[
 const kindLabel=k=>{const x=KINDS.find(z=>z[0]===k);return x?(U.lang==='pij'?x[4]:x[2]):({built:'Built or repaired',report:'Report',baseline:'Starting figures'}[k]||k)};
 const actLabel=kindLabel; /* used by the admin review list */
 /* Plain names for every number the app can record */
-const COUNTERS={served:'People helped',children:'Children helped with school',homes:'Homes fixed or built',wash:'Water stations built',washPeople:'People who got clean water',food:'Widows and single mothers given food',employees:'People who worked',hours:'Total hours worked',revenue:'Money made this month (SBD)'};
+const COUNTERS={served:'Total people helped',children:'Children helped with school fees',homes:'Homes finished (fixed or built)',wash:'Water stations finished',washPeople:'People who now have clean water',food:'Widows and single mothers given food',employees:'People who worked',hours:'Total hours worked',revenue:'Money made this month (SBD)'};
+/* One short line under each number, so it's clear what to count. */
+const COUNTER_HINT={served:'Everyone who got help from this work. Count each person once.',children:'Children whose school fees were paid.',homes:'Only homes that are finished.',
+ wash:'Only stations that are finished: tank, toilet, shower and sink all working.',washPeople:'Everyone who lives in the homes that got a finished station.',food:'Each woman counts once, even if she got food more than once.',
+ employees:'Each person who worked counts once.',hours:'Add up everyone’s hours.',revenue:'Money that came in this month, in Solomon dollars.'};
 /* Which numbers each kind of report asks for. [key, required?] */
 const numsFor=f=>{const p=f.ref?place(f.ref):null,extra=(p?.metrics||[]).filter(k=>!['employees','hours','revenue','served'].includes(k));
- if(f.type==='served')return [['served',true],...extra.map(k=>[k,false])];
+ if(f.type==='served')return [...extra.map(k=>[k,false]),['served',true]]; /* the specific numbers first, then the total */
  if(f.type==='business')return [['employees',true],['hours',true],['revenue',true]];
- if(f.type==='visit')return [['served',false],...extra.map(k=>[k,false])];
+ if(f.type==='visit')return [...extra.map(k=>[k,false]),['served',false]];
  return []};
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 
@@ -124,7 +128,7 @@ const ftabs=()=>{const n=S.queue.length,fix=S.queue.some(q=>q.problem);
  return `<nav class="ftabs" aria-label="Field app">${t('new','<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>',ft('tabNew'))}
  ${t('wait','<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/></svg>',ft('tabWait'),n?`<i class="fbadge ${fix?'bad':''}">${n}</i>`:'')}
  ${t('sent','<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 12.5l5 5L20 6.5"/></svg>',ft('tabSent'))}</nav>`};
-function statusCard(){const n=S.queue.length,fix=S.queue.filter(q=>q.problem).length,mb=S.queue.reduce((s,q)=>s+(q.photos||[]).reduce((a,p)=>a+p.length*0.75,0)+(q.voice?q.voice.length*0.75:0),0)/1048576;
+function statusCard(){const up=S.queue.filter(q=>q.synced).reduce((a,q)=>a+(q.photos||[]).length,0),n=S.queue.filter(q=>!q.synced).length;if(!n&&up)return `<div id="fstatus" class="fcard fstatus wait"><div class="big">📤 ${up} photo${up>1?'s':''} still sending</div><p class="muted" style="margin:4px 0 0">The reports reached the office. Photos send one by one and carry on where they stopped if the signal drops.</p></div>`;const _n=n,fix=S.queue.filter(q=>q.problem).length,mb=S.queue.reduce((s,q)=>s+(q.photos||[]).reduce((a,p)=>a+p.length*0.75,0)+(q.voice?q.voice.length*0.75:0),0)/1048576;
  const needSignIn=U.api&&!U.user;
  return `<div id="fstatus" class="fcard fstatus ${n?'wait':'ok'}" ${n?'data-f="ftab" data-k="wait" role="button" tabindex="0"':''}><div class="big">${n?`📱 <b>${n}</b> ${n>1?'reports':'report'} ${ft('waitingN')}`:`✓ ${ft('allSent')}`}</div>
  ${n?`<p class="muted" style="margin:4px 0 0">${needSignIn?ft('signInFirst'):ft('autoSend')}${mb>0.05?` (~${mb.toFixed(1)} MB)`:''}</p>`:S.lastSync?`<p class="muted" style="margin:4px 0 0">${ft('lastSent')}: ${new Date(S.lastSync).toLocaleString()}</p>`:''}
@@ -160,7 +164,8 @@ function editReport(cid){const q=S.queue.find(x=>x.cid===cid),src=q||myReports()
  Object.assign(f,{cid,ref:src.ref||(src.placeLabel?'__other':''),placeLabel:src.ref?'':(src.placeLabel||''),pillar:src.pillar||'',m:{...(src.m||{})},est,story,note,people,
   lat:src.lat??null,lng:src.lng??null,approx:!!src.approx,gps:src.lat!=null?'kept':'off',date:src.date||today(),
   photos:q?[...(q.photos||[])]:[],oldPhotos:q?(q.photoStart||0):(src.photoCount||(src.photos||[]).length||0),voice:q?q.voice||null:null,
-  edit:q?(q.edit?'sent':'queue'):'sent',wasStatus:q?null:src.status});
+  edit:q?(q.edit?'sent':'queue'):'sent',wasStatus:q?null:src.status,noPeople:!!src.noPeople||(!!src.consentBy&&/^No people shown/.test(src.consentBy)),baseVersion:q?q.baseVersion||null:src.version||null});
+ if(f.noPeople)f.people=[];
  f.err=q?.problemDetail||'';f.si='check';U.rp=f;render();scrollTo(0,0)}
 function locate(){const f=U.rp;if(!f)return;f.gps='wait';paintGps();if(!navigator.geolocation){f.gps='off';return paintGps()}
  try{navigator.geolocation.getCurrentPosition(p=>{if(U.rp!==f)return;f.lat=+p.coords.latitude.toFixed(5);f.lng=+p.coords.longitude.toFixed(5);f.acc=Math.round(p.coords.accuracy);f.approx=false;f.gps='on';paintGps()},
@@ -186,8 +191,8 @@ function placeSelect(f){
   ${rec.length?`<p class="pgroup">${ft('recentPlaces')}</p><div class="plist">${rec.map(r=>r.ref&&place(r.ref)?btn(r.ref,place(r.ref).name,P[place(r.ref).pillar],f.ref===r.ref):btn('mine:'+r.name,r.name,P[r.pillar]||'',false)).join('')}</div>`:''}
   ${Object.entries(P).map(([k,v])=>{const ps=PLACES.filter(x=>x.pillar===k);return ps.length?`<p class="pgroup">${v}</p><div class="plist">${ps.map(x=>btn(x.id,x.name,'',f.ref===x.id)).join('')}</div>`:''}).join('')}
   <p class="pgroup">${ft('notListed')}</p><div class="plist">${btn('__other',ft('elsewhere'),'',f.ref==='__other')}</div>`}
-function counter(k,req){const f=U.rp;return `<div class="counter"><label for="c-${k}">${COUNTERS[k]||k} ${tag(req)}</label>
- <div class="crow"><button class="ghost" data-f="inc" data-k="${k}" data-d="-1" aria-label="Minus one">−</button><input id="c-${k}" data-fnum="${k}" type="number" inputmode="numeric" min="0" value="${f.m[k]??''}"><button data-f="inc" data-k="${k}" data-d="1" aria-label="Plus one">+1</button></div>
+function counter(k,req){const f=U.rp;return `<div class="counter"><label for="c-${k}">${COUNTERS[k]||k} ${tag(req)}</label>${COUNTER_HINT[k]?`<p class="chint" id="h-${k}">${COUNTER_HINT[k]}</p>`:''}
+ <div class="crow"><button class="ghost" data-f="inc" data-k="${k}" data-d="-1" aria-label="Minus one">−</button><input id="c-${k}" data-fnum="${k}" type="number" inputmode="numeric" min="0" value="${f.m[k]??''}" ${COUNTER_HINT[k]?`aria-describedby="h-${k}"`:''}><button data-f="inc" data-k="${k}" data-d="1" aria-label="Plus one">+1</button></div>
  ${k!=='revenue'&&k!=='hours'?`<div class="row" style="gap:6px;margin-top:8px">${[5,10].map(n=>`<button class="sm ghost" data-f="inc" data-k="${k}" data-d="${n}">+${n}</button>`).join('')}<button class="sm" data-f="tally" data-k="${k}">${FICO.count} ${ft('tapCount')}</button></div>`:''}</div>`}
 const needPeople=f=>f.photos.length||f.oldPhotos||f.voice||(f.type==='story');
 /* The steps this report needs, in order. Steps appear or disappear with the answers. */
@@ -199,7 +204,7 @@ function stepProblem(f,id){
  if(id==='date'&&(!f.date||f.date>today()))return ft('errDate');
  if(id==='nums')for(const [k,r] of numsFor(f)){const v=f.m[k];if(r&&(v===''||v==null))return ft('errNum')}
  if(id==='story'&&!f.story.trim()&&!f.voice)return ft('errStory');
- if(id==='people'){const ppl=f.people.filter(x=>x.name.trim()||x.agreed);if(!ppl.length||ppl.some(x=>!x.name.trim()||!x.agreed))return ft('errPeople');if(ppl.some(x=>x.child&&!String(x.guardian||'').trim()))return ft('errGuardian')}
+ if(id==='people'){if(f.noPeople&&f.type!=='story'&&!f.voice)return '';const ppl=f.people.filter(x=>x.name.trim()||x.agreed);if(!ppl.length||ppl.some(x=>!x.name.trim()||!x.agreed))return ft('errPeople');if(ppl.some(x=>x.child&&!String(x.guardian||'').trim()))return ft('errGuardian')}
  return ''}
 const STITLE={kind:'kind',where:'where',date:'date',nums:'nums',story:'story',photos:'photos',people:'people',check:'check'};
 function stepBody(f,id){
@@ -214,8 +219,9 @@ function stepBody(f,id){
    ${f.photos.length?`<div class="thumbs">${f.photos.map((p,i)=>`<span><img src="${p}" alt="Photo ${i+1}"><button data-f="rmphoto" data-k="${i}" aria-label="Remove photo">×</button></span>`).join('')}</div>`:''}
    <label class="bigbtn" for="f-photo">${FICO.camera}<span>${f.photos.length?ft('addAnother'):ft('addPhoto')}</span></label><input id="f-photo" type="file" accept="image/*" capture="environment" multiple hidden>
    ${f.psize?`<p class="muted" style="margin:0">${f.psize}</p>`:''}`;
- if(id==='people'){if(!f.people.length)f.people=[{name:'',agreed:false,child:false,guardian:''}];
-  return `<p class="hint" style="margin:0 0 8px">${ft('peopleWhy')}</p>${f.people.map((p,i)=>`<div class="person-row">
+ if(id==='people'){if(!f.people.length)f.people=[{name:'',agreed:false,child:false,guardian:''}];const canNone=f.type!=='story'&&!f.voice;
+  if(canNone&&f.noPeople)return `<label class="chk big nopeople"><input type="checkbox" data-fc="noPeople" checked>No people are in these photos</label><p class="hint">Only places or things (like a tank or a building). Nobody’s consent is needed.</p>`;
+  return `<p class="hint" style="margin:0 0 8px">${ft('peopleWhy')}</p>${canNone?`<label class="chk big nopeople"><input type="checkbox" data-fc="noPeople">No people are in these photos</label>`:''}${f.people.map((p,i)=>`<div class="person-row">
    <label for="pp-${i}">${ft('personName')} ${tag(true)}</label><div class="row" style="gap:8px;flex-wrap:nowrap"><input id="pp-${i}" data-pp="${i}" data-pk="name" value="${esc(p.name)}" autocomplete="off">${f.people.length>1?`<button class="xbtn" data-f="rmperson" data-k="${i}" aria-label="${ft('removePerson')}">×</button>`:''}</div>
    <label class="chk big"><input type="checkbox" data-pp="${i}" data-pk="agreed" ${p.agreed?'checked':''}>${ft('agreed')}</label>
    <label class="chk"><input type="checkbox" data-pp="${i}" data-pk="child" ${p.child?'checked':''}>${ft('child')}</label>
@@ -231,7 +237,7 @@ function stepBody(f,id){
   ${nums.length?row(ft('sNums'),nums.filter(([k])=>f.m[k]!==''&&f.m[k]!=null).map(([k])=>`${fmt(+f.m[k])} ${esc((COUNTERS[k]||k).toLowerCase())}`).join('<br>')||ft('none'),'nums'):''}
   ${f.type==='story'?row(ft('sStory'),f.story.trim()?esc(f.story.trim().slice(0,90))+(f.story.trim().length>90?'…':''):ft('voiceNote'),'story'):''}
   ${row(ft('sPhotos'),String(f.photos.length+(f.oldPhotos||0)||ft('none')),'photos')}
-  ${needPeople(f)?row(ft('sPeople'),ppl.map(x=>esc(x.name)+(x.agreed?' ✓':'')).join(', ')||ft('none'),'people'):''}</div>
+  ${needPeople(f)?row(ft('sPeople'),f.noPeople&&f.type!=='story'&&!f.voice?'No people in the photos':ppl.map(x=>esc(x.name)+(x.agreed?' ✓':'')).join(', ')||ft('none'),'people'):''}</div>
   <label for="f-note">${ft('note')}</label><textarea id="f-note" data-fi="note" rows="2" placeholder="${ft('noteHint')}">${esc(f.note)}</textarea>
   <p class="auto" style="margin-top:12px"><span id="gpsline">${gpsLine(f)}</span>${ft('recordedBy')}: <b>${esc(U.user||ft('you'))}</b><br>${ft('reviewNote')}</p>`}
 function wizard(f){
@@ -253,7 +259,7 @@ function saveReport(){const f=U.rp;
  for(const id of STEPS(f)){const msg=stepProblem(f,id);if(msg){f.si=id;f.err=msg;render();scrollTo(0,0);return}}
  const p=f.ref!=='__other'?place(f.ref):null,pillar=p?p.pillar:f.pillar;
  const nums=numsFor(f),m={};for(const [k] of nums){const v=f.m[k];if(v===''||v==null)continue;m[k]=Math.max(0,+v)}
- const people=needPeople(f)?f.people.filter(x=>x.name.trim()||x.agreed):[];
+ const noPeople=!!(f.noPeople&&f.type!=='story'&&!f.voice),people=needPeople(f)&&!noPeople?f.people.filter(x=>x.name.trim()||x.agreed):[];
  /* Location is required and automatic: the phone's GPS, or the project's location if GPS isn't available. */
  let lat=f.lat,lng=f.lng,approx=!!f.approx;if(lat==null&&p){lat=p.lat;lng=p.lng;approx=true}
  const label=p?'':f.placeLabel.trim();
@@ -262,7 +268,7 @@ function saveReport(){const f=U.rp;
  const ppl=people.map(x=>({name:x.name.trim(),agreed:!!x.agreed,child:!!x.child,guardian:x.child?String(x.guardian||'').trim():''}));
  const rec={form:2,cid:f.cid,ref:p?p.id:null,placeLabel:label,pillar,type:f.type,activities:[f.type,...(f.photos.length||f.oldPhotos?['photo']:[])],date:f.date,m,note,photos:f.photos,voice:f.voice,story:f.type==='story',
   people:ppl,consentBy:ppl.map(x=>x.name).join(', '),child:ppl.some(x=>x.child),guardian:ppl.filter(x=>x.child).map(x=>x.guardian).join(', '),
-  by:U.user||'You (field app)',lat,lng,approx,mine:true,saved:Date.now()};
+  by:U.user||'You (field app)',lat,lng,approx,mine:true,saved:Date.now(),noPeople,baseVersion:f.baseVersion||null};
  if(f.edit==='sent'){rec.edit=true;rec.photoStart=f.oldPhotos;rec.oldPhotos=f.oldPhotos}
  const i=S.queue.findIndex(q=>q.cid===f.cid);if(i>=0)S.queue[i]=rec;else S.queue.push(rec);
  U.rp=null;U.ftab='wait';save();toast(U.api&&!U.user?ft('savedSignIn'):online()?ft('savedOn'):ft('savedOff'));render();scrollTo(0,0);if(online())setTimeout(sync,400)}
@@ -283,11 +289,11 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-f]
    render();scrollTo(0,0);if(k==='__other')setTimeout(()=>$('#f-pl')?.focus(),60)},
   changeplace(){f.pickOpen=true;render();scrollTo(0,0)},
   pickarea(){f.pillar=k;f.err='';refreshF()},
-  inc(){f.m[k]=Math.max(0,(+f.m[k]||0)+(+b.dataset.d));const el=document.getElementById('c-'+k);if(el)el.value=f.m[k];else refreshF()},
+  inc(){f.m[k]=Math.max(0,(+f.m[k]||0)+(+b.dataset.d));const el=document.getElementById('c-'+k);if(el){el.value=f.m[k];el.dispatchEvent(new Event('input',{bubbles:true}))}else refreshF()},
   tally(){U.tally={k,n:+f.m[k]||0};render()},
   tap(){U.tally.n++;const t=b.querySelector('b');if(t)t.textContent=U.tally.n;try{navigator.vibrate?.(15)}catch{}},
   tundo(){U.tally.n=Math.max(0,U.tally.n-1);render()},
-  tdone(){f.m[U.tally.k]=U.tally.n;U.tally=null;render()},
+  tdone(){const tk=U.tally.k;f.m[tk]=U.tally.n;U.tally=null;if(tk==='washPeople'&&(f.m.served===''||f.m.served==null||f.autoServed)&&numsFor(f).some(([x])=>x==='served')){f.m.served=f.m.washPeople;f.autoServed=true}if(tk==='served')f.autoServed=false;render()},
   rmphoto(){f.photos.splice(+k,1);refreshF()},
   addperson(){f.people.push({name:'',agreed:false,child:false,guardian:''});refreshF();setTimeout(()=>document.getElementById('pp-'+(f.people.length-1))?.focus(),50)},
   rmperson(){f.people.splice(+k,1);refreshF()},
@@ -304,6 +310,9 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='fs
 document.addEventListener('input',ev=>{const t=ev.target,f=U.rp;if(!f)return;if(f.err&&!t.dataset.fnum){f.err='';const e=$('#ferr2');if(e)e.textContent=''}
  if(t.dataset.fi)f[t.dataset.fi]=t.value;
  if(t.dataset.fnum)f.m[t.dataset.fnum]=t.value===''?'':Math.max(0,+t.value);
+ /* Simpler counting: the total starts as the number of people who got clean water. Change it if you helped others too. */
+ if(t.dataset.fnum==='washPeople'&&(f.m.served===''||f.m.served==null||f.autoServed)&&numsFor(f).some(([k])=>k==='served')){f.m.served=f.m.washPeople;f.autoServed=true;const el=document.getElementById('c-served');if(el)el.value=f.m.served}
+ if(t.dataset.fnum==='served')f.autoServed=false;
  if(t.dataset.pp&&t.type!=='checkbox')f.people[+t.dataset.pp][t.dataset.pk]=t.value});
 document.addEventListener('change',async ev=>{const t=ev.target,f=U.rp;if(!f)return;
  if(t.dataset.fc){f[t.dataset.fc]=t.checked;refreshF()}
@@ -322,3 +331,5 @@ function sync(manual){if(U.api)return apiSync(manual);if(!online()||!S.queue.len
   else if(!ex){S.entries.push(Object.assign({},q,{id:'E-'+(++S.nid),status:'pending'}));if(q.consentBy)S.consents.push({id:'C-'+(++S.nid),entry:'E-'+S.nid,who:q.consentBy,date:q.date,child:!!q.child,guardian:q.guardian||'',withdrawn:false})}});
  S.queue=[];S.lastSync=Date.now();save();if(currentScreen()==='field')toast(`${n} report${n>1?'s':''} ${ft('sentOk')}`);if(currentScreen()==='field'&&(U.rp||U.tally))paintNet();else if(currentScreen()==='field')render()}
 setInterval(()=>{if(S.queue.length&&online())sync()},15000);
+
+mediaReady.then(()=>{if(currentScreen()==='field'&&!U.rp&&!U.tally)render()});
