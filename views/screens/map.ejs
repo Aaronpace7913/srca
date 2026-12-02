@@ -55,7 +55,13 @@ function placeCard(p){
  const reports=MAP.data.entries.filter(e=>e.ref===p.id);
  const recent=reports.filter(e=>e.type!=='baseline'&&!e.story).slice(0,3);
  const totals=MAP.data.metrics.map(({code,label})=>({label,value:reports.reduce((sum,e)=>sum+(e.m[code]||0),0)})).filter(m=>m.value);
- const reportMetrics=e=>MAP.data.metrics.filter(({code,label})=>e.m[code]!=null).map(({code,label})=>`${fmt(e.m[code])} ${esc(label)}`).join(' · ');
+ const reportMetrics=e=>MAP.data.metrics.filter(({code})=>e.m[code]!=null).map(({code,label})=>`${fmt(e.m[code])} ${esc(label)}`).join(' · ');
+ const reportCard=e=>`<article class="map-report">
+  <header class="map-report-header"><span>Field report</span><time datetime="${esc(e.date)}">${esc(e.date)}</time></header>
+  <p class="map-report-results"><b>Reported results</b><span>${reportMetrics(e)||esc(e.type)}</span></p>
+  ${e.note?`<p class="map-report-note">${esc(e.note)}</p>`:''}
+  ${(e.photos||[]).length?`<div class="map-report-photos">${e.photos.map(s=>`<img src="${esc(s)}" alt="Photo from this field report (shared with consent)" loading="lazy" decoding="async">`).join('')}</div>`:''}
+ </article>`;
  const list=mapPlaces(),i=list.findIndex(place=>place.id===p.id);
  return `<div class="map-detail-header">
   <button type="button" class="map-detail-back" data-mback aria-label="Back to places"><span aria-hidden="true"></span></button>
@@ -64,8 +70,8 @@ function placeCard(p){
  <p class="map-place-meta"><span class="tag" style="background:${mapColor(p.pillar)};color:#fff">${esc(mapPillar(p.pillar))}</span>${p.status?`<span class="tag warn">${esc(p.status)}</span>`:''}</p>
  ${p.hub?`<p class="muted map-place-meta">${esc(locationLabel(p.hub))}</p>`:''}
  ${ph(p.id,p.name,'16/9')}<p class="map-blurb">${esc(p.blurb)}</p>
- ${totals.length?`<div class="mini">${totals.map(({label,value})=>`<div><b>${fmt(value)}</b><span>${esc(label)}</span></div>`).join('')}</div>`:''}
- ${recent.length?`<h3>Latest field reports</h3>${recent.map(e=>`<div class="muted map-report">${esc(e.date)} · ${reportMetrics(e)||esc(e.type)}${e.note?`<p class="map-report-note">${esc(e.note)}</p>`:''}${(e.photos||[]).map(s=>`<img class="thumb" src="${esc(s)}" alt="Photo from this field report (shared with consent)">`).join('')}</div>`).join('')}`:''}
+ ${totals.length?`<dl class="map-stats">${totals.map(({label,value})=>`<div><dt>${fmt(value)}</dt><dd>${esc(label)}</dd></div>`).join('')}</dl>`:''}
+ ${recent.length?`<section class="map-reports" aria-labelledby="latest-field-reports"><h3 id="latest-field-reports">Latest field reports</h3><p class="map-reports-intro">Recent updates recorded by field teams.</p>${recent.map(reportCard).join('')}</section>`:''}
  ${list.length>1?`<div class="row map-steps"><button type="button" class="sm ghost" data-mstep="-1">‹ Prev</button><span class="muted">${i+1} of ${list.length}</span><button type="button" class="sm" data-mstep="1">Next ›</button></div>`:''}</div>`;
 }
 const mapCanAnimate=element=>!!element?.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches;

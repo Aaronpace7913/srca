@@ -509,8 +509,24 @@ button.map-detail-back:hover,button.map-detail-back:focus-visible{background:var
 .map-place-meta{margin:0 0 8px}
 .map-panel-pane :is(.ph,.photo-img){border-radius:12px}
 .map-blurb{margin:10px 0;font-size:15.5px}
-.map-report{font-size:14px;padding:8px 0;border-top:1px solid var(--line)}
-.map-report-note{margin:2px 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.map-stats{display:grid;gap:0;margin:16px 0 0}
+.map-stats div{display:grid;grid-template-columns:minmax(58px,auto) minmax(0,1fr);gap:12px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line)}
+.map-stats div:first-child{border-top:1px solid var(--line)}
+.map-stats dt{font:700 27px/1.1 Lora,Georgia,serif;color:var(--navy)}
+.map-stats dd{margin:0;color:var(--mute);font-size:14px}
+.map-reports{margin-top:30px}
+.map-panel-pane .map-reports h3{margin:0;font-size:18px}
+.map-reports-intro{margin:3px 0 12px;color:var(--mute);font-size:13.5px}
+.map-report{margin:0 0 12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg);box-shadow:0 5px 14px rgba(13,59,79,.07);font-size:14px}
+.map-report-header{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.map-report-header span{color:var(--navy);font-weight:700}
+.map-report-header time{color:var(--mute);font-size:12.5px;white-space:nowrap}
+.map-report-results{display:grid;gap:2px;margin:9px 0 0}
+.map-report-results b{color:var(--mute);font-size:11px;letter-spacing:.05em;text-transform:uppercase}
+.map-report-results span{color:var(--ink);font-weight:650}
+.map-report-note{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--mute)}
+.map-report-photos{display:grid;gap:8px;margin-top:10px}
+.map-report-photos img{display:block;width:100%;height:clamp(120px,15vw,150px);object-fit:contain;border-radius:10px;background:var(--sand)}
 .map-steps{margin-top:12px;justify-content:space-between}
 .google-map{position:absolute;inset:0;visibility:hidden}
 .google-active .google-map{visibility:visible}
@@ -579,10 +595,10 @@ const day=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.toISOString()
 const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random());
 const PLACES=[ /* hub = where SR&C's own materials place the work. Wording from SR&C's Nov 2026 deck. */
   {id:'school',hub:'honiara',kind:'program',name:'School fees',pillar:'education',lat:-9.43,lng:159.95,metrics:['children'],blurb:'Nursery through Form 7, the local equivalent of K\u201312. Uniforms, books and supplies for families with no income, and mentoring for academic and spiritual growth.'},
-  {id:'wash',hub:'honiara',kind:'program',name:'WASH stations',pillar:'needs',lat:-9.43,lng:159.95,metrics:['wash','washPeople'],blurb:'WASH stations built at members\u2019 homes: a water tank, toilet, shower and sink. Serving 450+ people with safe water and sanitation.'},
+  {id:'wash',hub:'honiara',kind:'program',name:'WASH stations',pillar:'needs',lat:-9.43,lng:159.95,metrics:['wash','washPeople'],blurb:'WASH stations installed at island homes, each with a water tank, toilet, shower and sink. Together, they provide safe water and sanitation for more than 450 people.'},
   {id:'homes',hub:'honiara',kind:'program',name:'Safe homes',pillar:'needs',lat:-9.43,lng:159.95,metrics:['homes'],blurb:'Fixing and rebuilding homes for widows, the elderly and single parents. Reinforcing homes against cyclones and other disasters.'},
   {id:'food',hub:'honiara',kind:'program',name:'Food support',pillar:'needs',lat:-9.43,lng:159.95,metrics:['food'],blurb:'Widows and single mothers receiving food. For those with no way to earn a living and no family to help.'},
-  {id:'team',hub:'honiara',kind:'program',name:'SR&C local team',pillar:'jobs',lat:-9.43,lng:159.95,metrics:['employees'],blurb:'Local employees, all members of the Church, including many local priesthood leaders. Local SR&C crews do the building, so this work also creates jobs.'},
+  {id:'team',hub:'honiara',kind:'program',name:'SR&C local team',pillar:'jobs',lat:-9.43,lng:159.95,metrics:['employees'],blurb:'A locally led SR&C team, including experienced community and faith leaders, delivers projects across the islands. Employing Solomon Islanders keeps skills, income and opportunity within local communities.'},
   {id:'cafe',hub:'honiara',kind:'business',name:'Caf\u00e9 / shave ice shop',pillar:'jobs',lat:-9.43,lng:159.95,metrics:['employees','hours','revenue'],status:'Pilot 1',startDate:'6-month pilot',stage:0,costs:null,blurb:'Led by the SR&C women\u2019s team. Looking for a location outside the hotels, such as Pematina Plaza or the port. Rent quotes and a forecast are in progress.'},
   {id:'farm',hub:'honiara',kind:'business',name:'Farming & gardens',pillar:'jobs',lat:-9.43,lng:159.95,metrics:['employees','hours','revenue'],status:'Pilot 2',startDate:'6-month pilot',stage:0,costs:null,blurb:'Raising chickens, pigs and crops to sell in local markets. Poultry demand is high: one supplier imports all the day-old chicks.'},
   {id:'her',hub:'makira',kind:'business',name:'HER Project',pillar:'jobs',lat:-10.6,lng:161.85,metrics:['employees','revenue','served'],status:'Possible pilot',startDate:'Possible pilot',stage:0,costs:null,blurb:'With World Vision: women make and sell reusable sanitary pads, paired with menstrual health education for girls in Makira Province.'}
