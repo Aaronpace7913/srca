@@ -147,13 +147,11 @@ async function loadSiteHistory(){
 }
 async function editFromSiteHistory(action,id){
  const draft=await editorApi('GET','/draft/mine');
+ let reviewUrl='/site-editor?view=review';
  if(action==='restore'){
   const result=await editorApi('POST','/restore/'+encodeURIComponent(id),{revision:draft.revision});
-  if(result.skipped.length){
-   await loadSiteHistory();
-   toast('Some changes were skipped: '+result.skipped.join(', '));
-   return;
-  }
+  if(!result.added){toast(noRestoreChanges(result));return}
+  if(result.skipped.length)reviewUrl+='&restoreSkipped='+result.skipped.length;
  }else{
   if(draft.changes['mission/text'])throw new Error('Your draft already includes a mission edit. Review that edit before importing.');
   const archive=U.siteHistory.mission;
@@ -161,7 +159,7 @@ async function editFromSiteHistory(action,id){
   await editorApi('PUT','/draft/mine',{revision:draft.revision,action:'edit',key:'mission/text',value,
    baseline:S.page.mission.live,label:'Mission statement',displayBase:S.page.mission.live});
  }
- location.assign('/site-editor?view=review');
+ location.assign(reviewUrl);
 }
 /* Team & account: your own details and sign-in, and (for admins) every staff account and its role. */
 A.team=()=>{const si=U.signin,team=U.team,ri=ROLE_INFO[U.role]||['',''];

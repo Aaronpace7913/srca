@@ -354,12 +354,13 @@ const ok = m => console.log('  ✓', m);
   r = await pub('GET', '/api/public/site');
   assert.equal(r.body.content.values[heading], 'Combined heading');
   assert.equal(r.body.content.values[color], 'navy');
-  const release = (await admin('GET', editor)).body.history[0];
+  const [release, previousRelease] = (await admin('GET', editor)).body.history;
   assert.equal(release.title, 'Reviewed heading');
   assert.equal(release.date, version.date);
   assert.ok(Number.isFinite(Date.parse(release.date)));
   assert.equal(release.author, 'Test Viewer'); assert.equal(release.publisher, 'Test Admin');
-  assert.equal((await admin('POST', editor + '/restore/' + release.id, { revision: 3 })).status, 200);
+  r = await admin('POST', editor + '/restore/' + previousRelease.id, { revision: 3 });
+  assert.equal(r.status, 200); assert.equal(r.body.added, 1);
   assert.equal((await pub('GET', '/api/public/site')).body.content.values[heading], 'Combined heading');
   const baselineReport = (await pub('GET', '/api/public/entries')).body.find(e => e.type === 'baseline' && e.m.children);
   assert.equal((await draft(admin, 4, 'result/' + baselineReport.id + '/children', 978, 977)).status, 200);
@@ -460,6 +461,39 @@ const ok = m => console.log('  ✓', m);
   assert.equal((await draft(admin,savedBefore.revision,imageKey,websiteCrop,savedBefore.live.values[imageKey])).status, 200);
   assert.equal((await admin('POST', editor + '/publish/mine', {revision:savedBefore.revision+1,title:'Use library photo'})).status,200);
   assert.deepEqual((await pub('GET','/api/public/site')).body.content.values[imageKey],websiteCrop);
+
+  const releases = (await admin('GET', editor)).body.history;
+  const restore = (id, revision) => admin('POST', editor + '/restore/' + id, { revision });
+  const metricKey = 'result/' + baselineReport.id + '/children';
+  let revision = savedBefore.revision + 2;
+  r = await restore(releases[0].id, revision);
+  assert.deepEqual([r.status, r.body.added, r.body.revision], [200, 0, revision]);
+  r = await restore(releases.find(v => v.title === 'Crop home banner').id, revision);
+  assert.deepEqual([r.status, r.body.added, r.body.revision, r.body.skipped.length], [200, 0, revision, 1]);
+
+  assert.equal((await draft(admin, revision++, heading, 'Keep my draft', 'Editor’s heading')).status, 200);
+  r = await restore(release.id, revision++);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.changes[heading].value, 'Keep my draft');
+  assert.deepEqual(r.body.skipped, ['Home heading']);
+  assert.equal(r.body.added, 2);
+  assert.equal((await admin('POST', editor + '/discard', { revision: revision++ })).status, 200);
+
+  r = await restore(release.id, revision++);
+  assert.deepEqual([r.status, r.body.added, r.body.skipped], [200, 3, []]);
+  const restored = (await admin('GET', editor + '/draft/mine')).body.review;
+  assert.deepEqual(Object.fromEntries(restored.map(row => [row.key, [row.current, row.value, row.conflict]])), {
+    [heading]: ['Editor’s heading', 'Combined heading', false],
+    [metricKey]: [978, 977, false],
+    [imageKey]: [websiteCrop, null, false],
+  });
+  assert.equal((await pub('GET', '/api/public/site')).body.content.values[heading], 'Editor’s heading');
+  assert.equal((await admin('POST', editor + '/submit/mine', { revision: revision++, title: 'Restore reviewed homepage' })).status, 200);
+  r = await admin('POST', editor + '/publish/mine', { revision, title: 'Restore reviewed homepage' });
+  assert.deepEqual([r.status, r.body.count], [200, 3]);
+  assert.equal((await pub('GET', '/api/public/site')).body.content.values[heading], 'Combined heading');
+  assert.equal((await pub('GET', '/api/public/entries')).body.find(e => e.id === baselineReport.id).m.children, 977);
+
   h = await viaHost('admin.srcasolomon.org', '/site-editor');
   assert.equal(h.status, 200); assert.match(h.body, /const SITE_EDIT=true/);
   for (const script of h.body.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(script[1]);
