@@ -1382,7 +1382,7 @@ document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.
       const card=b.closest('[data-report-review]');
       const mapPhotoIds=Array.from(card.querySelectorAll('[data-map-photo]:checked'),input=>Number(input.dataset.mapPhoto));
       const postToStories=card.querySelector('[data-post-story]')?.checked===true;
-      return api('POST',`/api/admin/entries/${i}/review`,{decision:'approved',mapPhotoIds,postToStories}).then(()=>toast('Approval and publishing choices saved'));
+      return api('POST',`/api/admin/entries/${i}/review`,{decision:'approved',mapPhotoIds,postToStories,storyPhotoId:Number(card.querySelector('[data-story-photo]')?.value)||null}).then(()=>toast('Approval and publishing choices saved'));
     },
     reject:()=>api('POST',`/api/admin/entries/${i}/review`,{decision:'rejected'}).then(()=>toast('Marked as rejected. It stays off the public site.')),
     unreview:()=>api('POST',`/api/admin/entries/${i}/review`,{decision:'pending'}).then(()=>toast('Back to waiting for review')),
@@ -1433,6 +1433,11 @@ document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.
 },true);
 
 document.addEventListener('change',async ev=>{if(!U.api)return;const t=ev.target,a=t.dataset.act;
+  if(t.matches('[data-map-photo]:checked')&&t.closest('[data-report-review]').querySelectorAll('[data-map-photo]:checked').length>3){
+    t.checked=false;
+    toast('Choose up to 3 photos for the map.');
+    return;
+  }
   if(a==='staffRole'){ev.stopImmediatePropagation();try{await api('PATCH',`/api/admin/staff/${t.dataset.id}`,{role:t.value});toast('Role changed');await loadSignin();render()}catch(e){fail(e);render()}return}
   if(a==='rstatus'){ev.stopImmediatePropagation();try{await api('POST',`/api/admin/entries/${t.dataset.id}/review`,{decision:t.value});toast(t.value==='approved'?'Approved — now on the public site':`Marked ${t.value}`);await refresh()}catch(e){fail(e)}return}
   if(a!=='status'&&a!=='owner')return;ev.stopImmediatePropagation();

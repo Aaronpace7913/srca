@@ -9,6 +9,17 @@ const STEPS = [
   `ALTER TABLE field_entry ALTER COLUMN post_to_stories SET DEFAULT FALSE`,
   `ALTER TABLE photo ADD COLUMN IF NOT EXISTS map_approved BOOLEAN`,
   `ALTER TABLE photo ALTER COLUMN map_approved SET DEFAULT FALSE`,
+  `DO $$
+    BEGIN
+      LOCK TABLE field_entry IN ACCESS EXCLUSIVE MODE;
+      IF NOT EXISTS (SELECT 1 FROM pg_attribute
+        WHERE attrelid='field_entry'::regclass AND attname='story_photo_id' AND NOT attisdropped) THEN
+        ALTER TABLE field_entry ADD COLUMN story_photo_id INTEGER REFERENCES photo(photo_id) ON DELETE SET NULL;
+        UPDATE field_entry fe SET story_photo_id=(
+          SELECT MIN(ph.photo_id) FROM photo ph WHERE ph.entry_id=fe.entry_id AND COALESCE(ph.map_approved, TRUE)
+        ) WHERE fe.entry_type='story' AND fe.review_status='approved' AND COALESCE(fe.post_to_stories, TRUE);
+      END IF;
+    END $$`,
   // 2026-12: flexible field reports - a report can be at a place we don't list yet,
   // and can record several activities at once (visit + helped people + a story ...).
   `ALTER TABLE field_entry ALTER COLUMN place_id DROP NOT NULL`,
