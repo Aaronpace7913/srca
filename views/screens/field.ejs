@@ -68,13 +68,16 @@ const FICO={...ICON,
  count:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4v16M9 4v16M13 4v16M17 4v16M3 18 19 6"/></svg>',
  list:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
  pin:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>'};
-/* The four kinds of field report (SR&C requirement: visit, people served, business metrics, story). */
+/* Three kinds of report, so each one is clearly different (SR&C requirement: project visits and
+   people served, business metrics, stories). "Work on a project" covers a visit and the people helped. */
 const KINDS=[
- ['visit','visit','I visited a place','I went to see a family, home, school or project','Visitim wanfala ples','Lukim famili, haos, skul o projek'],
- ['served','served','We helped people','Count how many people got help','Iumi helpem pipol','Kaontem hamas pipol kasem help'],
- ['business','business','Business numbers','Workers, hours worked and money made this month','Namba blong bisnis','Wokman, aoa an selen long mans'],
+ ['project','visit','Work on a project','A visit or work done: water stations, homes, school fees or food. Count the people you helped.','Wok long projek','Visit o wok: wata, haos, skul fee o kaikai. Kaontem pipol iu helpem'],
+ ['business','business','Business numbers','For an SR&C business: workers, hours and money made this month','Namba blong bisnis','Wokman, aoa an selen long mans'],
  ['story','story','A person’s story','What changed for someone, in their own words','Stori blong wanfala','Wanem nao cheinj fo hem']];
-const kindLabel=k=>{const x=KINDS.find(z=>z[0]===k);return x?(U.lang==='pij'?x[4]:x[2]):({built:'Built or repaired',report:'Report',baseline:'Starting figures'}[k]||k)};
+/* How a report's type (as saved on the server) is shown to people. */
+const kindLabel=k=>{const x=KINDS.find(z=>z[0]===k);if(x)return U.lang==='pij'?x[4]:x[2];
+ return ({visit:'Project visit',served:'Project · people helped',built:'Built or repaired',report:'Report',baseline:'Starting figures'}[k]||k)};
+const kindOf=t=>['visit','served','built','report'].includes(t)?'project':t; /* saved type → the kind the app asks about */
 const actLabel=kindLabel; /* used by the admin review list */
 /* Plain names for every number the app can record */
 const COUNTERS={served:'Total people helped',children:'Children helped with school fees',homes:'Homes finished (fixed or built)',wash:'Water stations finished',washPeople:'People who now have clean water',food:'Widows and single mothers given food',employees:'People who worked',hours:'Total hours worked',revenue:'Money made this month (SBD)'};
@@ -82,12 +85,21 @@ const COUNTERS={served:'Total people helped',children:'Children helped with scho
 const COUNTER_HINT={served:'Everyone who got help from this work. Count each person once.',children:'Children whose school fees were paid.',homes:'Only homes that are finished.',
  wash:'Only stations that are finished: tank, toilet, shower and sink all working.',washPeople:'Everyone who lives in the homes that got a finished station.',food:'Each woman counts once, even if she got food more than once.',
  employees:'Each person who worked counts once.',hours:'Add up everyone’s hours.',revenue:'Money that came in this month, in Solomon dollars.'};
+/* Short names for the place list ("You'll record: …") */
+const SHORT={served:'people helped',children:'children helped',homes:'homes finished',wash:'water stations finished',washPeople:'people with clean water',food:'people given food',employees:'workers',hours:'hours',revenue:'money made'};
+/* Numbers that already count people. When a project has one, it is also the "people helped" total,
+   so the app doesn't ask for the same people twice. */
+const PEOPLE_METRIC=['washPeople','children','food'];
+const peopleMetricOf=p=>(p?.metrics||[]).find(k=>PEOPLE_METRIC.includes(k));
 /* Which numbers each kind of report asks for. [key, required?] */
-const numsFor=f=>{const p=f.ref?place(f.ref):null,extra=(p?.metrics||[]).filter(k=>!['employees','hours','revenue','served'].includes(k));
- if(f.type==='served')return [...extra.map(k=>[k,false]),['served',true]]; /* the specific numbers first, then the total */
+const numsFor=f=>{const p=f.ref&&f.ref!=='__other'?place(f.ref):null;
  if(f.type==='business')return [['employees',true],['hours',true],['revenue',true]];
- if(f.type==='visit')return [...extra.map(k=>[k,false]),['served',false]];
- return []};
+ if(f.type!=='project')return [];
+ const own=(p?.metrics||[]).filter(k=>!['hours','revenue','served'].includes(k)),pm=peopleMetricOf(p);
+ /* the project's own numbers; the people number is the one that must be filled in (0 is fine) */
+ return pm?own.map(k=>[k,k===pm]):[...own.map(k=>[k,false]),['served',true]]};
+const recordsFor=(kind,p)=>{if(kind==='story')return '';if(kind==='business')return 'workers, hours, money made';
+ const pm=peopleMetricOf(p),own=(p?.metrics||[]).filter(k=>!['hours','revenue','served'].includes(k));return [...own,...(pm?[]:['served'])].map(k=>SHORT[k]||k).join(', ')};
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 
 /* ---------- live connection status ---------- */
@@ -153,11 +165,11 @@ function sentTab(){const list=sentReports().map(e=>({...e,_s:e.status}));
 
 /* ---------- the report ---------- */
 const newReport=type=>({si:type?'where':'kind',err:'',cid:uid(),ref:'',placeLabel:'',pillar:'',type:type||'',date:today(),m:{},est:false,photos:[],oldPhotos:0,voice:null,story:'',note:'',people:[],lat:null,lng:null,acc:null,gps:'wait',edit:null});
-function startReport(type){U.rp=newReport(type);const last=(S.myPlaces||[])[0];if(last){if(last.ref)U.rp.ref=last.ref;else{U.rp.ref='__other';U.rp.placeLabel=last.name;U.rp.pillar=last.pillar||''}}
+function startReport(type){U.rp=newReport(type);const last=(S.myPlaces||[]).find(x=>x.ref?placesFor(type).some(p=>p.id===x.ref):type!=='business');if(last){if(last.ref)U.rp.ref=last.ref;else{U.rp.ref='__other';U.rp.placeLabel=last.name;U.rp.pillar=last.pillar||''}}
  if(U.rp.ref&&U.rp.ref!=='__other')U.rp.pillar=place(U.rp.ref).pillar;render();scrollTo(0,0);locate()}
 /* open a saved report again: one still on this phone, or one already sent */
 function editReport(cid){const q=S.queue.find(x=>x.cid===cid),src=q||myReports().find(x=>x.cid===cid);if(!src)return;
- const f=newReport(['visit','served','business','story'].includes(src.type)?src.type:'');let note=String(src.note||'');
+ const f=newReport(['project','business','story'].includes(kindOf(src.type))?kindOf(src.type):'');let note=String(src.note||'');
  const est=/\n?\n?\(Numbers are estimates\)$/.test(note);note=note.replace(/\n?\n?\(Numbers are estimates\)$/,'');
  let story='';if(src.type==='story'){const i=note.indexOf('\n\nNote: ');story=i<0?note:note.slice(0,i);note=i<0?'':note.slice(i+8)}
  const people=src.people&&src.people.length?src.people.map(p=>({...p})):src.consentBy?[{name:src.consentBy,agreed:true,child:!!src.child,guardian:src.guardian||''}]:[];
@@ -177,33 +189,36 @@ const gpsLine=f=>f.gps==='kept'?`<span class="gps on">${FICO.pin} ${ft('gpsKept'
 function paintGps(){const g=$('#gpsline');if(g&&U.rp)g.innerHTML=gpsLine(U.rp)}
 const tag=req=>`<span class="reqtag ${req?'':'opt'}">${req?ft('required'):ft('optional')}</span>`;
 /* "Where were you?" as big tap buttons (no long dropdown). After a choice, the list folds away. */
+/* "Which project?" as big tap buttons. Only places that fit the kind of report are shown, and each
+   one says what you'll record there. After a choice, the list folds away. */
+const placesFor=kind=>PLACES.filter(x=>kind==='business'?x.kind==='business':kind==='project'?x.kind!=='business':true);
 function placeSelect(f){
  const picked=f.ref&&!f.pickOpen,p=f.ref&&f.ref!=='__other'?place(f.ref):null;
  const btn=(k,label,sub,on)=>`<button class="pbtn ${on?'on':''}" data-f="pickplace" data-k="${esc(k)}" aria-pressed="${on}"><span><b>${esc(label)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span><i aria-hidden="true">${on?'✓':''}</i></button>`;
- if(picked)return `<div class="pchosen"><span class="muted">${ft('placeLabel2')}</span><b>${esc(p?p.name:ft('elsewhere'))}</b>
-   ${p?`<span class="muted" style="margin-top:6px">${ft('area')}</span><b>${esc(P[p.pillar]||'')}</b>`:''}
+ const recLine=x=>{const r=recordsFor(f.type,x);return r?'You’ll record: '+r:''};
+ if(picked)return `<div class="pchosen"><b>${esc(p?p.name:f.placeLabel||ft('elsewhere'))}</b>
+   <span class="muted">${esc(P[p?p.pillar:f.pillar]||'')}${recLine(p)?' · '+esc(recLine(p)):''}</span>
    <button class="linkbtn" data-f="changeplace" style="margin-top:8px;align-self:flex-start">${ft('changePlace')}</button></div>
   ${f.ref==='__other'?`<label for="f-pl">${ft('placeName')} ${tag(true)}</label><input id="f-pl" data-fi="placeLabel" value="${esc(f.placeLabel)}" autocomplete="off" enterkeyhint="done">
    <p class="flabel">${ft('area')} ${tag(true)}</p><div class="plist">${Object.entries(P).map(([k,v])=>`<button class="pbtn ${f.pillar===k?'on':''}" data-f="pickarea" data-k="${k}" aria-pressed="${f.pillar===k}"><span><b>${v}</b></span><i aria-hidden="true">${f.pillar===k?'✓':''}</i></button>`).join('')}</div>`:''}
   <div id="gpsline" class="gpswrap">${gpsLine(f)}</div>`;
- const rec=(S.myPlaces||[]).slice(0,3);
- return `<p class="hint" style="margin:0 0 4px">${ft('tapPlace')}</p>
-  ${rec.length?`<p class="pgroup">${ft('recentPlaces')}</p><div class="plist">${rec.map(r=>r.ref&&place(r.ref)?btn(r.ref,place(r.ref).name,P[place(r.ref).pillar],f.ref===r.ref):btn('mine:'+r.name,r.name,P[r.pillar]||'',false)).join('')}</div>`:''}
-  ${Object.entries(P).map(([k,v])=>{const ps=PLACES.filter(x=>x.pillar===k);return ps.length?`<p class="pgroup">${v}</p><div class="plist">${ps.map(x=>btn(x.id,x.name,'',f.ref===x.id)).join('')}</div>`:''}).join('')}
-  <p class="pgroup">${ft('notListed')}</p><div class="plist">${btn('__other',ft('elsewhere'),'',f.ref==='__other')}</div>`}
+ const list=placesFor(f.type);
+ return `${Object.entries(P).map(([k,v])=>{const ps=list.filter(x=>x.pillar===k);return ps.length?`<p class="pgroup">${v}</p><div class="plist">${ps.map(x=>btn(x.id,x.name,recLine(x),f.ref===x.id)).join('')}</div>`:''}).join('')}
+  ${f.type==='business'?'':`<p class="pgroup">${ft('notListed')}</p><div class="plist">${btn('__other',ft('elsewhere'),f.type==='project'?'You’ll record: people helped':'',f.ref==='__other')}</div>`}`}
 function counter(k,req){const f=U.rp;return `<div class="counter"><label for="c-${k}">${COUNTERS[k]||k} ${tag(req)}</label>${COUNTER_HINT[k]?`<p class="chint" id="h-${k}">${COUNTER_HINT[k]}</p>`:''}
  <div class="crow"><button class="ghost" data-f="inc" data-k="${k}" data-d="-1" aria-label="Minus one">−</button><input id="c-${k}" data-fnum="${k}" type="number" inputmode="numeric" min="0" value="${f.m[k]??''}" ${COUNTER_HINT[k]?`aria-describedby="h-${k}"`:''}><button data-f="inc" data-k="${k}" data-d="1" aria-label="Plus one">+1</button></div>
  ${k!=='revenue'&&k!=='hours'?`<div class="row" style="gap:6px;margin-top:8px">${[5,10].map(n=>`<button class="sm ghost" data-f="inc" data-k="${k}" data-d="${n}">+${n}</button>`).join('')}<button class="sm" data-f="tally" data-k="${k}">${FICO.count} ${ft('tapCount')}</button></div>`:''}</div>`}
 const MAX_REPORT_PHOTOS=10;
 const needPeople=f=>f.photos.length||f.oldPhotos||f.voice||(f.type==='story');
 /* The steps this report needs, in order. Steps appear or disappear with the answers. */
-const STEPS=f=>['kind','where','date',...(numsFor(f).length?['nums']:[]),...(f.type==='story'?['story']:[]),'photos',...(needPeople(f)?['people']:[]),'check'];
+const STEPS=f=>['kind','where',...(numsFor(f).length?['nums']:[]),...(f.type==='story'?['story']:[]),'photos',...(needPeople(f)?['people']:[]),'check'];
 /* What is missing on one step (or '' if it's fine) */
 function stepProblem(f,id){
  if(id==='kind'&&!f.type)return ft('errKind');
  if(id==='where'){if(!f.ref)return ft('errPlace');if(f.ref==='__other'&&!f.placeLabel.trim())return ft('errPlaceName');const p=f.ref!=='__other'?place(f.ref):null;if(!(p?p.pillar:f.pillar))return ft('errArea')}
  if(id==='date'&&(!f.date||f.date>today()))return ft('errDate');
  if(id==='nums')for(const [k,r] of numsFor(f)){const v=f.m[k];if(r&&(v===''||v==null))return ft('errNum')}
+ if(id==='check'&&(!f.date||f.date>today()))return ft('errDate');
  if(id==='story'&&!f.story.trim()&&!f.voice)return ft('errStory');
  if(id==='people'){if(f.noPeople&&f.type!=='story'&&!f.voice)return '';const ppl=f.people.filter(x=>x.name.trim()||x.agreed);if(!ppl.length||ppl.some(x=>!x.name.trim()||!x.agreed))return ft('errPeople');if(ppl.some(x=>x.child&&!String(x.guardian||'').trim()))return ft('errGuardian')}
  return ''}
@@ -235,7 +250,7 @@ function stepBody(f,id){
  return `<p class="hint" style="margin:0 0 10px">${ft('checkHint')}</p><div class="summary">
   ${row(ft('sWhat'),esc(kindLabel(f.type)),'kind')}
   ${row(ft('sWhere'),`${esc(p?p.name:f.placeLabel)}<small class="muted" style="display:block;font-weight:400">${esc(P[p?p.pillar:f.pillar]||'')}</small>`,'where')}
-  ${row(ft('sDate'),esc(f.date),'date')}
+  <div class="srow"><div><label for="f-date" class="muted">${ft('sDate')}</label><input id="f-date" type="date" data-fi="date" value="${f.date}" max="${today()}" style="margin-top:4px"></div></div>
   ${nums.length?row(ft('sNums'),nums.filter(([k])=>f.m[k]!==''&&f.m[k]!=null).map(([k])=>`${fmt(+f.m[k])} ${esc((COUNTERS[k]||k).toLowerCase())}`).join('<br>')||ft('none'),'nums'):''}
   ${f.type==='story'?row(ft('sStory'),f.story.trim()?esc(f.story.trim().slice(0,90))+(f.story.trim().length>90?'…':''):ft('voiceNote'),'story'):''}
   ${row(ft('sPhotos'),String(f.photos.length+(f.oldPhotos||0)||ft('none')),'photos')}
@@ -247,7 +262,7 @@ function wizard(f){
  return `${f.edit?`<div class="editbar"><b>${ft('editing')}</b>${f.edit==='sent'?`<span>${f.wasStatus==='approved'?ft('editApproved'):ft('editSent')}</span>`:''}</div>`:''}
  <div class="fprog"><div class="row" style="justify-content:space-between"><span>${ft('stepOf').replace('{a}',i+1).replace('{b}',steps.length)}</span><button class="linkbtn" data-f="cancel">✕ ${ft('cancel')}</button></div>
   <div class="fprogbar" aria-hidden="true">${steps.map((s,j)=>`<i class="${j<i?'done':j===i?'now':''}"></i>`).join('')}</div></div>
- <section class="fcard fstep" id="sec-${f.si}"><h1 class="fstep-t">${ft(STITLE[f.si])}${f.si==='photos'?` ${tag(false)}`:''}</h1>
+ <section class="fcard fstep" id="sec-${f.si}"><h1 class="fstep-t">${f.si==='where'?({project:'Which project?',business:'Which business?',story:'Where did it happen?'}[f.type]||ft('where')):ft(STITLE[f.si])}${f.si==='photos'?` ${tag(false)}`:''}</h1>
  <p id="ferr2" role="alert" class="ferr">${f.err?'⚠ '+esc(f.err):''}</p>${stepBody(f,f.si)}</section>
  <div class="savebar"><button class="ghost" data-f="${i?'prev':'cancel'}">${i?'‹ '+ft('back'):ft('cancel')}</button>${last?`<button data-f="save">✓ ${f.edit?ft('saveChanges'):ft('save')}</button>`:f.si==='kind'&&!f.type?'':`<button data-f="next">${ft('next')} ›</button>`}</div>`}
 function goStep(id){const f=U.rp;f.si=id;f.err='';render();scrollTo(0,0);setTimeout(()=>{const el=document.querySelector('.fstep input:not([type=checkbox]):not([hidden]),.fstep textarea');if(el&&!el.value&&f.si!=='date')el.focus({preventScroll:true})},60)}
@@ -261,6 +276,9 @@ function saveReport(){const f=U.rp;
  for(const id of STEPS(f)){const msg=stepProblem(f,id);if(msg){f.si=id;f.err=msg;render();scrollTo(0,0);return}}
  const p=f.ref!=='__other'?place(f.ref):null,pillar=p?p.pillar:f.pillar;
  const nums=numsFor(f),m={};for(const [k] of nums){const v=f.m[k];if(v===''||v==null)continue;m[k]=Math.max(0,+v)}
+ /* The people number of a project (people with clean water, children, people fed) is also its "people helped". */
+ const pm=f.type==='project'&&peopleMetricOf(p);if(pm&&m[pm]!=null)m.served=m[pm];
+ const serverType=f.type==='project'?(m.served!=null?'served':'visit'):f.type;
  const noPeople=!!(f.noPeople&&f.type!=='story'&&!f.voice),people=needPeople(f)&&!noPeople?f.people.filter(x=>x.name.trim()||x.agreed):[];
  /* Location is required and automatic: the phone's GPS, or the project's location if GPS isn't available. */
  let lat=f.lat,lng=f.lng,approx=!!f.approx;if(lat==null&&p){lat=p.lat;lng=p.lng;approx=true}
@@ -268,7 +286,7 @@ function saveReport(){const f=U.rp;
  const mp=p?{ref:p.id}:{name:label,pillar};S.myPlaces=[mp,...(S.myPlaces||[]).filter(x=>mp.ref?x.ref!==mp.ref:x.name!==mp.name)].slice(0,6);
  const story=f.story.trim(),note=[story,f.note.trim()?(story?'Note: ':'')+f.note.trim():'',f.est?'(Numbers are estimates)':''].filter(Boolean).join('\n\n');
  const ppl=people.map(x=>({name:x.name.trim(),agreed:!!x.agreed,child:!!x.child,guardian:x.child?String(x.guardian||'').trim():''}));
- const rec={form:2,cid:f.cid,ref:p?p.id:null,placeLabel:label,pillar,type:f.type,activities:[f.type,...(f.photos.length||f.oldPhotos?['photo']:[])],date:f.date,m,note,photos:f.photos,voice:f.voice,story:f.type==='story',
+ const rec={form:2,cid:f.cid,ref:p?p.id:null,placeLabel:label,pillar,type:serverType,activities:[serverType,...(f.photos.length||f.oldPhotos?['photo']:[])],date:f.date,m,note,photos:f.photos,voice:f.voice,story:f.type==='story',
   people:ppl,consentBy:ppl.map(x=>x.name).join(', '),child:ppl.some(x=>x.child),guardian:ppl.filter(x=>x.child).map(x=>x.guardian).join(', '),
   by:U.user||'You (field app)',lat,lng,approx,mine:true,saved:Date.now(),noPeople,baseVersion:f.baseVersion||null};
  if(f.edit==='sent'){rec.edit=true;rec.photoStart=f.oldPhotos;rec.oldPhotos=f.oldPhotos}
@@ -285,7 +303,7 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-f]
   next(){nextStep()},prev(){const st=STEPS(f);goStep(st[Math.max(0,st.indexOf(f.si)-1)])},goto(){goStep(k)},ping(){U.net='checking';paintNet();checkNet()},lang(){U.lang=U.lang==='en'?'pij':'en';f?refreshF():render()},
   signin(){U.back='field';navigate('admin')},
   signout(){if(S.queue.length&&!U.confirmOut){U.confirmOut=1;render();scrollTo(0,0);return}U.confirmOut=0;fieldSignOut()},signoutNo(){U.confirmOut=0;render()},signoutYes(){U.confirmOut=0;fieldSignOut()},sendnow(){sync(true)},edit(){editReport(k)},new(){startReport(k)},gps(){locate()},
-  type(){f.type=k;f.err='';goStep('where')},
+  type(){f.type=k;f.err='';if(f.ref&&f.ref!=='__other'&&!placesFor(k).some(p=>p.id===f.ref))f.ref='';if(f.ref==='__other'&&k==='business')f.ref='';goStep('where')},
   pickplace(){f.err='';f.pickOpen=false;if(k.startsWith('mine:')){const mp=(S.myPlaces||[]).find(x=>x.name===k.slice(5));f.ref='__other';f.placeLabel=mp.name;f.pillar=mp.pillar||''}
    else{f.ref=k;if(k!=='__other'){f.placeLabel='';f.pillar=place(k).pillar}else{f.pillar='';f.placeLabel=''}}
    render();scrollTo(0,0);if(k==='__other')setTimeout(()=>$('#f-pl')?.focus(),60)},
