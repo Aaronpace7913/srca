@@ -14,16 +14,14 @@ const JUDGED = ['Real impact on a real person', 'Fit with local conditions', 'Su
 
 module.exports = [
   {
-    slug: 'anyone-anywhere', pillar: 'jobs', featured: true,
-    title: 'The “Anyone, Anywhere” challenge',
-    why: 'Pitch a social impact startup or small business that helps Solomon Islanders learn, earn or grow, right where they are.',
+    slug: 'anyone-anywhere', pillar: 'jobs',
+    title: 'Help people learn, earn or grow where they live',
+    why: 'Most Solomon Islanders live far from Honiara, with little cash income and spotty phone data and power. What small business or social venture could help them learn, earn or grow right where they are?',
     details: {
-      person: 'Any Solomon Islander you choose: a student in a village school, a mother selling at a market, a young man looking for his first job. Pick one real kind of person and describe them.',
-      problem: 'Most people live far from Honiara, with little cash income, spotty phone data and power that comes and goes. Good ideas often fail because they assume a city, a bank account or a laptop.',
-      constraints: ['AI/tech is welcome but not required.', 'If it uses tech, it has to work on a cheap phone with spotty data and power.', 'It should create local jobs or income, not depend on gifts forever.'],
+      person: 'A Solomon Islander outside Honiara: a student in a village school, a mother selling at a market, or a young man looking for his first job. Pick one real kind of person and describe them.',
+      problem: 'Jobs, training and services are mostly in Honiara. Good ideas often fail because they assume a city, a bank account or a laptop, and families can’t afford to travel to reach them.',
+      constraints: ['AI or tech is welcome but not required.', 'If it uses tech, it has to work on a cheap phone with spotty data and power.', 'It should create local jobs or income, not depend on gifts forever.'],
       cover: COVER, judged: JUDGED,
-      prizes: ['The top 3 teams each win a prize', 'Prizes could include Utah Jazz tickets (5th row), horse rides at Bridle Up Hope in Mapleton, tickets to the Ruth Theater, gift cards or cash', 'Option to receive support, funding or mentorship to keep building the idea'],
-      deadline: 'Winners announced Friday, December 4',
     },
   },
   {
