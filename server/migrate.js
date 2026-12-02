@@ -4,6 +4,11 @@
 const { q } = require('./db');
 
 const STEPS = [
+  // Existing NULL values retain legacy publication. New reports and photos start private.
+  `ALTER TABLE field_entry ADD COLUMN IF NOT EXISTS post_to_stories BOOLEAN`,
+  `ALTER TABLE field_entry ALTER COLUMN post_to_stories SET DEFAULT FALSE`,
+  `ALTER TABLE photo ADD COLUMN IF NOT EXISTS map_approved BOOLEAN`,
+  `ALTER TABLE photo ALTER COLUMN map_approved SET DEFAULT FALSE`,
   // 2026-12: flexible field reports - a report can be at a place we don't list yet,
   // and can record several activities at once (visit + helped people + a story ...).
   `ALTER TABLE field_entry ALTER COLUMN place_id DROP NOT NULL`,

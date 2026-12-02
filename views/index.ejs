@@ -845,7 +845,7 @@ const can=r=>({field:-1,viewer:0,editor:1,admin:2}[U.role]??-2)>=({field:-1,view
 const approved=()=>S.entries.filter(e=>e.status==='approved');
 const total=k=>approved().reduce((s,e)=>s+(+e.m[k]||0),0);
 const asOf=()=>approved().map(e=>e.date).sort().pop();
-const publicStories=()=>approved().filter(e=>e.story&&(U.api||S.consents.some(c=>c.entry===e.id&&!c.withdrawn&&(!c.child||c.guardian))));
+const publicStories=()=>approved().filter(e=>e.story&&(U.api?e.postToStories:S.consents.some(c=>c.entry===e.id&&!c.withdrawn&&(!c.child||c.guardian))));
 const mline=m=>Object.entries(m||{}).filter(([,v])=>v!==''&&v!=null).map(([k,v])=>`${fmt(v)} ${esc(METRIC[k]||k)}`).join(' · ');
 /* Overdue: the person wrote last and no staff member has answered for 5 or more business days
    (the automatic reply doesn't count). Closed conversations are never overdue. */
@@ -1378,7 +1378,12 @@ document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target
 
 document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=b.dataset.id;
   const H={
-    approve:()=>api('POST',`/api/admin/entries/${i}/review`,{decision:'approved'}).then(()=>toast('Approved — now on the public site')),
+    approve:()=>{
+      const card=b.closest('[data-report-review]');
+      const mapPhotoIds=Array.from(card.querySelectorAll('[data-map-photo]:checked'),input=>Number(input.dataset.mapPhoto));
+      const postToStories=card.querySelector('[data-post-story]')?.checked===true;
+      return api('POST',`/api/admin/entries/${i}/review`,{decision:'approved',mapPhotoIds,postToStories}).then(()=>toast('Approval and publishing choices saved'));
+    },
     reject:()=>api('POST',`/api/admin/entries/${i}/review`,{decision:'rejected'}).then(()=>toast('Marked as rejected. It stays off the public site.')),
     unreview:()=>api('POST',`/api/admin/entries/${i}/review`,{decision:'pending'}).then(()=>toast('Back to waiting for review')),
     nlTest:async()=>{const d=U.nlDraft||{},er=$('#nl-err');er.textContent='';b.disabled=true;try{const r=await api('POST','/api/admin/newsletters/test',{subject:d.subject,body:d.body});toast('Test sent to '+r.to)}catch(e){er.textContent=e.message}finally{b.disabled=false}},

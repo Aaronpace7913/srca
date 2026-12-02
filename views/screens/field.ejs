@@ -194,6 +194,7 @@ function placeSelect(f){
 function counter(k,req){const f=U.rp;return `<div class="counter"><label for="c-${k}">${COUNTERS[k]||k} ${tag(req)}</label>${COUNTER_HINT[k]?`<p class="chint" id="h-${k}">${COUNTER_HINT[k]}</p>`:''}
  <div class="crow"><button class="ghost" data-f="inc" data-k="${k}" data-d="-1" aria-label="Minus one">−</button><input id="c-${k}" data-fnum="${k}" type="number" inputmode="numeric" min="0" value="${f.m[k]??''}" ${COUNTER_HINT[k]?`aria-describedby="h-${k}"`:''}><button data-f="inc" data-k="${k}" data-d="1" aria-label="Plus one">+1</button></div>
  ${k!=='revenue'&&k!=='hours'?`<div class="row" style="gap:6px;margin-top:8px">${[5,10].map(n=>`<button class="sm ghost" data-f="inc" data-k="${k}" data-d="${n}">+${n}</button>`).join('')}<button class="sm" data-f="tally" data-k="${k}">${FICO.count} ${ft('tapCount')}</button></div>`:''}</div>`}
+const MAX_REPORT_PHOTOS=10;
 const needPeople=f=>f.photos.length||f.oldPhotos||f.voice||(f.type==='story');
 /* The steps this report needs, in order. Steps appear or disappear with the answers. */
 const STEPS=f=>['kind','where','date',...(numsFor(f).length?['nums']:[]),...(f.type==='story'?['story']:[]),'photos',...(needPeople(f)?['people']:[]),'check'];
@@ -217,7 +218,8 @@ function stepBody(f,id){
    <button class="bigbtn ${U.rec?'rec':''}" data-f="rec">${FICO.story}<span>${U.rec?ft('stop'):f.voice?ft('recordAgain'):ft('record')}</span></button>${f.voice&&!U.rec?'<button class="ghost" data-f="removevoice">Remove recording</button>':''}`;
  if(id==='photos')return `<p class="hint" style="margin:0 0 12px">${ft('photosHint')}</p>${f.oldPhotos?`<p class="muted" style="margin:0 0 8px">${f.oldPhotos} ${ft('photosSent')}</p>`:''}
    ${f.photos.length?`<div class="thumbs">${f.photos.map((p,i)=>`<span><img src="${p}" alt="Photo ${i+1}"><button data-f="rmphoto" data-k="${i}" aria-label="Remove photo">×</button></span>`).join('')}</div>`:''}
-   <label class="bigbtn" for="f-photo">${FICO.camera}<span>${f.photos.length?ft('addAnother'):ft('addPhoto')}</span></label><input id="f-photo" type="file" accept="image/*" capture="environment" multiple hidden>
+   <p class="muted">${f.photos.length+f.oldPhotos} of ${MAX_REPORT_PHOTOS} photos</p>
+   ${f.photos.length+f.oldPhotos<MAX_REPORT_PHOTOS?`<label class="bigbtn" for="f-photo">${FICO.camera}<span>${f.photos.length?ft('addAnother'):ft('addPhoto')}</span></label><input id="f-photo" type="file" accept="image/*" capture="environment" multiple hidden>`:''}
    ${f.psize?`<p class="muted" style="margin:0">${f.psize}</p>`:''}`;
  if(id==='people'){if(!f.people.length)f.people=[{name:'',agreed:false,child:false,guardian:''}];const canNone=f.type!=='story'&&!f.voice;
   if(canNone&&f.noPeople)return `<label class="chk big nopeople"><input type="checkbox" data-fc="noPeople" checked>No people are in these photos</label><p class="hint">Only places or things (like a tank or a building). Nobody’s consent is needed.</p>`;
@@ -320,7 +322,7 @@ document.addEventListener('change',async ev=>{const t=ev.target,f=U.rp;if(!f)ret
  if(t.dataset.fsel==='place'){const v=t.value;if(v.startsWith('mine:')){const mp=(S.myPlaces||[]).find(x=>x.name===v.slice(5));f.ref='__other';f.placeLabel=mp.name;f.pillar=mp.pillar||''}
   else{f.ref=v;if(v!=='__other'){f.placeLabel='';f.pillar=place(v).pillar}else f.pillar=''}refreshF();if(v==='__other')setTimeout(()=>$('#f-pl')?.focus(),50)}
  if(t.dataset.fsel==='pillar'){f.pillar=t.value}
- if(t.id==='f-photo'){let before=0,after=0;for(const file of t.files){before+=file.size;try{const d=await compress(file);f.photos.push(d);after+=d.length*0.75}catch{}}
+ if(t.id==='f-photo'){let before=0,after=0;for(const file of t.files){if(f.photos.length+f.oldPhotos>=MAX_REPORT_PHOTOS)break;before+=file.size;try{const d=await compress(file);f.photos.push(d);after+=d.length*0.75}catch{}}
   f.psize=`${(before/1024).toFixed(0)} KB → ${(after/1024).toFixed(0)} KB (${ft('shrunk')})`;refreshF()}});
 
 /* demo-mode sync (GitHub Pages, no server): move the queue into this browser's "database" */

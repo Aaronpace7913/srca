@@ -6,7 +6,7 @@
 const router = require('express').Router();
 const { q, tx } = require('../db');
 const { requireStaff, audit, clean, wrap } = require('../lib');
-const MAX_PHOTOS = 12; // per report
+const MAX_PHOTOS = 10; // per report
 
 const TYPES = ['visit', 'served', 'built', 'business', 'story', 'report'];
 const ACTIVITIES = ['visit', 'helped', 'built', 'food', 'school', 'training', 'business', 'story', 'photo', 'other'];
@@ -25,9 +25,14 @@ router.get('/places', requireStaff, wrap(async (req, res) => {
 
 router.post('/entries', requireStaff, wrap(async (req, res) => {
   const items = Array.isArray(req.body.entries) ? req.body.entries.slice(0, 50) : [];
-  const saved = [], duplicates = [], rejected = [], photos = [], problems = {}, conflicts = [];
+  const saved = [], duplicates = [], rejected = [], problems = {}, conflicts = [];
   for (const e of items) {
     if (!UUID.test(String(e.cid)) || !TYPES.includes(e.type) || !/^\d{4}-\d{2}-\d{2}$/.test(String(e.date))) { rejected.push(e.cid); continue; }
+    if (e.photos != null && (!Array.isArray(e.photos) || e.photos.length > MAX_PHOTOS)) {
+      rejected.push(e.cid);
+      problems[e.cid] = `Choose up to ${MAX_PHOTOS} photos for this report.`;
+      continue;
+    }
     // Photos can arrive with the report or after it (photosPending: uploaded in the background).
     const hasMedia = (e.photos || []).length || e.oldPhotos || +e.photosPending > 0 || e.type === 'story' || e.voice;
     const people = consentPeople(e);
@@ -60,7 +65,7 @@ router.post('/entries', requireStaff, wrap(async (req, res) => {
     }
     e._people = people; e._noPeople = noPeople;
     const result = await tx(async t => {
-      if (e.edit) { const r = await editEntry(t, req, e, hasMedia, photos); if (r === 'conflict') { conflicts.push(e.cid); return 'saved'; } return r; }
+      if (e.edit) { const r = await editEntry(t, req, e, hasMedia); if (r === 'conflict') { conflicts.push(e.cid); return 'saved'; } return r; }
       // A listed place (ref) or a place the field worker typed in (placeLabel + focus area).
       const [place] = e.ref ? await t('SELECT place_id FROM place WHERE code=$1', [String(e.ref)]) : [];
       const label = clean(e.placeLabel, 200);
@@ -77,13 +82,11 @@ router.post('/entries', requireStaff, wrap(async (req, res) => {
         await t('INSERT INTO entry_metric (entry_id, metric_id, value) SELECT $1, metric_id, $3 FROM metric WHERE code=$2', [id, code, num(v)]);
       }
       if (hasMedia) await saveConsent(t, id, e);
-      (e.photos || []).slice(0, MAX_PHOTOS).forEach((p, i) => photos.push([id, p, i]));
+      for (const [i, data] of (e.photos || []).entries()) await savePhoto(id, data, 'p' + i, t);
       return 'saved';
     });
     ({ saved, duplicates, rejected })[result === 'saved' ? 'saved' : result === 'duplicate' ? 'duplicates' : 'rejected'].push(e.cid);
   }
-  // Photos are stored after the report itself, so a slow photo never blocks the numbers.
-  for (const [id, dataUrl, i] of photos) await savePhoto(id, dataUrl, 'p' + i);
   const edits = items.filter(e => e.edit && saved.includes(e.cid)).length;
   if (saved.length) await audit(req, 'Field reports synced', `${saved.length - edits} new, ${edits} edited, ${duplicates.length} already had`);
   if (conflicts.length) await audit(req, 'Field report edit conflict', `${conflicts.length} report(s) were changed by two people; both versions kept for review`);
@@ -116,7 +119,7 @@ async function transcribeStory(voice) {
 // The edit goes back to "pending" so a reviewer checks it before the public numbers change.
 // Conflicts: the phone says which version it started from. If someone else changed the report since
 // then, this edit is kept as a second version and staff choose; nothing is overwritten silently.
-async function editEntry(t, req, e, hasMedia, photos) {
+async function editEntry(t, req, e, hasMedia) {
   const [fe] = await t('SELECT entry_id, recorded_by, review_status, version FROM field_entry WHERE client_id=$1 FOR UPDATE', [e.cid]);
   if (!fe) return 'rejected';
   const me = req.session.staff;
@@ -124,7 +127,9 @@ async function editEntry(t, req, e, hasMedia, photos) {
   const [place] = e.ref ? await t('SELECT place_id FROM place WHERE code=$1', [String(e.ref)]) : [];
   if (!place && !clean(e.placeLabel, 200)) return 'rejected';
   const start = Math.max(0, Math.min(50, parseInt(e.photoStart, 10) || 0));
-  (e.photos || []).slice(0, MAX_PHOTOS).forEach((p, i) => photos.push([fe.entry_id, p, start + i]));
+  if ((e.photos || []).length && start + e.photos.length > MAX_PHOTOS) return 'rejected';
+  // New photos are numbered after the ones already sent, so a retried edit can't add the same photo twice.
+  for (const [i, data] of (e.photos || []).entries()) await savePhoto(fe.entry_id, data, 'p' + (start + i), t);
   const base = parseInt(e.baseVersion, 10);
   if (base && base !== fe.version) {
     const { photos: _p, voice: _v, _people, _noPeople, ...data } = e;
@@ -140,7 +145,7 @@ async function applyEdit(t, entryId, e, hasMedia) {
   const label = clean(e.placeLabel, 200);
   const acts = (Array.isArray(e.activities) ? e.activities : []).filter(a => ACTIVITIES.includes(a));
   await t(`UPDATE field_entry SET place_id=$2, place_label=$3, pillar_id=(SELECT pillar_id FROM pillar WHERE code=$4), activities=$5, entry_type=$6,
-      entry_date=$7, latitude=$8, longitude=$9, location_approx=$11, note=$10, review_status='pending', reviewed_by=NULL, reviewed_at=NULL, updated_at=now(), version=version+1
+      entry_date=$7, latitude=$8, longitude=$9, location_approx=$11, note=$10, review_status='pending', post_to_stories=FALSE, reviewed_by=NULL, reviewed_at=NULL, updated_at=now(), version=version+1
     WHERE entry_id=$1`,
     [entryId, place ? place.place_id : null, place ? null : label, place ? null : (PILLARS.includes(e.pillar) ? e.pillar : null), acts, e.type, e.date, num(e.lat), num(e.lng), clean(e.note, 4000) || null, !!e.approx]);
   await t('DELETE FROM entry_metric WHERE entry_id=$1', [entryId]);
@@ -212,7 +217,7 @@ router.post('/entries/:cid/photos', requireStaff, wrap(async (req, res) => {
 }));
 
 const num = v => (v === '' || v == null || isNaN(+v) ? null : +v);
-async function savePhoto(entryId, dataUrl, clientPhotoId) {
+async function savePhoto(entryId, dataUrl, clientPhotoId, query = q) {
   const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(dataUrl || ''));
   if (!m) return false;
   const buf = Buffer.from(m[2], 'base64');
@@ -220,7 +225,7 @@ async function savePhoto(entryId, dataUrl, clientPhotoId) {
   // Check the first bytes really are a JPEG, PNG or WebP image.
   const isImg = (buf[0] === 0xff && buf[1] === 0xd8) || buf.subarray(0, 4).toString('latin1') === '\x89PNG' || buf.subarray(8, 12).toString('latin1') === 'WEBP';
   if (!isImg) return false;
-  await q(`INSERT INTO photo (entry_id, client_photo_id, mime_type, data) VALUES ($1,$2,$3,$4)
+  await query(`INSERT INTO photo (entry_id, client_photo_id, mime_type, data) VALUES ($1,$2,$3,$4)
     ON CONFLICT (entry_id, client_photo_id) DO NOTHING`, [entryId, clientPhotoId, m[1], buf]);
   return true;
 }

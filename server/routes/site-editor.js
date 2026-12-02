@@ -220,29 +220,60 @@ router.post('/publish/:owner', requireRole('editor'), owner, wrap(async (req, re
   return { count: Object.keys(changes).length, version };
 }))));
 
+// Walk back newer releases, so the oldest change to each field supplies its value at the selected version.
+function restoreValues(newerReleases) {
+  const requested = {};
+  for (const release of newerReleases) {
+    for (const [key, change] of Object.entries(release.changes || {})) {
+      const [kind, id, field] = key.split('/');
+      if (kind === 'record') {
+        for (const other of Object.keys(requested)) {
+          if (other.startsWith(id + '/' + field + '/')) delete requested[other];
+        }
+      } else {
+        const record = requested['record/' + kind + '/' + id];
+        if (record) {
+          if (record.value !== null) record.value = { ...record.value, [field]: change.before };
+          continue;
+        }
+      }
+      requested[key] = { value: change.before, label: change.label, displayBase: change.displayBase, choices: change.choices };
+    }
+  }
+  return requested;
+}
+
 router.post('/restore/:id', wrap(async (req, res) => send(res, await tx(async query => {
   const id = req.session.staff.id;
   const releaseId = Number(req.params.id);
   if (!Number.isSafeInteger(releaseId) || releaseId < 1) return problem(404, 'Version not found.');
+  const live = await published(query, true);
   await query('SELECT pg_advisory_xact_lock(73187, $1)', [id]);
   const draft = await getDraft(query, id, true);
   if (draft.revision !== req.body.revision) return stale();
-  const [release] = await query(`SELECT body::jsonb->'changes' AS changes FROM page_version
-    WHERE content_key='visual-site' AND version_id=$1`, [releaseId]);
-  if (!release) return problem(404, 'Version not found.');
+  const releases = await query(`SELECT version_id AS id, body::jsonb->'changes' AS changes FROM page_version
+    WHERE content_key='visual-site' AND version_id >= $1 ORDER BY version_id DESC`, [releaseId]);
+  if (Number(releases.at(-1)?.id) !== releaseId) return problem(404, 'Version not found.');
   const changes = { ...draft.changes };
-  const requested = Object.fromEntries(Object.entries(release.changes).map(([key, change]) => [key, { value: change.before, base: change.after }]));
-  const checked = await inspect(query, requested, await published(query));
+  const requested = restoreValues(releases.slice(0, -1));
   const skipped = [];
-  for (const { key, current, missing, change } of checked) {
-    if (missing || Object.hasOwn(changes, key) || overlapsRecord(changes, key)) { skipped.push(release.changes[key].label); continue; }
-    if (!equal(current, change.value)) changes[key] = {
-      ...change, label: release.changes[key].label, displayBase: release.changes[key].displayBase, choices: release.changes[key].choices,
-    };
+  for (const [key, change] of Object.entries(requested)) {
+    if (valid(key, change.value)) continue;
+    skipped.push(change.label || key);
+    delete requested[key];
   }
+  const checked = await inspect(query, requested, live);
+  let added = 0;
+  for (const { key, current, missing, change } of checked) {
+    if (!missing && equal(current, change.value)) continue;
+    if (missing || Object.hasOwn(changes, key) || overlapsRecord(changes, key)) { skipped.push(change.label || key); continue; }
+    changes[key] = { ...change, base: current };
+    added++;
+  }
+  if (!added) return { ...draft, added, skipped };
   const next = { ...draft, revision: draft.revision + 1, changes };
   await saveDraft(query, id, next);
-  return { ...next, skipped };
+  return { ...next, added, skipped };
 }))));
 
 module.exports = router;

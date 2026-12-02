@@ -166,6 +166,8 @@ async function openSiteEditor(){
   const owner=view==='review'&&/^\d+$/.test(params.get('draft')||'')?params.get('draft'):'mine';
   await Promise.all([loadPublic(),openDraft(owner)]);
   if(view==='history'||view==='review')editor.view=view;
+  const skipped=Number(params.get('restoreSkipped'));
+  if(view==='review'&&Number.isSafeInteger(skipped)&&skipped>0)editor.message=restoreSkippedNotice(skipped);
   if(view==='fields')editor.picking=editor.browsing=true;
   editor.ready=true;
  }catch(error){editor.error=error.status===401?'Sign in to the staff admin site to open Edit Mode.':error.message}
@@ -181,6 +183,8 @@ const adminExit=()=>SITE==='admin'?'/':'/admin';
 const editorDate=value=>new Date(value).toLocaleString();
 const editorButton=(action,label,extra='')=>`<button type="button" class="sm ghost" data-editor="${action}" ${extra}>${label}</button>`;
 const editorKey=(key)=>`data-editor-key="${esc(key)}"`;
+const restoreSkippedNotice=count=>`${count} ${count===1?'change was':'changes were'} skipped because the content is unavailable or already has a draft edit.`;
+const noRestoreChanges=result=>result.skipped.length?restoreSkippedNotice(result.skipped.length):'There are no changes to restore for this version.';
 function showValue(value,key,fallback='Default',choices=[]){
  if(key.startsWith('record/'))return value===null?'No record':Object.entries(value||{}).map(([field,entry])=>
   field[0].toUpperCase()+field.slice(1)+': '+(Array.isArray(entry)?entry.join(', '):entry)).join('\n');
@@ -238,7 +242,7 @@ function siteHistoryHTML(info,{inAdmin=false}={}){
   ${inAdmin?'':editorButton('mine','Open my draft')}<h2>Published versions</h2>
   ${info.history.map(h=>`<details class="ed-change"><summary><strong>${esc(h.title||'Version '+h.id)}</strong> · ${esc(editorDate(h.date))} · published by ${esc(h.publisher||'Former staff')}</summary>
    <p>Draft by ${esc(h.author||'Former staff')}</p><ul>${Object.entries(h.changes).map(([key,c])=>`<li><b>${esc(c.label)}</b> · ${esc(showValue(c.before,key,c.displayBase,c.choices))} → ${esc(showValue(c.after,key,'Default',c.choices))}</li>`).join('')}</ul>
-   ${action('restore','Revert this version in my draft',h.id)}</details>`).join('')||'<p>No versions published in Edit Mode yet.</p>'}${missionArchive(info.mission,action)}`;
+   ${action('restore','Restore this version to draft',h.id)}</details>`).join('')||'<p>No versions published in Edit Mode yet.</p>'}${missionArchive(info.mission,action)}`;
 }
 function renderEditor(){
  const bar=$('#site-editor-bar'),ui=$('#site-editor-ui'),main=$('#main');
@@ -333,7 +337,7 @@ function sourceFields(){
   ...(p.kind==='business'?[f('place/'+p.id+'/status','Status label',p.status),f('place/'+p.id+'/startDate','Start note',p.startDate),
    f('place/'+p.id+'/stage','Business stage',p.stage,'stage')]:[]),
  ]}));
- const stories=entries.filter(e=>e.story).map(e=>({label:e.date+' · '+e.id,fields:[f('story/'+e.id+'/note','Story text',e.note)]}));
+ const stories=entries.filter(e=>e.story&&e.postToStories).map(e=>({label:e.date+' · '+e.id,fields:[f('story/'+e.id+'/note','Story text',e.note)]}));
  const records=[{label:'Shared mission · Home and About',fields:[f('mission/text','Mission',site.mission)]},
   ...Object.entries(editorLists).flatMap(([list,{fields}])=>site[list].map(r=>({label:r.name||r.title||r.label,
    record:f('record/'+list+'/'+r.id,r.name||r.title||r.label,Object.fromEntries(Object.keys(fields).map(col=>[col,r[col]??''])),'record'),
@@ -694,8 +698,9 @@ async function editorAction(button){
  if(action==='restore'){
   if(editor.owner!=='mine')await openDraft('mine');
   const result=await editorApi('POST','/restore/'+key,{revision:editor.draft.revision});
+  if(!result.added){editor.message=noRestoreChanges(result);renderEditor();return}
   await loadPublic();await openDraft('mine');editor.view='review';
-  editor.message=result.skipped.length?'Restore prepared. Skipped: '+result.skipped.join(', '):'Reverted values copied into your draft';
+  editor.message=result.skipped.length?restoreSkippedNotice(result.skipped.length):'Restored changes are ready to review.';
   render();
  }
  if(action==='import-mission'){

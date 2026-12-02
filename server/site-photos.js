@@ -21,7 +21,7 @@ const eligiblePhotos = `FROM photo ph
   JOIN field_entry fe ON fe.entry_id=ph.entry_id AND fe.review_status='approved'
   JOIN consent c ON c.entry_id=fe.entry_id AND c.given_by<>'' AND c.withdrawn_at IS NULL
     AND (NOT c.is_child OR NULLIF(btrim(c.guardian_name),'') IS NOT NULL)
-  WHERE ph.mime_type IN ('image/jpeg','image/png','image/webp','image/gif')
+  WHERE COALESCE(ph.map_approved, TRUE) AND ph.mime_type IN ('image/jpeg','image/png','image/webp','image/gif')
     AND NOT EXISTS (
       SELECT 1 FROM consent_person cp WHERE cp.consent_id=c.consent_id
         AND (NOT cp.agreed OR (cp.is_child AND NULLIF(btrim(cp.guardian_name),'') IS NULL))
