@@ -15,9 +15,9 @@ const PILLAR_REEL=k=>(GALLERY[k]||[]).filter(([f])=>!(PILLAR_SHOW[k]||[]).slice(
 const STORY_SLOT={education:['education-2','A school story'],needs:['new-home-woman','A home and water story'],jobs:['field-officers','A first-job story']};
 const successStories=(k,st)=>`<section class="band alt stories-band"><div class="wrap"><p class="eyebrow">Success stories</p><h2 style="margin-bottom:4px">Lives changed, one family at a time</h2>
  <div class="stories" data-content-id="stories" data-content-order>
- ${st.map(e=>{const photo=U.api?e.storyPhoto:e.photos?.[0];return `<article class="story-card" data-content-id="${esc(e.id.toLowerCase())}">${photo?`<img src="${esc(photo)}" alt="Photo shared with this story (with consent)" loading="lazy" decoding="async">`:''}
+ ${st.map(e=>{const photo=U.api?e.storyPhoto:e.photos?.[0];return `<article class="story-card" data-content-id="${esc(e.id.toLowerCase())}" data-removable="story-${esc(e.id.toLowerCase())}" data-removable-label="Success story">${photo?`<img data-site-image="story-${esc(e.id.toLowerCase())}" src="${esc(photo)}" alt="Photo shared with this story (with consent)" loading="lazy" decoding="async">`:''}
   <div class="in"><blockquote data-content-source="story/${esc(e.id)}/note">${esc(e.note)}</blockquote><p class="muted" data-content-protected>${esc(pname(e))} · ${e.date} · shared with consent</p></div></article>`}).join('')}
- ${st.length?'':`<article class="story-card placeholder" data-content-id="story-placeholder"><img src="/img/${STORY_SLOT[k][0]}.jpg" alt="" loading="lazy" decoding="async">
+ ${st.length?'':`<article class="story-card placeholder" data-content-id="story-placeholder" data-removable="story-placeholder" data-removable-label="Placeholder story"><img data-site-image="story-placeholder" src="/img/${STORY_SLOT[k][0]}.jpg" alt="" loading="lazy" decoding="async">
   <div class="in"><span class="tag">Coming soon</span><h3>${STORY_SLOT[k][1]} is on its way</h3><p>We’re gathering a story from a family in this program, told in their own words and shared with their permission. Check back soon.</p></div></article>`}
  </div></div></section>`;
 const pillar=k=>{const d=PILLAR[k],ps=publicPlaces().filter(p=>p.pillar===k),st=publicStories().filter(e=>e.pillar===k);
@@ -26,7 +26,7 @@ const pillar=k=>{const d=PILLAR[k],ps=publicPlaces().filter(p=>p.pillar===k),st=
  <section class="band"><div class="wrap"><h2>What we do</h2><dl class="rows">${d.rows.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${typeof b==='function'?b():esc(b)}</dd></div>`).join('')}</dl><p class="src">Numbers are added up from approved field reports · as of <span data-content-protected>${asOf()||'—'}</span> · <a href="#accountability">How we count</a></p>
  ${k==='jobs'?`<p style="margin-top:18px"><a class="btn ghost" href="#businesses">See our businesses →</a></p>`:''}
  ${ps.filter(p=>p.kind!=='business').length?`<h2 style="margin-top:36px">Programs</h2><div class="grid" style="margin-top:14px">${ps.filter(p=>p.kind!=='business').map(p=>`<div class="card" data-content-id="${esc(p.id)}"><h2 class="as-h3" data-content-source="place/${esc(p.id)}/name">${esc(p.name)}</h2><p data-content-source="place/${esc(p.id)}/blurb">${esc(p.blurb)}</p><a class="more" href="#map" data-act="focus" data-id="${esc(p.id)}" data-content-no-link-edit>See on the map →</a></div>`).join('')}</div>`:''}</div></section>
- <section class="band blush"><div class="wrap"><div class="center"><p class="eyebrow">From the field</p><h2>Photos of ${esc(P[k].toLowerCase())}</h2><p class="lead">Real families, crews and projects. Every photo was shared with permission.</p></div>
+ <section class="band blush" data-content-id="from-the-field"><div class="wrap"><div class="center"><p class="eyebrow">From the field</p><h2>Photos of ${esc(P[k].toLowerCase())}</h2><p class="lead">Real families, crews and projects. Every photo was shared with permission.</p></div>
  ${reel(PILLAR_REEL(k))}</div></section>
  ${successStories(k,st)}`};
 V['work-education']=()=>pillar('education');V['work-needs']=()=>pillar('needs');V['work-jobs']=()=>pillar('jobs');

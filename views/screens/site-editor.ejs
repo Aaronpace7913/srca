@@ -50,7 +50,7 @@ function contentPath(element,root){
  for(let node=element;node!==root;node=node.parentElement)parts.unshift(contentPathPart(node));
  return parts.join('/')||'root';
 }
-const contentExcluded='svg,script,style,option,textarea,[aria-hidden="true"],[data-content-ignore],.hp,.mapstage,.map-panel-toggle,.map-steps';
+const contentExcluded='svg,script,style,option,textarea,.ed-remove,.ed-reorder,[aria-hidden="true"],[data-content-ignore],.hp,.mapstage,.map-panel-toggle,.map-steps';
 const reorderGroups='.wrap,.grid,.rows,.tabs,.timeline,.pnav,.work-nav-menu,.statrow,.values,.facts,.paths,.ticks,[data-content-order]';
 function applyTextFormat(element,{size,bold,underline,color}){
  element.style.fontSize=Number.isInteger(size)&&size>=7&&size<=20?size/10+'em':'';
@@ -68,6 +68,7 @@ function applySiteContent(page,only=null,onlyScope=page+'/detail'){
  for(const [root,scope] of roots){
   if(!root)continue;
   applySiteImages(root,scope,!!only);
+  applySiteRemovals(root,scope,!!only);
   if(editing&&only)for(const key of editor.fields.keys())if(key.startsWith(scope+'/'))editor.fields.delete(key);
   const items=[...root.querySelectorAll('*')].filter(el=>!el.closest(contentExcluded)&&(only||!el.closest('[data-map-detail],[data-map-list]')));
   const pathOf=el=>{
@@ -86,6 +87,8 @@ function applySiteContent(page,only=null,onlyScope=page+'/detail'){
    const key=scope+'/'+pathOf(group)+'/order';
    const labels=children.map((el,i)=>({id:ids[i],label:contentLabel(el)}));
    if(editing)editor.fields.set(key,{key,type:'order',label:'Order of '+(group.getAttribute('aria-label')||group.previousElementSibling?.matches('h2,h3')&&contentLabel(group.previousElementSibling)||labels[0].label+' and neighboring items'),original:ids,choices:labels});
+   if(editing&&group.matches('.reel-track')){const reel=group.parentElement;reel.querySelector(':scope>.ed-reorder')?.remove();
+    const b=document.createElement('button');b.type='button';b.className='ed-reorder';b.dataset.editor='reorder';b.dataset.editorKey=key;b.dataset.contentIgnore='';b.textContent='Change photo order';reel.prepend(b)}
    orders.push({children,ids,order:contentValue(key)});
   }
   for(const el of items){
@@ -137,6 +140,7 @@ function applySiteContent(page,only=null,onlyScope=page+'/detail'){
    const ranked=[...order.filter(id=>ids.includes(id)),...ids.filter(id=>!order.includes(id))];
    slots.forEach((slot,index)=>slot.replaceWith(children[ids.indexOf(ranked[index])]));
   }
+  syncReelCopies(root);
   for(const option of root.querySelectorAll('select option')){
    const key=scope+'/'+pathOf(option)+'/text',original=option.textContent;
    const value=option.value;
@@ -652,6 +656,11 @@ async function editorAction(button){
  if(action==='inline-save')return saveInline();
  if(action.startsWith('inline-')){applyInlineTool(action,button);return}
  if(action==='image-library')return loadPhotoLibrary();
+ if(action==='image-remove'){const target=editor.imageTarget,f=target&&imageFields.get(target);if(!f)return;const removed=!!contentValue(f.hiddenKey);
+  editor.fields.set(f.hiddenKey,{key:f.hiddenKey,type:'hidden',label:(removed?'Restore photo · ':'Delete photo · ')+(f.original.alt||'Website photo'),original:null});
+  clearImageSelection();await updateDraft(f.hiddenKey,removed?null:true);editor.message=removed?'Photo restored in your draft':'Photo deleted in your draft. It disappears from the site when published.';renderEditor();return}
+ if(action==='reorder'){await saveInline();clearImageSelection();editor.picking=true;editor.imageMode=false;editor.selection=key;editor.collection=null;editor.browsing=true;renderEditor();$('#site-editor-ui')?.scrollIntoView?.({block:'nearest'});return}
+ if(action==='toggle-remove'){const removed=!!contentValue(key);await updateDraft(key,removed?null:true);editor.message=removed?'Restored in your draft':'Deleted in your draft. It disappears from the site when published.';renderEditor();return}
  if(action==='image-import')return addWebsitePhotos();
  if(action==='image-more')return loadPhotoLibrary(key);
  if(action==='image-pick'){showPhotoCrop(key);return}
