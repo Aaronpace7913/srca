@@ -45,6 +45,7 @@ const readCookie = (req, name) => {
   return m ? decodeURIComponent(m.slice(name.length + 1)) : '';
 };
 const PROD = process.env.NODE_ENV === 'production';
+const TD_DOMAIN = process.env.COOKIE_DOMAIN || (PROD && !process.env.ALLOW_ANY_HOST ? require('../hosts').DOMAIN : undefined);
 
 // Backup codes look like 7KQ4-M9TX (no 0/O/1/I so they are easy to read from paper).
 const ALPH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -130,7 +131,7 @@ async function finishSignIn(req, res, how, trust) {
     const token = crypto.randomBytes(32).toString('base64url');
     const [d] = await q(`INSERT INTO trusted_device (staff_id, token_hash, label, expires_at) VALUES ($1,$2,$3, now() + interval '${KEEP_DAYS} days') RETURNING device_id`,
       [s.id, sha(token), clean(req.get('user-agent') || '', 120)]);
-    res.cookie(TD_COOKIE, `${d.device_id}.${token}`, { httpOnly: true, sameSite: 'lax', secure: PROD, maxAge: KEEP_DAYS * DAY, path: '/api/auth' });
+    res.cookie(TD_COOKIE, `${d.device_id}.${token}`, { httpOnly: true, sameSite: 'lax', secure: PROD, maxAge: KEEP_DAYS * DAY, path: '/api/auth', domain: TD_DOMAIN });
   }
   const [{ n }] = await q('SELECT count(*)::int AS n FROM staff_backup_code WHERE staff_id=$1 AND used_at IS NULL', [s.id]);
   await audit(req, 'Signed in', { 'backup code': 'used a backup code', email: 'email check', link: 'tapped “Yes, it’s me” in the email' }[how] || '');
@@ -255,7 +256,7 @@ router.post('/approve', limiter, require('express').urlencoded({ extended: false
     await q('UPDATE login_challenge SET used_at=now() WHERE challenge_id=$1', [row.challenge_id]);
     const out = await finishSignIn(req, res, 'link', false);
     if (out.backupCodes) req.session.showCodes = out.backupCodes;
-    return req.session.save(() => res.redirect(303, '/admin'));
+    return req.session.save(() => res.redirect(303, PROD && !process.env.ALLOW_ANY_HOST ? require('../hosts').urls.admin + '/' : '/admin'));
   }
   res.send(approvePage('You’re in', `<h1>Thanks${row.full_name ? ', ' + escH(row.full_name.split(' ')[0]) : ''}!</h1><p>Go back to the phone or computer where you were signing in. It will open by itself in a few seconds.</p>`));
 }));
@@ -305,7 +306,7 @@ router.get('/backup-codes', requireStaff, wrap(async (req, res) => {
 // Stop trusting all of my phones (for example after losing one).
 router.post('/forget-phones', requireStaff, wrap(async (req, res) => {
   await q('DELETE FROM trusted_device WHERE staff_id=$1', [req.session.staff.id]);
-  res.clearCookie(TD_COOKIE, { path: '/api/auth' });
+  res.clearCookie(TD_COOKIE, { path: '/api/auth', domain: TD_DOMAIN });
   await audit(req, 'Stopped trusting all phones');
   res.json({ ok: true });
 }));
