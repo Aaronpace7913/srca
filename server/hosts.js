@@ -19,11 +19,11 @@ function siteOf(req) {
 
 // Page titles and descriptions, so each page shows up clearly in search results.
 const PAGES = {
-  home: ['Solomon Rise & Care', 'Solomon Rise & Care uplifts families in the Solomon Islands through education, clean water and shelter, and job creation.'],
+  home: ['Solomon Rise & Care', 'Solomon Rise & Care uplifts families in the Solomon Islands through education, basic human needs, and job creation.'],
   about: ['About us', 'Who Solomon Rise & Care is: a Solomon Islands charity founded by Corey and Janis Lindley, run by a local team in Honiara.'],
-  work: ['Our work', 'Education, clean water and shelter, and job creation: how Solomon Rise & Care helps families in the Solomon Islands.'],
+  work: ['Our work', 'Education, basic human needs, and job creation: how Solomon Rise & Care helps families in the Solomon Islands.'],
   'work-education': ['Education', 'School fees and support that keep Solomon Islands children in class.'],
-  'work-needs': ['Clean water & shelter', 'WASH stations, water tanks and safe homes for families in the Solomon Islands.'],
+  'work-needs': ['Basic Human Needs', 'WASH stations, water tanks and safe homes for families in the Solomon Islands.'],
   'work-jobs': ['Job creation', 'Local jobs and new SR&C-owned businesses in the Solomon Islands.'],
   businesses: ['SR&C businesses', 'SR&C-owned business pilots: a café, farming and gardens, and the HER Project.'],
   map: ['Projects map', 'Where Solomon Rise & Care works across Honiara and Makira.'],

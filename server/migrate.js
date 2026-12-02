@@ -62,6 +62,8 @@ const STEPS = [
   `ALTER TABLE inquiry_message ADD COLUMN IF NOT EXISTS emailed_at TIMESTAMPTZ`,
   `ALTER TABLE inquiry_message ADD COLUMN IF NOT EXISTS email_error TEXT`,
   `ALTER TABLE inquiry ADD COLUMN IF NOT EXISTS claimed_at TIMESTAMPTZ`,
+  // 2026-12: the 'needs' pillar is now called Basic Human Needs.
+  `UPDATE pillar SET name = 'Basic Human Needs' WHERE code = 'needs' AND name = 'Clean water & shelter'`,
   // 2026-12: public map copy focuses on Solomon Islanders rather than membership labels.
   `UPDATE place SET blurb='WASH stations installed at island homes, each with a water tank, toilet, shower and sink. Together, they provide safe water and sanitation for more than 450 people.'
     WHERE code='wash' AND blurb='WASH stations built at members’ homes: a water tank, toilet, shower and sink. Serving 450+ people with safe water and sanitation.'`,
