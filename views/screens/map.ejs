@@ -1,6 +1,6 @@
 /* Impact map. Program and report pins use the public API coordinates. */
 const PCOL={education:'#2E6FB0',needs:'#0E8F94',jobs:'#C8323E'};
-const MAP={data:null,filter:'',sel:null,group:null};
+const MAP={data:null,filter:'',sel:null};
 const mapBrowseScroll=new WeakMap();
 let mapBackAnimation;
 const mapPlace=id=>MAP.data?.places.find(p=>p.id===id);
@@ -11,7 +11,6 @@ const locationLabel=hub=>(hub||'').replace(/\b\w/g,c=>c.toUpperCase());
 const coordinateKey=p=>`${p.lat},${p.lng}`;
 const groupName=items=>[...new Set(items.map(p=>locationLabel(p.hub)).filter(Boolean))].join(' / ')||'Places at this location';
 const reportPins=()=>(MAP.data?.entries||[]).filter(e=>e.type!=='baseline'&&Number.isFinite(e.lat)&&Number.isFinite(e.lng)&&(!MAP.filter||e.pillar===MAP.filter));
-const mapBrowsePlaces=()=>MAP.group?mapPlaces().filter(p=>coordinateKey(p)===MAP.group):mapPlaces();
 function placeGroups(){
  const groups=new Map();
  for(const p of mapPlaces()){
@@ -34,7 +33,6 @@ V.map=()=>`<section class="band" style="padding-top:clamp(18px,2.5vw,28px);paddi
      <select id="map-focus-filter" data-mf><option value="">All focus areas</option>${(MAP.data?.pillars||[]).map(({code,name})=>`<option value="${esc(code)}" ${MAP.filter===code?'selected':''}>${esc(name)}</option>`).join('')}</select>
      <div data-map-list>${placeList(mapPlaces())}</div>
     </div>
-    <div class="map-panel-pane" data-map-group hidden></div>
     <article class="map-panel-pane" data-map-detail hidden></article>
    </div>
   </aside>
@@ -47,18 +45,18 @@ V.map=()=>`<section class="band" style="padding-top:clamp(18px,2.5vw,28px);paddi
 </div></section>`;
 function placeList(items){
  if(!items.length)return `<p class="muted">${MAP.data?'No places in this focus area.':'Reload to see current places.'}</p>`;
- const groupList=(name,places)=>`<details class="map-focus-group" open><summary>${esc(name)}</summary><ul>${places.map(p=>`<li><button type="button" class="map-place" data-mlist="${esc(p.id)}"><span class="dot" style="background:${mapColor(p.pillar)}" aria-hidden="true"></span><span data-map-title>${esc(p.name)}</span></button></li>`).join('')}</ul></details>`;
+ const groupList=({code,name,places})=>`<details class="map-focus-group" open><summary style="--focus-color:${mapColor(code)}">${esc(name)}</summary><ul>${places.map(p=>`<li><button type="button" class="map-place" data-mlist="${esc(p.id)}"><span class="dot" style="background:${mapColor(p.pillar)}" aria-hidden="true"></span><span data-map-title>${esc(p.name)}</span></button></li>`).join('')}</ul></details>`;
  const pillars=MAP.data.pillars;
- const sections=pillars.map(({code,name})=>({name,places:items.filter(p=>p.pillar===code)}));
+ const sections=pillars.map(({code,name})=>({code,name,places:items.filter(p=>p.pillar===code)}));
  sections.push({name:'Other places',places:items.filter(p=>!pillars.some(({code})=>p.pillar===code))});
- return sections.filter(section=>section.places.length).map(({name,places})=>groupList(name,places)).join('');
+ return sections.filter(section=>section.places.length).map(groupList).join('');
 }
 function placeCard(p){
  const reports=MAP.data.entries.filter(e=>e.ref===p.id);
  const recent=reports.filter(e=>e.type!=='baseline'&&!e.story).slice(0,3);
  const totals=MAP.data.metrics.map(({code,label})=>({label,value:reports.reduce((sum,e)=>sum+(e.m[code]||0),0)})).filter(m=>m.value);
  const reportMetrics=e=>MAP.data.metrics.filter(({code,label})=>e.m[code]!=null).map(({code,label})=>`${fmt(e.m[code])} ${esc(label)}`).join(' · ');
- const list=mapBrowsePlaces(),i=list.findIndex(place=>place.id===p.id);
+ const list=mapPlaces(),i=list.findIndex(place=>place.id===p.id);
  return `<div class="map-detail-header">
   <button type="button" class="map-detail-back" data-mback aria-label="Back to places"><span aria-hidden="true"></span></button>
   <h2 tabindex="-1" data-map-heading><span data-map-title>${esc(p.name)}</span></h2>
@@ -71,6 +69,12 @@ function placeCard(p){
  ${list.length>1?`<div class="row map-steps"><button type="button" class="sm ghost" data-mstep="-1">‹ Prev</button><span class="muted">${i+1} of ${list.length}</span><button type="button" class="sm" data-mstep="1">Next ›</button></div>`:''}</div>`;
 }
 const mapCanAnimate=element=>!!element?.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+function fadeInMapContent(element,delay=0){
+ if(!mapCanAnimate(element))return;
+ element.animate([
+  {opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}
+ ],{duration:300,delay,easing:'ease-out',fill:'backwards'});
+}
 function mapTitlePosition(title){
  if(!mapCanAnimate(title))return;
  const {left,top,width,height}=title.getBoundingClientRect();
@@ -91,46 +95,30 @@ function setMapPanelExpanded(expanded){
 }
 function refreshMapPanel(){
  mapBackAnimation?.cancel();mapBackAnimation=null;
- const p=mapPlace(MAP.sel),group=$('[data-map-group]'),detail=$('[data-map-detail]');
- $('[data-map-browse]').hidden=!!(MAP.group||p);
- group.hidden=!MAP.group||!!p;
+ const p=mapPlace(MAP.sel),detail=$('[data-map-detail]');
+ $('[data-map-browse]').hidden=!!p;
  detail.hidden=!p;
  if(p){detail.innerHTML=placeCard(p);detail.scrollTop=0;}
 }
-function renderMapGroup(){
- const group=$('[data-map-group]'),items=mapBrowsePlaces();
- group.innerHTML=`<button type="button" class="sm ghost map-back" data-mall>‹ All locations</button>
- <h2 tabindex="-1" data-map-heading>${esc(groupName(items))}</h2>${placeList(items)}`;
- group.scrollTop=0;
-}
-function browseMapGroup(key,place){
- MAP.group=key;MAP.sel=null;
- renderMapGroup();refreshMapPanel();setMapPanelExpanded(true);
- drawGooglePins();focusGooglePlace(place);
- $('[data-map-group] [data-map-heading]').focus();
-}
-function selectPlace(id,{focus=false,source}={}){
+function selectPlace(id,{focus=false,source,fromCluster=false}={}){
  const p=mapPlace(id);if(!p)return;
  const from=mapTitlePosition(source?.querySelector('[data-map-title]'));
  const pane=source?.closest('.map-panel-pane');
  if(pane)mapBrowseScroll.set(pane,pane.scrollTop);
- if(MAP.filter&&MAP.filter!==p.pillar){
+ const filterChanged=!!MAP.filter&&MAP.filter!==p.pillar;
+ if(filterChanged){
   MAP.filter='';$('[data-mf]').value='';$('[data-map-list]').innerHTML=placeList(mapPlaces());
  }
- if(MAP.group&&MAP.group!==coordinateKey(p))MAP.group=null;
  MAP.sel=id;refreshMapPanel();setMapPanelExpanded(true);
- if(googleMapActive()){drawGooglePins();focusGooglePlace(p);}
+ if(googleMapActive())selectGooglePlace(p,{fromCluster,filterChanged});
  if(!focus)return;
  const detail=$('[data-map-detail]'),heading=detail.querySelector('[data-map-heading]');
  heading.focus();
  animateMapTitle(from,heading.querySelector('[data-map-title]'));
- const body=detail.querySelector('[data-map-detail-body]');
- if(mapCanAnimate(body))body.animate([
-  {opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}
- ],{duration:300,delay:from?100:0,easing:'ease-out',fill:'backwards'});
+ fadeInMapContent(detail.querySelector('[data-map-detail-body]'),from?100:0);
 }
 function stepPlace(direction,options){
- const list=mapBrowsePlaces();if(!list.length)return;
+ const list=mapPlaces();if(!list.length)return;
  const i=list.findIndex(p=>p.id===MAP.sel);
  const next=i<0?(direction>0?0:list.length-1):(i+direction+list.length)%list.length;
  selectPlace(list[next].id,options);
@@ -152,25 +140,19 @@ async function backToPlaces(){
  }
  const from=mapTitlePosition(detail.querySelector('[data-map-title]'));
  MAP.sel=null;refreshMapPanel();
- if(googleMapActive())drawGooglePins();
- const pane=$(MAP.group?'[data-map-group]':'[data-map-browse]');
+ if(googleMapActive())refreshGooglePinSelection();
+ const pane=$('[data-map-browse]');
  if(mapBrowseScroll.has(pane))pane.scrollTop=mapBrowseScroll.get(pane);
  const row=[...pane.querySelectorAll('[data-mlist]')].find(button=>button.dataset.mlist===id);
  const collapsed=row?.closest('details:not([open])');
  const target=collapsed?.querySelector('summary')||row||pane.querySelector('button,select');
  target?.focus();
+ fadeInMapContent(pane);
  if(!collapsed)animateMapTitle(from,row?.querySelector('[data-map-title]'));
-}
-function clearMapGroup(){
- MAP.group=null;refreshMapPanel();
- if(googleMapActive())resetGoogleView();
- $('[data-mf]').focus();
 }
 function initMap(){
  const stage=$('#mapstage');if(!stage)return;
  if(!mapPlace(MAP.sel))MAP.sel=null;
- if(MAP.group&&mapBrowsePlaces().length<2)MAP.group=null;
- if(MAP.group)renderMapGroup();
  if(U.focus&&MAP.data){
   const id=U.focus;U.focus=null;
   if(mapPlace(id))selectPlace(id);
@@ -180,25 +162,22 @@ function initMap(){
 }
 document.addEventListener('change',e=>{
  if(!e.target.matches('[data-mf]'))return;
- MAP.filter=e.target.value;MAP.sel=null;MAP.group=null;
+ MAP.filter=e.target.value;MAP.sel=null;
  $('[data-map-list]').innerHTML=placeList(mapPlaces());refreshMapPanel();
+ closeGoogleCluster();
  if(googleMapActive())drawGooglePins();
 });
 document.addEventListener('click',e=>{
  if(!$('#mapstage'))return;
- const t=e.target.closest('[data-mlist],[data-mback],[data-mall],[data-mstep],[data-map-toggle]');if(!t)return;
+ const t=e.target.closest('[data-mlist],[data-mback],[data-mstep],[data-map-toggle]');if(!t)return;
  if(t.dataset.mlist)selectPlace(t.dataset.mlist,{focus:true,source:t});
  else if(t.hasAttribute('data-mback'))backToPlaces();
- else if(t.hasAttribute('data-mall'))clearMapGroup();
  else if(t.dataset.mstep)stepPlace(+t.dataset.mstep,{focus:true});
  else if(t.hasAttribute('data-map-toggle'))setMapPanelExpanded(t.getAttribute('aria-expanded')!=='true');
 });
 document.addEventListener('keydown',e=>{
  const t=e.target;if(!$('#mapstage')||/INPUT|TEXTAREA|SELECT/.test(t.tagName)||t.closest?.('#googlemap'))return;
- if(e.key==='Escape'&&(MAP.sel||MAP.group)&&t.closest?.('#map-panel-content')){
-  if(MAP.sel)backToPlaces();
-  else clearMapGroup();
- }
+ if(e.key==='Escape'&&MAP.sel&&t.closest?.('#map-panel-content'))backToPlaces();
  if(t.closest?.('[data-map-detail]')&&MAP.sel&&['ArrowRight','ArrowLeft'].includes(e.key)){
   stepPlace(e.key==='ArrowRight'?1:-1,{focus:true});
  }
