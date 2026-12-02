@@ -14,7 +14,7 @@ execSync('node server/scripts/create-admin.js', { env: { ...env, STAFF_EMAIL: 'v
 process.env.AUTH_RATE_LIMIT = '60'; // the tests sign in many times from one address
 const app = require('../../index');
 const server = app.listen(0);
-const base = `http://127.0.0.1:${server.address().port}`;
+const base = `http://127.0.0.1:${server.address().port}`, BASE = base;
 
 // Tiny client that keeps the session cookie, like a browser.
 function client() {
@@ -192,6 +192,47 @@ const ok = m => console.log('  ✓', m);
   r = await admin('POST', `/api/admin/staff/${foId}/reset-mfa`); assert.equal(r.status, 200);
   const fo2 = client(); r = await fo2('POST', '/api/auth/login', { email: 'fo.one', password: 'field-pass-12345' }); assert.equal(r.body.next, 'mfa-setup');
   ok('admin can reset two-step sign-in for someone who lost their phone');
+
+  // Email sign-in and making your own account with a work email.
+  const mail = require('../mail');
+  r = await client()('GET', '/api/auth/signup-info'); assert.equal(r.body.open, false);
+  process.env.MAIL_TRANSPORT = 'memory';
+  const lastMail = () => mail.outbox[mail.outbox.length - 1];
+  const codeOf = m => m.text.match(/\n {4}(\d{6})\n/)[1];
+  const linkOf = m => new URL(m.text.match(/https?:\/\/\S+approve\S+/)[0]);
+  let jd = client();
+  r = await jd('POST', '/api/auth/signup', { name: 'John Doe', email: 'johndoe@gmail.com', password: 'a-long-password-1' }); assert.equal(r.status, 400);
+  ok('sign-up refuses emails that are not @srcasolomon.org');
+  r = await jd('POST', '/api/auth/signup', { name: 'John Doe', email: 'JohnDoe@srcasolomon.org', password: 'a-long-password-1' });
+  assert.equal(r.status, 200); assert.equal(r.body.next, 'email'); assert.equal(lastMail().to, 'johndoe@srcasolomon.org');
+  r = await jd('GET', '/api/admin/staff'); assert.equal(r.status, 401);
+  r = await jd('POST', '/api/auth/mfa', { code: '000000' }); assert.equal(r.status, 401);
+  r = await jd('POST', '/api/auth/mfa', { code: codeOf(lastMail()), trust: true }); assert.equal(r.status, 200);
+  assert.equal(r.body.staff.role, 'field'); assert.equal(r.body.backupCodes.length, 10);
+  r = await jd('POST', '/api/field/entries', { entries: [{ cid: crypto.randomUUID(), ref: 'wash', type: 'built', date: '2026-12-03', m: { wash: 1, washPeople: 2 }, lat: -9.5, lng: 160.1 }] }); assert.equal(r.body.saved.length, 1);
+  ok('a new account is confirmed by the code emailed to it, and starts as field app only');
+  r = await client()('POST', '/api/auth/signup', { name: 'X', email: 'johndoe@srcasolomon.org', password: 'another-long-pass' }); assert.equal(r.status, 400);
+  ok('nobody can sign up again with an email that already has an account');
+  await jd('POST', '/api/auth/logout');
+  r = await jd('POST', '/api/auth/login', { email: 'johndoe@srcasolomon.org', password: 'a-long-password-1' }); assert.equal(r.body.next, 'done');
+  ok('a trusted phone skips the email check');
+  const other = client();
+  r = await other('POST', '/api/auth/login', { email: 'johndoe@srcasolomon.org', password: 'a-long-password-1', remember: true });
+  assert.equal(r.body.next, 'email'); assert.match(r.body.to, /^jo•+@srcasolomon\.org$/);
+  const link = linkOf(lastMail());
+  r = await other('POST', '/api/auth/mfa/check', {}); assert.equal(r.body.approved, false);
+  const scanner = await fetch(BASE + link.pathname + link.search); assert.equal(scanner.status, 200);
+  r = await other('POST', '/api/auth/mfa/check', {}); assert.equal(r.body.approved, false);
+  ok('just opening the email link does not let anyone in (email scanners open links)');
+  const yes = await fetch(BASE + '/api/auth/approve', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: link.searchParams.toString(), redirect: 'manual' });
+  assert.equal(yes.status, 200);
+  r = await other('POST', '/api/auth/mfa/check', {}); assert.equal(r.body.approved, true);
+  r = await other('GET', '/api/admin/staff'); assert.equal(r.status, 403); // field-only
+  r = await other('GET', '/api/auth/me'); assert.equal(r.body.staff.email, 'johndoe@srcasolomon.org');
+  const again = await fetch(BASE + '/api/auth/approve', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: link.searchParams.toString() });
+  assert.equal(again.status, 400);
+  ok('tapping “Yes, it’s me” in the email signs in the waiting phone, and the link works once');
+  delete process.env.MAIL_TRANSPORT;
   r = await admin('GET', '/api/admin/staff/all'); assert.ok(r.body.find(x => x.email === 'fo.one' && x.role === 'field'));
 
     // No SESSION_SECRET is set in these tests: the app made its own and stored it once.
