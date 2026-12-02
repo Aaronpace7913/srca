@@ -24,8 +24,18 @@ const mail = require('../mail');
 
 authenticator.options = { window: 1 }; // accept the code from 30 seconds either side (phone clocks drift)
 
-// Slow down password guessing: 10 attempts per 15 minutes per IP.
-const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: +process.env.AUTH_RATE_LIMIT || 10, standardHeaders: true, legacyHeaders: false });
+// Slow down guessing without locking out real people (several field officers may share one
+// office or phone network, so limits are per person where possible, not only per network).
+const tooMany = msg => (req, res) => res.status(429).json({ error: msg });
+const lim = (n, mins, key, msg) => rateLimit({ windowMs: mins * 60 * 1000, limit: +process.env.AUTH_RATE_LIMIT || n, standardHeaders: true, legacyHeaders: false,
+  keyGenerator: key, handler: tooMany(msg) });
+const WAIT = 'Too many tries. Please wait 10 minutes and try again.';
+// password: 10 tries per account per network, and 60 per network in total
+const loginPerAccount = lim(10, 15, req => `${req.ip}|${String(req.body && req.body.email || '').toLowerCase().slice(0, 200)}`, WAIT);
+const loginPerNetwork = lim(60, 15, req => req.ip, WAIT);
+// codes: each emailed code already allows only 6 tries; this stops endless guessing across new codes
+const limiter = lim(30, 15, req => (req.session && req.session.staff ? 's' + req.session.staff.id : req.ip), WAIT);
+const resendLimiter = lim(6, 15, req => (req.session && req.session.staff ? 's' + req.session.staff.id : req.ip), 'We already sent a few emails. Please wait a few minutes, and check your spam folder.');
 
 const DAY = 24 * 60 * 60 * 1000;
 const sha = v => crypto.createHash('sha256').update(String(v)).digest('hex');
@@ -85,18 +95,18 @@ async function emailCheck(req, u, isNew) {
   const id = crypto.randomBytes(16).toString('hex'), token = crypto.randomBytes(24).toString('base64url');
   const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
   await q('UPDATE login_challenge SET used_at=now() WHERE staff_id=$1 AND used_at IS NULL', [u.staff_id]); // older codes stop working
-  await q(`INSERT INTO login_challenge (challenge_id, staff_id, code_hash, token_hash, expires_at) VALUES ($1,$2,$3,$4, now() + interval '20 minutes')`, [id, u.staff_id, sha(code), sha(token)]);
+  await q(`INSERT INTO login_challenge (challenge_id, staff_id, code_hash, token_hash, expires_at) VALUES ($1,$2,$3,$4, now() + interval '30 minutes')`, [id, u.staff_id, sha(code), sha(token)]);
   req.session.challenge = id;
   const link = `${baseUrl(req)}/api/auth/approve?c=${id}&t=${token}`;
   const first = u.full_name ? u.full_name.split(' ')[0] : 'there';
   const subject = isNew ? `Confirm your SR&C staff account: ${code}` : `Your SR&C sign-in code: ${code}`;
   const lead = isNew ? 'Someone used this email to make an SR&C staff account.' : 'Someone is signing in to your SR&C staff account.';
-  const text = `Hi ${first},\n\n${lead} If this was you, type this code:\n\n    ${code}\n\nOr open this link and tap "Yes, it's me":\n${link}\n\nThe code works for 20 minutes.\n\nIf this was NOT you, don't share the code. Someone may know your password, so change it the next time you sign in.\n\nSolomon Rise & Care`;
+  const text = `Hi ${first},\n\n${lead} If this was you, type this code:\n\n    ${code}\n\nOr open this link and tap "Yes, it's me":\n${link}\n\nThe code works for 30 minutes.\n\nIf this was NOT you, don't share the code. Someone may know your password, so change it the next time you sign in.\n\nSolomon Rise & Care`;
   const html = `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#1d2b36;max-width:480px">
 <p>Hi ${escH(first)},</p><p>${lead} If this was you, type this code:</p>
 <p style="font-size:32px;font-weight:700;letter-spacing:6px;color:#0d3b4f;margin:16px 0">${code}</p>
 <p>Or tap this button:</p><p><a href="${escH(link)}" style="display:inline-block;background:#c8323e;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:24px">Yes, it’s me</a></p>
-<p style="color:#5b6b75">The code works for 20 minutes.</p>
+<p style="color:#5b6b75">The code works for 30 minutes.</p>
 <p style="color:#5b6b75">If this was <b>not</b> you, don’t share the code. Someone may know your password, so change it the next time you sign in.</p>
 <p>Solomon Rise &amp; Care</p></div>`;
   await mail.send({ to: u.email, subject, text, html });
@@ -127,7 +137,7 @@ async function finishSignIn(req, res, how, trust) {
   return { staff: s, backupCodes, backupLeft: n };
 }
 
-router.post('/login', limiter, wrap(async (req, res) => {
+router.post('/login', loginPerNetwork, loginPerAccount, wrap(async (req, res) => {
   const email = clean(req.body.email, 200).toLowerCase(), password = String(req.body.password || '');
   const remember = !!req.body.remember;
   const [u] = await q('SELECT staff_id, email, full_name, role, password_hash, mfa_secret, email_verified_at FROM staff_user WHERE email=$1 AND is_active', [email]);
@@ -197,7 +207,7 @@ router.post('/mfa', limiter, wrap(async (req, res) => {
 }));
 
 // Send the sign-in email again (a new code; the old one stops working).
-router.post('/mfa/resend', limiter, wrap(async (req, res) => {
+router.post('/mfa/resend', resendLimiter, wrap(async (req, res) => {
   const s = req.session.staff;
   if (!s || !req.session.challenge) return res.status(401).json({ error: 'Please sign in again.' });
   const [u] = await q('SELECT staff_id, email, full_name, email_verified_at FROM staff_user WHERE staff_id=$1 AND is_active', [s.id]);
@@ -230,7 +240,7 @@ async function findChallenge(c, t) {
 router.get('/approve', limiter, wrap(async (req, res) => {
   const row = await findChallenge(req.query.c, req.query.t);
   res.set('Cache-Control', 'no-store').set('Referrer-Policy', 'no-referrer');
-  if (!row) return res.status(400).send(approvePage('Link expired', `<h1>This link has expired</h1><p>Sign-in links work for 20 minutes and only once. Go back and sign in again to get a new email.</p><a class="b" href="/admin">Go to sign in</a>`));
+  if (!row) return res.status(400).send(approvePage('Link expired', `<h1>This link has expired</h1><p>Sign-in links work for 30 minutes and only once. Go back and sign in again to get a new email.</p><a class="b" href="/admin">Go to sign in</a>`));
   res.send(approvePage('Is this you?', `<h1>Is this you signing in?</h1><p>Tap the button only if <b>you</b> are signing in to SR&amp;C right now.</p>
 <form method="post" action="/api/auth/approve"><input type="hidden" name="c" value="${escH(req.query.c)}"><input type="hidden" name="t" value="${escH(req.query.t)}"><button>Yes, it’s me</button></form>
 <p class="m">Not you? Close this page. Nobody can get in without this button or the code.</p>`));
@@ -251,7 +261,7 @@ router.post('/approve', limiter, require('express').urlencoded({ extended: false
 }));
 
 // ---------- make your own account (work email only) ----------
-const signupLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: +process.env.AUTH_RATE_LIMIT || 10, standardHeaders: true, legacyHeaders: false });
+const signupLimiter = lim(10, 60, req => req.ip, WAIT);
 router.get('/signup-info', (req, res) => res.json({ open: mail.ready(), domains: WORK_DOMAINS() }));
 router.post('/signup', signupLimiter, wrap(async (req, res) => {
   const name = clean(req.body.name, 120), email = clean(req.body.email, 200).toLowerCase(), pw = String(req.body.password || '');
