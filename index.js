@@ -86,7 +86,8 @@ function loadSession() {
         secret,
         resave: false,
         saveUninitialized: false,
-        cookie: { httpOnly: true, sameSite: 'lax', secure: PROD, maxAge: 8 * 60 * 60 * 1000 }, // 8 hours
+        rolling: true, // each visit pushes the expiry back, so people who use the app stay signed in
+        cookie: { httpOnly: true, sameSite: 'lax', secure: PROD, maxAge: 8 * 60 * 60 * 1000 }, // 8 hours unless "keep me signed in"
       });
     }).catch(err => { sessionLoading = null; throw err; }); // try again on the next request
   }
