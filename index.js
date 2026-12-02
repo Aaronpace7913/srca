@@ -43,6 +43,8 @@ app.set('trust proxy', 1);
 // Allow Maps resources only when the browser integration is configured.
 const mapsHosts = googleMaps ? ['https://maps.googleapis.com', 'https://maps.gstatic.com', 'https://mapsresources-pa.googleapis.com'] : [];
 app.use(helmet({
+  // Google validates website-restricted browser keys against the referring origin.
+  referrerPolicy: { policy: googleMaps ? 'strict-origin' : 'no-referrer' },
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
