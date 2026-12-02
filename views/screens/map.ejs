@@ -52,11 +52,11 @@ function placeList(items){
  return sections.filter(section=>section.places.length).map(groupList).join('');
 }
 const mapReportMetrics=e=>MAP.data.metrics.filter(({code})=>e.m[code]!=null).map(({code,label})=>`${contentNumber(code,e.m[code])} ${esc(label)}`).join(' · ');
-const mapReportCard=e=>`<article class="map-report" data-content-id="${esc(e.id.toLowerCase())}">
+const mapReportCard=e=>`<article class="map-report" data-content-id="${esc(e.id.toLowerCase())}" data-removable="report-${esc(e.id.toLowerCase())}" data-removable-label="Field report">
   <header class="map-report-header"><span>${esc(e.placeLabel&&!mapPlace(e.ref)?e.placeLabel:'Field report')}</span><time data-content-protected datetime="${esc(e.date)}">${esc(e.date)}</time></header>
   <p class="map-report-results"><b>Reported results</b><span>${mapReportMetrics(e)||esc(e.type)}</span></p>
   ${!e.story&&e.note?`<p class="map-report-note">${esc(e.note)}</p>`:''}
-  ${(e.photos||[]).length?`<div class="map-report-photos">${e.photos.map(s=>`<img src="${esc(s)}" alt="Photo from this field report (shared with consent)" loading="lazy" decoding="async">`).join('')}</div>`:''}
+  ${(e.photos||[]).length?`<div class="map-report-photos">${e.photos.map((s,pi)=>`<img data-site-image="report-${esc(e.id.toLowerCase())}-${pi}" src="${esc(s)}" alt="Photo from this field report (shared with consent)" loading="lazy" decoding="async">`).join('')}</div>`:''}
  </article>`;
 /* Latest field reports: one at a time, with buttons to click through the most recent ones. */
 const mapReportShow=reports=>reports.length===1?mapReportCard(reports[0]):`<div class="rshow" data-rshow data-i="0" role="group" aria-roledescription="carousel" aria-label="Latest field reports">

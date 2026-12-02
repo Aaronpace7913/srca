@@ -4,10 +4,54 @@ const sitePhotoUrl=id=>'/api/public/site-photo/'+encodeURIComponent(id);
 function applySiteImages(root,scope,insideMapDetail){
  for(const image of root.querySelectorAll('img[data-site-image]')){
   if(!insideMapDetail&&image.closest('[data-map-detail]'))continue;
-  const key=scope+'/images/'+image.dataset.siteImage+'/image';
-  const field={key,original:{src:image.getAttribute('src'),lazy:image.dataset.src,alt:image.alt,position:image.style.objectPosition}};
+  const key=scope+'/images/'+image.dataset.siteImage+'/image',hiddenKey=scope+'/images/'+image.dataset.siteImage+'/hidden';
+  const field={key,hiddenKey,original:{src:image.getAttribute('src'),lazy:image.dataset.src,alt:image.alt,position:image.style.objectPosition}};
   imageFields.set(image,field);
   setSiteImage(image,field,contentValue(key));
+  markRemoved(image.closest('.reel-item,figure,.story-card>img')||image,!!contentValue(hiddenKey));
+ }
+}
+/* Deleting: a photo, story or field report can be taken off the public site. Nothing is erased: the
+   change is a "hidden" setting in the draft, shown faded while editing, and can be undone or restored
+   from the version history like any other edit. */
+function markRemoved(element,removed){
+ if(!element)return;
+ if(SITE_EDIT&&editor.ready){element.classList.toggle('ed-removed',removed);return}
+ if(!removed)return;
+ if(element.matches('.hslide')){const show=element.closest('[data-show]');element.remove();if(show&&!show.querySelector('.hslide.on')){const first=show.querySelector('.hslide');if(first){first.classList.add('on');if(first.dataset.src){first.src=first.dataset.src;delete first.dataset.src}}}return}
+ element.remove();
+}
+function applySiteRemovals(root,scope,insideMapDetail){
+ for(const el of root.querySelectorAll('[data-removable]')){
+  if(!insideMapDetail&&el.closest('[data-map-detail]'))continue;
+  const key=scope+'/removed/'+el.dataset.removable+'/hidden',removed=!!contentValue(key),label=el.dataset.removableLabel||'Item';
+  if(SITE_EDIT&&editor.ready){
+   el.querySelector(':scope>.ed-remove')?.remove();
+   const b=document.createElement('button');b.type='button';b.className='ed-remove';b.dataset.editor='toggle-remove';b.dataset.editorKey=key;b.dataset.contentIgnore='';
+   b.textContent=removed?'Restore '+label.toLowerCase():'Delete '+label.toLowerCase();el.prepend(b);
+   editor.fields.set(key,{key,type:'hidden',label:(removed?'Restore ':'Delete ')+label.toLowerCase()+' · '+contentLabel(el),original:null});
+  }
+  markRemoved(el,removed);
+ }
+ fixReportShows(root);syncReelCopies(root);
+}
+/* After deleting or reordering, keep the looping copy of each photo reel in step with the real one. */
+function syncReelCopies(root){
+ for(const track of root.querySelectorAll('.reel-track')){
+  track.querySelectorAll(':scope>.reel-item[aria-hidden="true"]').forEach(x=>x.remove());
+  const real=[...track.querySelectorAll(':scope>.reel-item')];
+  real.forEach((x,i)=>x.style.setProperty('--i',i));
+  for(const x of real){const c=x.cloneNode(true);c.setAttribute('aria-hidden','true');c.removeAttribute('data-content-id');c.classList.remove('mid');c.querySelector('.ed-remove')?.remove();const im=c.querySelector('img');if(im){im.alt='';im.removeAttribute('tabindex');im.classList.remove('ed-image-active')}track.append(c)}
+ }
+}
+/* Map report slideshows: drop slides whose report was deleted and renumber the rest. */
+function fixReportShows(root){
+ for(const show of root.querySelectorAll('[data-rshow]')){
+  const slides=[...show.querySelectorAll('.rslide')].filter(s=>{if(!s.querySelector('.map-report')){s.remove();return false}return true});
+  if(!slides.length){show.closest('.map-reports')?.remove();continue}
+  const i=Math.min(+show.dataset.i||0,slides.length-1);slides.forEach((s,j)=>s.hidden=j!==i);show.dataset.i=i;
+  const pos=show.querySelector('[data-rpos]');if(pos)pos.textContent=`${i+1} of ${slides.length}`;
+  const nav=show.querySelector('.rshow-nav');if(nav)nav.hidden=slides.length<2;
  }
 }
 function setSiteImage(image,field,value){
@@ -106,7 +150,8 @@ function selectSiteImage(image){
  clearImageSelection();
  editor.imageTarget=image;image.classList.add('ed-image-active');
  const toolbar=$('#site-editor-image-tools');
- toolbar.innerHTML=`<button type="button" data-editor="image-library" aria-haspopup="dialog">Upload an image</button>`;
+ const removed=!!contentValue(imageFields.get(image).hiddenKey);
+ toolbar.innerHTML=`<button type="button" data-editor="image-library" aria-haspopup="dialog">Upload an image</button><button type="button" class="ed-del" data-editor="image-remove">${removed?'Restore photo':'Delete photo'}</button>`;
  positionImageTools();
  if(!toolbar.hidden)toolbar.querySelector('button').focus({preventScroll:true});
 }

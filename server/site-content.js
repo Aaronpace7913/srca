@@ -10,7 +10,7 @@ async function published(query = q, lock = false) {
 
 const palette = ['ink', 'navy', 'teal', 'green', 'red'];
 const pages = 'home|about|work(?:-education|-needs|-jobs)?|businesses|map|accountability|involved|contact|projects|privacy';
-const visualKey = new RegExp(`^(?:${pages}|navigation|footer)/(?:[a-z0-9_-]+/)*[a-z0-9_-]+/(text|color|size|bold|underline|order|link|image)$`);
+const visualKey = new RegExp(`^(?:${pages}|navigation|footer)/(?:[a-z0-9_-]+/)*[a-z0-9_-]+/(text|color|size|bold|underline|order|link|image|hidden)$`);
 const navItems = ['home', 'about', 'work-menu', 'businesses', 'map', 'accountability', 'contact', 'involved'];
 const sourceKey = /^(?:mission\/text|place\/[a-z0-9_-]+\/(?:name|blurb|status|startDate|stage)|story\/E-\d+\/note|result\/E-\d+\/[a-zA-Z]+|(?:board|contacts|docs|spend)\/\d+\/(?:name|role|email|title|year|url|label|amount))$/;
 const recordKey = /^record\/(board|contacts|docs|spend)\/([1-9]\d{0,9})$/;
@@ -36,6 +36,7 @@ function valid(key, value) {
     if (match[1] === 'image') return !!value && typeof value === 'object' && Object.keys(value).length === 4 &&
       libraryPhotoId(value.photoId) && [value.x,value.y].every(n=>Number.isInteger(n)&&n>=0&&n<=100) &&
       typeof value.alt === 'string' && !!value.alt.trim() && value.alt.length <= 240;
+    if (match[1] === 'hidden') return value === true;
     if (match[1] === 'color') return typeof value === 'string' && (palette.includes(value) || /^#[0-9a-f]{6}$/i.test(value));
     if (match[1] === 'size') return Number.isInteger(value) && value >= 7 && value <= 20;
     if (match[1] === 'bold' || match[1] === 'underline') return typeof value === 'boolean';
