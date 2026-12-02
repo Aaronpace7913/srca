@@ -24,7 +24,7 @@ router.get('/places', requireStaff, wrap(async (req, res) => {
 
 router.post('/entries', requireStaff, wrap(async (req, res) => {
   const items = Array.isArray(req.body.entries) ? req.body.entries.slice(0, 50) : [];
-  const saved = [], duplicates = [], rejected = [], photos = [];
+  const saved = [], duplicates = [], rejected = [], photos = [], problems = {};
   for (const e of items) {
     if (!UUID.test(String(e.cid)) || !TYPES.includes(e.type) || !/^\d{4}-\d{2}-\d{2}$/.test(String(e.date))) { rejected.push(e.cid); continue; }
     const hasMedia = (e.photos || []).length || e.oldPhotos || e.type === 'story' || e.voice;
@@ -35,7 +35,24 @@ router.post('/entries', requireStaff, wrap(async (req, res) => {
     if (e.form === 2) { // reports from the current app: check the required fields
       if (!FORM_TYPES.includes(e.type) || !PILLARS.includes(e.pillar) || e.date > today()) { rejected.push(e.cid); continue; }
       if ((NEEDS[e.type] || []).some(k => num((e.m || {})[k]) == null)) { rejected.push(e.cid); continue; }
-      if (e.type === 'story' && !clean(e.note)) { rejected.push(e.cid); continue; }
+      if (e.type === 'story' && !clean(e.note) && !e.voice) { rejected.push(e.cid); continue; }
+    }
+    if (e.type === 'story' && e.voice) {
+      const [existing] = await q('SELECT recorded_by FROM field_entry WHERE client_id=$1', [e.cid]);
+      if (existing && !e.edit) { duplicates.push(e.cid); continue; }
+      if (e.edit && (!existing || (existing.recorded_by !== req.session.staff.id && !['editor', 'admin'].includes(req.session.staff.role)))) {
+        rejected.push(e.cid);
+        continue;
+      }
+      try {
+        const transcript = await transcribeStory(e.voice);
+        const note = clean(e.note, 4000);
+        e.note = clean(transcript + (note ? '\n\nNote: ' + note : ''), 4000);
+      } catch {
+        rejected.push(e.cid);
+        problems[e.cid] = 'Could not transcribe the recording. Try sending again, record again, or remove the recording and type the story.';
+        continue;
+      }
     }
     e._people = people;
     const result = await tx(async t => {
@@ -65,8 +82,30 @@ router.post('/entries', requireStaff, wrap(async (req, res) => {
   for (const [id, dataUrl, i] of photos) await savePhoto(id, dataUrl, 'p' + i);
   const edits = items.filter(e => e.edit && saved.includes(e.cid)).length;
   if (saved.length) await audit(req, 'Field reports synced', `${saved.length - edits} new, ${edits} edited, ${duplicates.length} already had`);
-  res.json({ saved, duplicates, rejected });
+  res.json({ saved, duplicates, rejected, problems });
 }));
+
+async function transcribeStory(voice) {
+  const audio = /^data:(audio|video)\/(webm|mp4|ogg|wav|mpeg|x-m4a|m4a)(?:;codecs=[^;,]+)?;base64,([A-Za-z0-9+/]+={0,2})$/i.exec(String(voice));
+  if (!audio) throw new Error('Invalid recording');
+  const [, kind, format, data] = audio;
+  const extension = { mpeg: 'mp3', 'x-m4a': 'm4a' }[format.toLowerCase()] || format.toLowerCase();
+  const key = process.env.OPENAI_API_KEY;
+  if (!key) throw new Error('Transcription not configured');
+  const body = new FormData();
+  body.set('model', process.env.OPENAI_TRANSCRIPTION_MODEL || 'gpt-transcribe');
+  body.set('file', new Blob([Buffer.from(data, 'base64')], { type: kind + '/' + format }), 'story.' + extension);
+  const response = await fetch('https://api.openai.com/v1/audio/transcriptions', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + key }, body, signal: AbortSignal.timeout(20000),
+  });
+  if (!response.ok) {
+    console.warn('OpenAI story transcription failed with status', response.status);
+    throw new Error('Transcription request failed');
+  }
+  const transcript = clean((await response.json()).text, 4000);
+  if (!transcript) throw new Error('Empty transcript');
+  return transcript;
+}
 
 // Change a report that already synced. Allowed for the person who wrote it, or an editor/admin.
 // The edit goes back to "pending" so a reviewer checks it before the public numbers change.

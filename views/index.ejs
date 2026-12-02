@@ -1272,9 +1272,9 @@ async function apiSync(manual){
      no messages pop up on the public site, and nothing re-draws the page. */
   if(!U.user||!online()||!S.queue.length||U.syncing)return;U.syncing=true;
   const here=currentScreen()==='field';
-  try{const r=await api('POST','/api/field/entries',{entries:S.queue.map(({problem,...q})=>q)});
+  try{const r=await api('POST','/api/field/entries',{entries:S.queue.map(({problem,problemDetail,...q})=>q)});
     const done=new Set([...r.saved,...r.duplicates]),bad=new Set(r.rejected);
-    S.queue=S.queue.filter(x=>!done.has(x.cid));S.queue.forEach(x=>{x.problem=bad.has(x.cid)});S.lastSync=Date.now();save();
+    S.queue=S.queue.filter(x=>!done.has(x.cid));S.queue.forEach(x=>{x.problem=bad.has(x.cid);x.problemDetail=r.problems?.[x.cid]});S.lastSync=Date.now();save();
     if(!S.queue.length&&r.saved.length&&U.ftab==='wait')U.ftab='sent'; /* show where the report went */
     if(here||manual)toast((r.saved.length?`${r.saved.length} report${r.saved.length===1?'':'s'} sent to the office ✓`:'Nothing new to send')+(r.rejected.length?` · ${r.rejected.length} need${r.rejected.length===1?'s':''} fixing`:''));
     await loadMine(true);if(currentScreen()==='admin')await loadAdmin();
