@@ -454,29 +454,52 @@ footer{padding:18px max(5vw,18px) 20px}
 .prob h3{margin:8px 0 6px}.prob .more{display:inline-block;margin-top:10px}.prob[open] .more{display:none}
 .seg{gap:6px}.seg span{padding:8px 16px}
 /* ---------- impact map ---------- */
-.maphead{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-.mapstage{position:relative;overflow:hidden;border-radius:24px;aspect-ratio:16/10;max-height:calc(100vh - 230px);min-height:340px;width:100%;background:var(--sand);box-shadow:var(--shadow)}
+.maphead{margin-bottom:clamp(24px,4vw,40px)}
+.map-intro{max-width:65ch;margin:8px 0 0;color:var(--mute)}
+.mapbox{display:grid;grid-template-columns:clamp(260px,30%,320px) minmax(0,1fr);gap:16px;height:clamp(430px,62vh,580px)}
+.mapstage{position:relative;overflow:hidden;border-radius:24px;background:var(--sand);box-shadow:var(--shadow)}
 .map-status{position:absolute;inset:0;display:grid;place-items:center;padding:20px;color:var(--mute);text-align:center}
 .map-status[hidden]{display:none}
-.mapbox{position:relative}
+.map-panel{min-width:0;min-height:0;border:1px solid var(--line);border-radius:24px;background:var(--bg);box-shadow:var(--shadow)}
+.map-panel-content,.map-panel-pane{height:100%;min-height:0}
+.map-panel-pane{overflow:auto;padding:18px;overflow-wrap:anywhere}
+.map-panel-pane h2{margin:0 0 12px;font-size:23px}
+.map-panel-pane h3{margin:16px 0 6px;font-size:17px}
+.map-panel-toggle{display:none}
+.map-filter{display:block;color:var(--mute);font-size:14px;font-weight:700}
+.map-panel select{width:100%;margin:4px 0 12px}
+.map-focus-group{border-top:1px solid var(--line);padding:4px 0}
+.map-focus-group summary{padding:8px 0;color:var(--navy);font-weight:700;cursor:pointer}
+.map-focus-group ul{list-style:none;margin:0 0 4px;padding:0}
+button.map-place{width:100%;justify-content:flex-start;text-align:left;min-height:42px;padding:6px 8px;border:0;border-radius:8px;background:transparent;color:var(--ink);font-size:15px;font-weight:600}
+button.map-place:hover,button.map-place:focus-visible{background:var(--blush)}
+.map-back{margin-bottom:12px}
+.map-detail-header{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.map-detail-header h2{margin:0;font-family:inherit;font-weight:600}
+[data-map-title]{display:inline-block;transform-origin:left top}
+button.map-detail-back{flex:none;width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:10px;background:transparent;color:var(--navy)}
+button.map-detail-back:hover,button.map-detail-back:focus-visible{background:var(--blush)}
+.map-detail-back span{width:11px;height:11px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg)}
+.map-place-meta{margin:0 0 8px}
+.map-panel-pane :is(.ph,.photo-img){border-radius:12px}
+.map-blurb{margin:10px 0;font-size:15.5px}
+.map-report{font-size:14px;padding:8px 0;border-top:1px solid var(--line)}
+.map-report-note{margin:2px 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.map-steps{margin-top:12px;justify-content:space-between}
 .google-map{position:absolute;inset:0;visibility:hidden}
 .google-active .google-map{visibility:visible}
 .google-marker-dot{width:12px;height:12px;border:2px solid #fff;border-radius:50%;box-shadow:0 1px 4px #0006}
 .google-marker-group{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;box-shadow:0 2px 6px #0006}
 .google-marker-group span{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fff;color:var(--ink);font-weight:800}
-.map-group-list{display:grid;gap:6px;justify-items:start}
-.map-report-note{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}
-.placecard{position:absolute;left:14px;top:14px;width:330px;max-height:calc(100% - 28px);overflow:auto;background:#fff;border-radius:18px;box-shadow:0 10px 30px #0b4f6c40;transition:transform .3s,opacity .3s}
-.mapstage.google-active+.placecard{z-index:2}
-.placecard:not(.open){width:auto;max-width:260px}
-.pc-empty{display:flex;gap:12px;align-items:center;padding:12px 16px}
-.pc-in{padding:14px 18px 16px}.pc-in h3{font-size:22px;margin:6px 0 2px}
-.placecard .ph,.placecard .photo-img{border-radius:18px 18px 0 0}
-.pc-x{position:absolute;right:10px;top:10px;width:36px;height:36px;min-height:0;padding:0;border-radius:50%;background:#fff;color:var(--ink);border:0;box-shadow:0 2px 8px #0003;font-size:22px;z-index:1}
-.pchips{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 4px;scroll-snap-type:x proximity}
-.pchip{flex:none;min-height:42px;padding:6px 14px;border-radius:99px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-weight:600;font-size:14.5px;scroll-snap-align:center}
-.pchip.on{border-color:var(--teal);background:var(--blush)}
-@media(max-width:700px){.mapstage{aspect-ratio:4/5;max-height:none}.placecard{position:static;width:auto;max-width:none!important;max-height:none;margin-top:12px;box-shadow:var(--shadow)}.placecard:not(.open){display:none}}
+@media(max-width:700px){
+ .mapbox{grid-template-columns:minmax(0,1fr);height:auto;gap:12px}
+ .mapstage{grid-row:1;height:clamp(280px,52vh,400px)}
+ .map-panel-toggle{display:flex;justify-content:space-between;width:100%;padding:10px 16px;border:0;border-radius:24px;background:transparent;color:var(--navy)}
+ .map-panel-toggle::after{content:"+"}
+ .map-panel-toggle[aria-expanded="true"]::after{content:"−"}
+ .map-panel-collapsed,.map-panel-pane[data-map-browse] h2{display:none}
+ .map-panel-pane{padding-top:4px;overflow:visible}
+}
 .acc-pane,.srcs{transition:opacity .16s ease}
 .tabs button{transition:color .2s,border-color .25s}
 .mtiles button{transition:border-color .2s,box-shadow .2s,transform .2s}.mtiles button:hover{transform:translateY(-2px)}
@@ -496,7 +519,7 @@ footer{padding:18px max(5vw,18px) 20px}
 <div id="shore" aria-hidden="true"><svg viewBox="0 0 2400 90" preserveAspectRatio="none"><path class="w1" d="M0,90 L0,34.0 L20,38.1 L40,41.4 L60,43.5 L80,43.9 L100,42.7 L120,39.9 L140,36.1 L160,31.9 L180,28.1 L200,25.3 L220,24.1 L240,24.5 L260,26.6 L280,29.9 L300,34.0 L320,38.1 L340,41.4 L360,43.5 L380,43.9 L400,42.7 L420,39.9 L440,36.1 L460,31.9 L480,28.1 L500,25.3 L520,24.1 L540,24.5 L560,26.6 L580,29.9 L600,34.0 L620,38.1 L640,41.4 L660,43.5 L680,43.9 L700,42.7 L720,39.9 L740,36.1 L760,31.9 L780,28.1 L800,25.3 L820,24.1 L840,24.5 L860,26.6 L880,29.9 L900,34.0 L920,38.1 L940,41.4 L960,43.5 L980,43.9 L1000,42.7 L1020,39.9 L1040,36.1 L1060,31.9 L1080,28.1 L1100,25.3 L1120,24.1 L1140,24.5 L1160,26.6 L1180,29.9 L1200,34.0 L1220,38.1 L1240,41.4 L1260,43.5 L1280,43.9 L1300,42.7 L1320,39.9 L1340,36.1 L1360,31.9 L1380,28.1 L1400,25.3 L1420,24.1 L1440,24.5 L1460,26.6 L1480,29.9 L1500,34.0 L1520,38.1 L1540,41.4 L1560,43.5 L1580,43.9 L1600,42.7 L1620,39.9 L1640,36.1 L1660,31.9 L1680,28.1 L1700,25.3 L1720,24.1 L1740,24.5 L1760,26.6 L1780,29.9 L1800,34.0 L1820,38.1 L1840,41.4 L1860,43.5 L1880,43.9 L1900,42.7 L1920,39.9 L1940,36.1 L1960,31.9 L1980,28.1 L2000,25.3 L2020,24.1 L2040,24.5 L2060,26.6 L2080,29.9 L2100,34.0 L2120,38.1 L2140,41.4 L2160,43.5 L2180,43.9 L2200,42.7 L2220,39.9 L2240,36.1 L2260,31.9 L2280,28.1 L2300,25.3 L2320,24.1 L2340,24.5 L2360,26.6 L2380,29.9 L2400,34.0 L2400,90 Z" fill="#7FCFCB"/><path class="w2" d="M0,90 L0,56.9 L20,55.1 L40,51.5 L60,46.8 L80,42.5 L100,39.7 L120,39.1 L140,40.9 L160,44.5 L180,49.2 L200,53.5 L220,56.3 L240,56.9 L260,55.1 L280,51.5 L300,46.8 L320,42.5 L340,39.7 L360,39.1 L380,40.9 L400,44.5 L420,49.2 L440,53.5 L460,56.3 L480,56.9 L500,55.1 L520,51.5 L540,46.8 L560,42.5 L580,39.7 L600,39.1 L620,40.9 L640,44.5 L660,49.2 L680,53.5 L700,56.3 L720,56.9 L740,55.1 L760,51.5 L780,46.8 L800,42.5 L820,39.7 L840,39.1 L860,40.9 L880,44.5 L900,49.2 L920,53.5 L940,56.3 L960,56.9 L980,55.1 L1000,51.5 L1020,46.8 L1040,42.5 L1060,39.7 L1080,39.1 L1100,40.9 L1120,44.5 L1140,49.2 L1160,53.5 L1180,56.3 L1200,56.9 L1220,55.1 L1240,51.5 L1260,46.8 L1280,42.5 L1300,39.7 L1320,39.1 L1340,40.9 L1360,44.5 L1380,49.2 L1400,53.5 L1420,56.3 L1440,56.9 L1460,55.1 L1480,51.5 L1500,46.8 L1520,42.5 L1540,39.7 L1560,39.1 L1580,40.9 L1600,44.5 L1620,49.2 L1640,53.5 L1660,56.3 L1680,56.9 L1700,55.1 L1720,51.5 L1740,46.8 L1760,42.5 L1780,39.7 L1800,39.1 L1820,40.9 L1840,44.5 L1860,49.2 L1880,53.5 L1900,56.3 L1920,56.9 L1940,55.1 L1960,51.5 L1980,46.8 L2000,42.5 L2020,39.7 L2040,39.1 L2060,40.9 L2080,44.5 L2100,49.2 L2120,53.5 L2140,56.3 L2160,56.9 L2180,55.1 L2200,51.5 L2220,46.8 L2240,42.5 L2260,39.7 L2280,39.1 L2300,40.9 L2320,44.5 L2340,49.2 L2360,53.5 L2380,56.3 L2400,56.9 L2400,90 Z" fill="#BFE6E3"/><path class="w3" d="M0,90 L0,62.3 L20,60.1 L40,58.1 L60,56.5 L80,55.4 L100,55.0 L120,55.3 L140,56.2 L160,57.7 L180,59.6 L200,61.7 L220,63.9 L240,65.9 L260,67.5 L280,68.6 L300,69.0 L320,68.7 L340,67.8 L360,66.3 L380,64.4 L400,62.3 L420,60.1 L440,58.1 L460,56.5 L480,55.4 L500,55.0 L520,55.3 L540,56.2 L560,57.7 L580,59.6 L600,61.7 L620,63.9 L640,65.9 L660,67.5 L680,68.6 L700,69.0 L720,68.7 L740,67.8 L760,66.3 L780,64.4 L800,62.3 L820,60.1 L840,58.1 L860,56.5 L880,55.4 L900,55.0 L920,55.3 L940,56.2 L960,57.7 L980,59.6 L1000,61.7 L1020,63.9 L1040,65.9 L1060,67.5 L1080,68.6 L1100,69.0 L1120,68.7 L1140,67.8 L1160,66.3 L1180,64.4 L1200,62.3 L1220,60.1 L1240,58.1 L1260,56.5 L1280,55.4 L1300,55.0 L1320,55.3 L1340,56.2 L1360,57.7 L1380,59.6 L1400,61.7 L1420,63.9 L1440,65.9 L1460,67.5 L1480,68.6 L1500,69.0 L1520,68.7 L1540,67.8 L1560,66.3 L1580,64.4 L1600,62.3 L1620,60.1 L1640,58.1 L1660,56.5 L1680,55.4 L1700,55.0 L1720,55.3 L1740,56.2 L1760,57.7 L1780,59.6 L1800,61.7 L1820,63.9 L1840,65.9 L1860,67.5 L1880,68.6 L1900,69.0 L1920,68.7 L1940,67.8 L1960,66.3 L1980,64.4 L2000,62.3 L2020,60.1 L2040,58.1 L2060,56.5 L2080,55.4 L2100,55.0 L2120,55.3 L2140,56.2 L2160,57.7 L2180,59.6 L2200,61.7 L2220,63.9 L2240,65.9 L2260,67.5 L2280,68.6 L2300,69.0 L2320,68.7 L2340,67.8 L2360,66.3 L2380,64.4 L2400,62.3 L2400,90 Z" fill="#FCE7B0"/></svg></div>
 <footer id="foot"><div class="wrap fbar">
   <a href="#home"><img src="/brand/logo/svg/srca-logo-full-color.svg" alt="Solomon Rise &amp; Care home" width="128" height="40"></a>
-  <nav aria-label="Footer"><a href="#about">About</a><a href="#work">Our work</a><a href="#businesses">Businesses</a><a href="#map">Impact map</a><a href="#accountability">Accountability</a><a href="#projects">University projects</a><a href="#contact">Contact</a></nav>
+  <nav aria-label="Footer"><a href="#about">About</a><a href="#work">Our work</a><a href="#businesses">Businesses</a><a href="#map">Projects Map</a><a href="#accountability">Accountability</a><a href="#projects">University projects</a><a href="#contact">Contact</a></nav>
   <small><a href="#privacy">Privacy</a> · <a href="/brand/">Brand guide</a> · <a href="#admin">Staff login</a> · © Solomon Rise &amp; Care</small>
 </div></footer>
 <div id="toast" class="toast" role="status" hidden></div>
@@ -604,7 +627,7 @@ const ICON={
 /* ============ PUBLIC SITE ============ */
 const WAVES=['M0,90 L0,34.0 L20,38.1 L40,41.4 L60,43.5 L80,43.9 L100,42.7 L120,39.9 L140,36.1 L160,31.9 L180,28.1 L200,25.3 L220,24.1 L240,24.5 L260,26.6 L280,29.9 L300,34.0 L320,38.1 L340,41.4 L360,43.5 L380,43.9 L400,42.7 L420,39.9 L440,36.1 L460,31.9 L480,28.1 L500,25.3 L520,24.1 L540,24.5 L560,26.6 L580,29.9 L600,34.0 L620,38.1 L640,41.4 L660,43.5 L680,43.9 L700,42.7 L720,39.9 L740,36.1 L760,31.9 L780,28.1 L800,25.3 L820,24.1 L840,24.5 L860,26.6 L880,29.9 L900,34.0 L920,38.1 L940,41.4 L960,43.5 L980,43.9 L1000,42.7 L1020,39.9 L1040,36.1 L1060,31.9 L1080,28.1 L1100,25.3 L1120,24.1 L1140,24.5 L1160,26.6 L1180,29.9 L1200,34.0 L1220,38.1 L1240,41.4 L1260,43.5 L1280,43.9 L1300,42.7 L1320,39.9 L1340,36.1 L1360,31.9 L1380,28.1 L1400,25.3 L1420,24.1 L1440,24.5 L1460,26.6 L1480,29.9 L1500,34.0 L1520,38.1 L1540,41.4 L1560,43.5 L1580,43.9 L1600,42.7 L1620,39.9 L1640,36.1 L1660,31.9 L1680,28.1 L1700,25.3 L1720,24.1 L1740,24.5 L1760,26.6 L1780,29.9 L1800,34.0 L1820,38.1 L1840,41.4 L1860,43.5 L1880,43.9 L1900,42.7 L1920,39.9 L1940,36.1 L1960,31.9 L1980,28.1 L2000,25.3 L2020,24.1 L2040,24.5 L2060,26.6 L2080,29.9 L2100,34.0 L2120,38.1 L2140,41.4 L2160,43.5 L2180,43.9 L2200,42.7 L2220,39.9 L2240,36.1 L2260,31.9 L2280,28.1 L2300,25.3 L2320,24.1 L2340,24.5 L2360,26.6 L2380,29.9 L2400,34.0 L2400,90 Z','M0,90 L0,56.9 L20,55.1 L40,51.5 L60,46.8 L80,42.5 L100,39.7 L120,39.1 L140,40.9 L160,44.5 L180,49.2 L200,53.5 L220,56.3 L240,56.9 L260,55.1 L280,51.5 L300,46.8 L320,42.5 L340,39.7 L360,39.1 L380,40.9 L400,44.5 L420,49.2 L440,53.5 L460,56.3 L480,56.9 L500,55.1 L520,51.5 L540,46.8 L560,42.5 L580,39.7 L600,39.1 L620,40.9 L640,44.5 L660,49.2 L680,53.5 L700,56.3 L720,56.9 L740,55.1 L760,51.5 L780,46.8 L800,42.5 L820,39.7 L840,39.1 L860,40.9 L880,44.5 L900,49.2 L920,53.5 L940,56.3 L960,56.9 L980,55.1 L1000,51.5 L1020,46.8 L1040,42.5 L1060,39.7 L1080,39.1 L1100,40.9 L1120,44.5 L1140,49.2 L1160,53.5 L1180,56.3 L1200,56.9 L1220,55.1 L1240,51.5 L1260,46.8 L1280,42.5 L1300,39.7 L1320,39.1 L1340,40.9 L1360,44.5 L1380,49.2 L1400,53.5 L1420,56.3 L1440,56.9 L1460,55.1 L1480,51.5 L1500,46.8 L1520,42.5 L1540,39.7 L1560,39.1 L1580,40.9 L1600,44.5 L1620,49.2 L1640,53.5 L1660,56.3 L1680,56.9 L1700,55.1 L1720,51.5 L1740,46.8 L1760,42.5 L1780,39.7 L1800,39.1 L1820,40.9 L1840,44.5 L1860,49.2 L1880,53.5 L1900,56.3 L1920,56.9 L1940,55.1 L1960,51.5 L1980,46.8 L2000,42.5 L2020,39.7 L2040,39.1 L2060,40.9 L2080,44.5 L2100,49.2 L2120,53.5 L2140,56.3 L2160,56.9 L2180,55.1 L2200,51.5 L2220,46.8 L2240,42.5 L2260,39.7 L2280,39.1 L2300,40.9 L2320,44.5 L2340,49.2 L2360,53.5 L2380,56.3 L2400,56.9 L2400,90 Z','M0,90 L0,62.3 L20,60.1 L40,58.1 L60,56.5 L80,55.4 L100,55.0 L120,55.3 L140,56.2 L160,57.7 L180,59.6 L200,61.7 L220,63.9 L240,65.9 L260,67.5 L280,68.6 L300,69.0 L320,68.7 L340,67.8 L360,66.3 L380,64.4 L400,62.3 L420,60.1 L440,58.1 L460,56.5 L480,55.4 L500,55.0 L520,55.3 L540,56.2 L560,57.7 L580,59.6 L600,61.7 L620,63.9 L640,65.9 L660,67.5 L680,68.6 L700,69.0 L720,68.7 L740,67.8 L760,66.3 L780,64.4 L800,62.3 L820,60.1 L840,58.1 L860,56.5 L880,55.4 L900,55.0 L920,55.3 L940,56.2 L960,57.7 L980,59.6 L1000,61.7 L1020,63.9 L1040,65.9 L1060,67.5 L1080,68.6 L1100,69.0 L1120,68.7 L1140,67.8 L1160,66.3 L1180,64.4 L1200,62.3 L1220,60.1 L1240,58.1 L1260,56.5 L1280,55.4 L1300,55.0 L1320,55.3 L1340,56.2 L1360,57.7 L1380,59.6 L1400,61.7 L1420,63.9 L1440,65.9 L1460,67.5 L1480,68.6 L1500,69.0 L1520,68.7 L1540,67.8 L1560,66.3 L1580,64.4 L1600,62.3 L1620,60.1 L1640,58.1 L1660,56.5 L1680,55.4 L1700,55.0 L1720,55.3 L1740,56.2 L1760,57.7 L1780,59.6 L1800,61.7 L1820,63.9 L1840,65.9 L1860,67.5 L1880,68.6 L1900,69.0 L1920,68.7 L1940,67.8 L1960,66.3 L1980,64.4 L2000,62.3 L2020,60.1 L2040,58.1 L2060,56.5 L2080,55.4 L2100,55.0 L2120,55.3 L2140,56.2 L2160,57.7 L2180,59.6 L2200,61.7 L2220,63.9 L2240,65.9 L2260,67.5 L2280,68.6 L2300,69.0 L2320,68.7 L2340,67.8 L2360,66.3 L2380,64.4 L2400,62.3 L2400,90 Z'];
 const waves=(front,cls='')=>`<div class="waves ${cls}" aria-hidden="true"><svg viewBox="0 0 2400 90" preserveAspectRatio="none"><path class="w1" d="${WAVES[0]}" fill="#7FCFCB"/><path class="w2" d="${WAVES[1]}" fill="#BFE6E3"/><path class="w3" d="${WAVES[2]}" fill="${front}"/></svg></div>`;
-const NAV=[['about','About'],['work','Our work'],['businesses','Businesses'],['map','Impact map'],['accountability','Accountability'],['contact','Contact'],['involved','Get involved']];
+const NAV=[['about','About'],['work','Our work'],['businesses','Businesses'],['map','Projects Map'],['accountability','Accountability'],['contact','Contact'],['involved','Get involved']];
 const pillarOf=r=>r.startsWith('work-')?'work':r;
 /* PHOTOS: SR&C's own photos (shared with consent for this website, December 2026), resized on our side to
    720 px (hero 880 px) and ~60% JPEG so each is 40-90 KB. Below-the-fold photos load lazily. */
@@ -690,7 +713,7 @@ function render(){
   document.querySelectorAll('.proto a').forEach(a=>a.classList.toggle('on',a.dataset.m===mode));
   $('#pnav').innerHTML=mode==='public'?NAV.map(([k,v])=>`<a href="#${k}" class="${pillarOf(r)===k?'on':''} ${k==='involved'?'cta':''}">${v}</a>`).join(''):'';
   $('#topbar').hidden=mode==='field';document.body.classList.toggle('fieldmode',mode==='field');$('#foot').hidden=$('#shore').hidden=mode!=='public';
-  const entered=U.route!==r;U.route=r;if(r!=='map')stopTour();
+  const entered=U.route!==r;U.route=r;
   disposeGoogleMap();
   $('#main').innerHTML=V[r]();
   document.querySelectorAll('a[href^="#"]').forEach(link=>{

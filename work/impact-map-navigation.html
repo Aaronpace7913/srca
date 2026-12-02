@@ -1,0 +1,144 @@
+<div id="srca-map-navigation-preview" class="viz-carousel viz-dotted-background" aria-label="Impact map navigation concepts">
+  <section data-variant="Left-side explorer" aria-label="Left-side explorer">
+    <div class="product" data-layout="sidebar">
+      <div class="product-heading"><span>Impact map</span><h2>See where we work</h2></div>
+      <div class="workspace">
+        <aside class="navigation" aria-label="Place navigation">
+          <div data-browse>
+            <h3>Explore places</h3>
+            <div data-places></div>
+          </div>
+          <article data-detail hidden aria-live="polite"></article>
+        </aside>
+        <div class="map-preview" aria-label="Google Maps area in the layout preview">
+          <span class="map-label">Map preview</span>
+          <div data-map-focus aria-live="polite"></div>
+          <div class="map-targets" aria-label="Preview map selections"><button type="button" data-hub="Honiara">Honiara · 7 places</button><button type="button" data-hub="Makira">Makira · 1 place</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section data-variant="Details below" aria-label="Details below" hidden>
+    <div class="product" data-layout="below">
+      <div class="product-heading"><span>Impact map</span><h2>See where we work</h2></div>
+      <div class="workspace">
+        <aside class="navigation" aria-label="Place navigation"><div data-browse><h3>Explore places</h3><div data-places></div></div></aside>
+        <div class="map-preview" aria-label="Google Maps area in the layout preview">
+          <span class="map-label">Map preview</span>
+          <div data-map-focus aria-live="polite"></div>
+          <div class="map-targets" aria-label="Preview map selections"><button type="button" data-hub="Honiara">Honiara · 7 places</button><button type="button" data-hub="Makira">Makira · 1 place</button></div>
+        </div>
+        <article data-detail aria-live="polite"></article>
+      </div>
+    </div>
+  </section>
+</div>
+<style>
+  #srca-map-navigation-preview .product{--sheet:light-dark(#fcfaf6,#182b30);--panel:light-dark(#fff,#20363b);--ink:light-dark(#19353c,#e7f1ef);--quiet:light-dark(#46616a,#abc4c2);--line:light-dark(#d9e2df,#3b585b);--water:light-dark(#dceff0,#1c4046);--selection:light-dark(#e4f2ef,#29504d);--panel-width:230px;box-sizing:border-box;background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:18px;font:normal 14px/1.45 system-ui,sans-serif;padding:16px;min-height:414px}
+  #srca-map-navigation-preview *{box-sizing:border-box}
+  #srca-map-navigation-preview [hidden]{display:none!important}
+  #srca-map-navigation-preview .product-heading{margin-bottom:12px}
+  #srca-map-navigation-preview .product-heading span,#srca-map-navigation-preview .map-label{color:var(--quiet);font-size:12px}
+  #srca-map-navigation-preview h2{font:500 26px/1.1 Georgia,serif;margin:0}
+  #srca-map-navigation-preview h3{font:500 17px/1.3 Georgia,serif;margin:0 0 6px}
+  #srca-map-navigation-preview p{margin:4px 0;color:var(--quiet)}
+  #srca-map-navigation-preview .workspace{display:grid;grid-template-columns:minmax(0,var(--panel-width)) minmax(0,1fr);gap:12px;align-items:stretch}
+  #srca-map-navigation-preview .navigation,#srca-map-navigation-preview [data-layout="below"] [data-detail]{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+  #srca-map-navigation-preview [data-layout="below"]{--panel-width:190px}
+  #srca-map-navigation-preview [data-layout="below"] [data-detail]{grid-column:1/-1}
+  #srca-map-navigation-preview details+details{margin-top:2px}
+  #srca-map-navigation-preview summary{padding:5px 0;font-weight:500}
+  #srca-map-navigation-preview .place{border:0;text-align:left;background:transparent;display:flex;align-items:center;gap:8px;width:100%;padding:5px 7px}
+  #srca-map-navigation-preview .place[aria-pressed="true"]{background:var(--selection)}
+  #srca-map-navigation-preview .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--focus);flex:none}
+  #srca-map-navigation-preview .map-preview{min-height:236px;border-radius:12px;position:relative;display:grid;align-content:center;justify-items:center;gap:12px;background:var(--water);text-align:center;padding:28px 12px 16px;color:var(--ink)}
+  #srca-map-navigation-preview .map-label{position:absolute;left:12px;top:8px}
+  #srca-map-navigation-preview [data-map-focus]{font-weight:500;display:flex;align-items:center;gap:7px}
+  #srca-map-navigation-preview .map-targets{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+  #srca-map-navigation-preview button{color:var(--ink);font:inherit;border-radius:7px;min-height:28px}
+  #srca-map-navigation-preview .map-targets button,[id="srca-map-navigation-preview"] .back{background:var(--panel);border:1px solid var(--line);padding:3px 8px}
+  #srca-map-navigation-preview .back{margin-bottom:8px}
+  #srca-map-navigation-preview .focus-label{display:flex;align-items:center;gap:7px;color:var(--quiet);font-size:12px}
+  @media(max-width:560px){#srca-map-navigation-preview .workspace{grid-template-columns:minmax(0,1fr)}#srca-map-navigation-preview .map-preview{grid-row:1;min-height:160px}#srca-map-navigation-preview .product{min-height:605px}}
+  @media(pointer:coarse){#srca-map-navigation-preview button,#srca-map-navigation-preview summary{min-height:44px}}
+</style>
+<script>
+  (() => {
+    const root = document.getElementById('srca-map-navigation-preview');
+    const colors = ['light-dark(#2e6fb0,#71adf0)', 'light-dark(#0e8f94,#4bc6c4)', 'light-dark(#c8323e,#f4838c)'];
+    const areas = ['Education', 'Clean water & shelter', 'Job creation'];
+    const places = [
+      ['School fees',0,'Honiara','School fees, uniforms, books, and supplies for families.'],
+      ['WASH stations',1,'Honiara','Water tanks, toilets, showers, and sinks at members’ homes.'],
+      ['Safe homes',1,'Honiara','Repairing and rebuilding homes.'],
+      ['Food support',1,'Honiara','Food for widows and single mothers who need support.'],
+      ['SR&C local team',2,'Honiara','Local staff and crews support SR&C’s programs.'],
+      ['Café / shave ice shop',2,'Honiara','A pilot led by the SR&C women’s team.'],
+      ['Farming & gardens',2,'Honiara','A farming pilot for local markets.'],
+      ['HER Project',2,'Makira','A possible pilot with World Vision.']
+    ];
+    for (const product of root.querySelectorAll('.product')) {
+      const state = {panelWidth: product.dataset.layout === 'sidebar' ? 230 : 190};
+      const sidebar = product.dataset.layout === 'sidebar';
+      const browse = product.querySelector('[data-browse]');
+      const list = product.querySelector('[data-places]');
+      const details = product.querySelector('[data-detail]');
+      const map = product.querySelector('[data-map-focus]');
+      let selected = null, hub = null;
+      function placeButton(place) {
+        const button = document.createElement('button');
+        button.type = 'button'; button.className = 'place';
+        button.setAttribute('aria-pressed', String(selected === place));
+        const dot = document.createElement('span');
+        dot.className = 'dot'; dot.style.setProperty('--focus', colors[place[1]]); dot.setAttribute('aria-hidden', 'true');
+        button.append(dot, place[0]);
+        button.addEventListener('click', () => {
+          selected = place; render();
+          if (sidebar) details.querySelector('button')?.focus();
+        });
+        return button;
+      }
+      function render() {
+        product.style.setProperty('--panel-width', state.panelWidth + 'px');
+        browse.hidden = sidebar && Boolean(selected);
+        list.replaceChildren();
+        const visiblePlaces = hub ? places.filter(p => p[2] === hub) : places;
+        areas.forEach((area,i) => {
+          const matches = visiblePlaces.filter(p => p[1] === i);
+          if (!matches.length) return;
+          const section = document.createElement('details');
+          section.open = Boolean(hub) || i === (selected?.[1] ?? 0);
+          const summary = document.createElement('summary'); summary.textContent = area;
+          section.append(summary, ...matches.map(placeButton)); list.append(section);
+        });
+        if (hub) {
+          const all = document.createElement('button');
+          all.type = 'button'; all.className = 'back'; all.textContent = 'All places';
+          all.onclick = () => { hub = null; selected = null; render(); };
+          list.prepend(all);
+        }
+        map.textContent = selected ? 'Centered on ' + selected[0] : hub ? 'Centered on ' + hub : 'Solomon Islands';
+        details.hidden = sidebar && !selected;
+        details.replaceChildren();
+        if (!selected) { details.textContent = 'Select a place to see details.'; return; }
+        if (sidebar) {
+          const back = document.createElement('button'); back.type = 'button'; back.className = 'back'; back.textContent = 'Back to places';
+          back.onclick = () => { selected = null; render(); list.querySelector('summary')?.focus(); };
+          details.append(back);
+        }
+        const heading = document.createElement('h3'); heading.textContent = selected[0];
+        const category = document.createElement('p'); category.className = 'focus-label'; category.textContent = areas[selected[1]] + ' · ' + selected[2];
+        const description = document.createElement('p'); description.textContent = selected[3];
+        details.append(heading,category,description);
+      }
+      product.querySelectorAll('[data-hub]').forEach(button => button.addEventListener('click', () => {
+        hub = button.dataset.hub; selected = hub === 'Makira' ? places[7] : null; render();
+      }));
+      render();
+      if (globalThis.Tweak) {
+        const tweak = new Tweak({container:product,onChange:render});
+        tweak.addSlider(state,'panelWidth',{label:'Navigation width',min:175,max:270,unit:'px'});
+      }
+    }
+  })();
+</script>
