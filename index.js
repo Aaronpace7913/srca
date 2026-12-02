@@ -38,7 +38,10 @@ app.locals.siteTitle = 'Solomon Rise & Care';
 
 // Elastic Beanstalk puts a load balancer in front of the app. Trusting it lets Express see the
 // real visitor IP (for rate limits) and know the original request was HTTPS (for secure cookies).
-app.set('trust proxy', 1);
+// On Elastic Beanstalk a request passes the load balancer and then nginx, so trust 2 hops to read
+// each visitor's own address. With 1, everyone looked like the load balancer and shared one
+// sign-in rate limit, so a few wrong codes from one person locked everybody out.
+app.set('trust proxy', +process.env.TRUST_PROXY_HOPS || (process.env.NODE_ENV === 'production' ? 2 : 1));
 
 // Allow Maps resources only when the browser integration is configured.
 const mapsHosts = googleMaps ? ['https://maps.googleapis.com', 'https://maps.gstatic.com', 'https://mapsresources-pa.googleapis.com'] : [];
