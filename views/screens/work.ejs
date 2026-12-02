@@ -13,7 +13,7 @@ const PILLAR_REEL=k=>(GALLERY[k]||[]).filter(([f])=>!(PILLAR_SHOW[k]||[]).slice(
 /* Success stories: real ones come from approved, consented story reports. Until a pillar has one,
    a placeholder card holds the space so the layout is ready. Staff can change its words in Site Content. */
 const STORY_SLOT={education:['education-2','A school story'],needs:['new-home-woman','A home and water story'],jobs:['field-officers','A first-job story']};
-const successStories=(k,st)=>`<section class="band alt"><div class="wrap"><p class="eyebrow">Success stories</p><h2>Lives changed, one family at a time</h2>
+const successStories=(k,st)=>`<section class="band alt stories-band"><div class="wrap"><p class="eyebrow">Success stories</p><h2 style="margin-bottom:4px">Lives changed, one family at a time</h2>
  <div class="stories" data-content-id="stories" data-content-order>
  ${st.map(e=>`<article class="story-card" data-content-id="${esc(e.id.toLowerCase())}">${(e.photos||[])[0]?`<img src="${esc(e.photos[0])}" alt="Photo shared with this story (with consent)" loading="lazy" decoding="async">`:''}
   <div class="in"><blockquote data-content-source="story/${esc(e.id)}/note">${esc(e.note)}</blockquote><p class="muted" data-content-protected>${esc(pname(e))} · ${e.date} · shared with consent</p></div></article>`).join('')}

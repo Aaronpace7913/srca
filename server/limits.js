@@ -18,6 +18,8 @@ module.exports = {
   staffWrites: make(1, n('STAFF_WRITE_LIMIT', 90), 'You’re going very fast. Please wait a minute and try again.', byPerson),
   // A donor's private conversation link: stops anyone guessing links.
   conversation: make(15, n('CONVERSATION_RATE_LIMIT', 60), 'Too many tries. Please wait a few minutes.'),
+  // Reading a conversation: the page checks for new messages every 10 seconds while it's open.
+  conversationRead: make(15, n('CONVERSATION_READ_LIMIT', 240), 'Too many tries. Please wait a few minutes.'),
   // Field app sync: phones retry by themselves, so allow plenty but not unlimited.
   field: make(1, n('FIELD_RATE_LIMIT', 60), 'Too many tries. Your reports are safe on the phone and will send soon.', byPerson),
 };

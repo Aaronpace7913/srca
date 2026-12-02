@@ -161,7 +161,7 @@ function editReport(cid){const q=S.queue.find(x=>x.cid===cid),src=q||myReports()
   lat:src.lat??null,lng:src.lng??null,approx:!!src.approx,gps:src.lat!=null?'kept':'off',date:src.date||today(),
   photos:q?[...(q.photos||[])]:[],oldPhotos:q?(q.photoStart||0):(src.photoCount||(src.photos||[]).length||0),voice:q?q.voice||null:null,
   edit:q?(q.edit?'sent':'queue'):'sent',wasStatus:q?null:src.status});
- f.si='check';U.rp=f;render();scrollTo(0,0)}
+ f.err=q?.problemDetail||'';f.si='check';U.rp=f;render();scrollTo(0,0)}
 function locate(){const f=U.rp;if(!f)return;f.gps='wait';paintGps();if(!navigator.geolocation){f.gps='off';return paintGps()}
  try{navigator.geolocation.getCurrentPosition(p=>{if(U.rp!==f)return;f.lat=+p.coords.latitude.toFixed(5);f.lng=+p.coords.longitude.toFixed(5);f.acc=Math.round(p.coords.accuracy);f.approx=false;f.gps='on';paintGps()},
   ()=>{if(U.rp===f){f.gps='off';paintGps()}},{timeout:15000,maximumAge:300000,enableHighAccuracy:true})}catch{f.gps='off';paintGps()}}
@@ -208,8 +208,8 @@ function stepBody(f,id){
  if(id==='date')return `<label class="sr" for="f-date">${ft('date')}</label><input id="f-date" type="date" data-fi="date" value="${f.date}" max="${today()}"><p class="hint">${ft('dateHint')}</p>`;
  if(id==='nums'){const nums=numsFor(f);return `<p class="hint" style="margin:0 0 6px">${ft('numsHint')}</p>${nums.map(([k,r])=>counter(k,r)).join('')}<label class="chk"><input type="checkbox" data-fc="est" ${f.est?'checked':''}>${ft('estimate')}</label>`}
  if(id==='story')return `<label class="sr" for="f-story">${ft('story')}</label><textarea data-fi="story" id="f-story" rows="7" placeholder="${ft('storyHint')}">${esc(f.story)}</textarea>
-   <p class="hint" style="margin:14px 0 8px">${ft('voice')}</p>${f.voice?`<audio controls src="${f.voice}" style="width:100%;margin-bottom:8px"></audio>`:''}
-   <button class="bigbtn ${U.rec?'rec':''}" data-f="rec">${FICO.story}<span>${U.rec?ft('stop'):f.voice?ft('recordAgain'):ft('record')}</span></button>`;
+   <p class="hint" style="margin:14px 0 8px">${ft('voice')} Audio is sent to OpenAI for transcription when the report syncs. Only record with the speaker’s permission.</p>${f.voice?`<audio controls src="${f.voice}" style="width:100%;margin-bottom:8px"></audio>`:''}
+   <button class="bigbtn ${U.rec?'rec':''}" data-f="rec">${FICO.story}<span>${U.rec?ft('stop'):f.voice?ft('recordAgain'):ft('record')}</span></button>${f.voice&&!U.rec?'<button class="ghost" data-f="removevoice">Remove recording</button>':''}`;
  if(id==='photos')return `<p class="hint" style="margin:0 0 12px">${ft('photosHint')}</p>${f.oldPhotos?`<p class="muted" style="margin:0 0 8px">${f.oldPhotos} ${ft('photosSent')}</p>`:''}
    ${f.photos.length?`<div class="thumbs">${f.photos.map((p,i)=>`<span><img src="${p}" alt="Photo ${i+1}"><button data-f="rmphoto" data-k="${i}" aria-label="Remove photo">×</button></span>`).join('')}</div>`:''}
    <label class="bigbtn" for="f-photo">${FICO.camera}<span>${f.photos.length?ft('addAnother'):ft('addPhoto')}</span></label><input id="f-photo" type="file" accept="image/*" capture="environment" multiple hidden>
@@ -291,6 +291,7 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-f]
   rmphoto(){f.photos.splice(+k,1);refreshF()},
   addperson(){f.people.push({name:'',agreed:false,child:false,guardian:''});refreshF();setTimeout(()=>document.getElementById('pp-'+(f.people.length-1))?.focus(),50)},
   rmperson(){f.people.splice(+k,1);refreshF()},
+  removevoice(){U.rp.voice=null;refreshF()},
   async rec(){if(U.rec){U.rec.stop();return}
    try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const r=new MediaRecorder(st,{audioBitsPerSecond:16000});const ch=[];r.ondataavailable=x=>ch.push(x.data);
     r.onstop=()=>{st.getTracks().forEach(t=>t.stop());const fr=new FileReader();fr.onload=()=>{f.voice=fr.result;U.rec=null;refreshF()};fr.readAsDataURL(new Blob(ch,{type:r.mimeType}))};

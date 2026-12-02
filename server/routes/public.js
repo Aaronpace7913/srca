@@ -114,7 +114,6 @@ const looksSpammy = t => /click here|crypto|viagra|casino|https?:\/\//i.test(t);
 
 router.post('/inquiries', formLimit, wrap(async (req, res) => {
   const b = req.body || {};
-  if (b.website) return res.json({ ok: true }); // honeypot: pretend success, store nothing
   const email = clean(b.email, 200).toLowerCase(), name = clean(b.name, 200), message = clean(b.message, 5000);
   const type = TYPES.includes(b.type) ? b.type : 'other';
   if (!name || !isEmail(email) || !message) return res.status(400).json({ error: 'Please add your name, a valid email and a message.' });
@@ -124,8 +123,12 @@ router.post('/inquiries', formLimit, wrap(async (req, res) => {
   const token = crypto.randomBytes(24).toString('base64url');
   // More spam checks: a form sent faster than a person can type, the same message twice, or one
   // email sending many messages in a day is quietly accepted but not stored again.
-  const typedFor = Date.now() - (+b.startedAt || 0);
-  if (b.startedAt && typedFor >= 0 && typedFor < 2500) return res.json({ ok: true });
+  // Bot signs: the hidden field is filled in, or the form was sent a moment after it was opened
+  // (measured on the visitor's own phone, so clocks don't matter). These are never thrown away:
+  // they are saved and marked as spam, so a real person caught by mistake can still be found.
+  const typedMs = +b.typedMs;
+  const bot = !!(b.hp || b.website) || (Number.isFinite(typedMs) && typedMs > 0 && typedMs < 1500);
+  const spam = bot || looksSpammy(message);
   const [recent] = await q(`SELECT count(*)::int AS n, bool_or(m.body = $2) AS same FROM inquiry i JOIN contact c USING (contact_id)
     JOIN inquiry_message m ON m.inquiry_id = i.inquiry_id AND m.staff_id IS NULL
     WHERE c.email = $1 AND i.created_at > now() - interval '1 day'`, [email, message]);
@@ -141,7 +144,7 @@ router.post('/inquiries', formLimit, wrap(async (req, res) => {
       RETURNING contact_id`, [email, name, clean(b.phone, 50), clean(b.org, 200), clean(b.country, 100), !!b.newsletter]);
     const [i] = await t(`INSERT INTO inquiry (contact_id, inquiry_type, giving_range, university_program, source_page, is_spam, access_token)
       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING inquiry_id`,
-      [c.contact_id, type, clean(b.giving, 50) || null, clean(b.university, 200) || null, clean(b.source, 50) || '#contact', looksSpammy(message), token]);
+      [c.contact_id, type, clean(b.giving, 50) || null, clean(b.university, 200) || null, clean(b.source, 50) || '#contact', spam, token]);
     for (const p of pillars) await t('INSERT INTO inquiry_pillar (inquiry_id, pillar_id) SELECT $1, pillar_id FROM pillar WHERE code=$2', [i.inquiry_id, p]);
     for (const s of support) await t('INSERT INTO inquiry_support (inquiry_id, support_type) VALUES ($1,$2)', [i.inquiry_id, s]);
     await t('INSERT INTO inquiry_message (inquiry_id, body) VALUES ($1,$2)', [i.inquiry_id, message]);
@@ -153,7 +156,8 @@ router.post('/inquiries', formLimit, wrap(async (req, res) => {
   res.json({ ok: true, id: 'Q-' + out.inquiry_id, token });
   // Emails go out after answering, so a slow or failed email never loses the message.
   if (!notify.ready()) await q('UPDATE inquiry_message SET email_error=$2 WHERE message_id=$1', [out.autoId, 'Email is not set up, so this shows only on their private link.']);
-  if (notify.ready() && !looksSpammy(message)) {
+  else if (spam) await q('UPDATE inquiry_message SET email_error=$2 WHERE message_id=$1', [out.autoId, 'Not emailed because this looks like spam.']);
+  if (notify.ready() && !spam) {
     notify.inquiryReceived({ to: email, name, token })
       .then(() => q('UPDATE inquiry_message SET emailed_at=now() WHERE message_id=$1', [out.autoId]))
       .catch(e => { console.warn('Inquiry confirmation email failed:', e.message);
@@ -165,7 +169,7 @@ router.post('/inquiries', formLimit, wrap(async (req, res) => {
 }));
 
 // The donor's private conversation page (the token in the emailed link is the only key).
-router.get('/conversation/:token', limits.conversation, wrap(async (req, res) => {
+router.get('/conversation/:token', limits.conversationRead, wrap(async (req, res) => {
   const [i] = await q(`SELECT i.inquiry_id, c.email, su.full_name AS owner FROM inquiry i JOIN contact c USING (contact_id)
     LEFT JOIN staff_user su ON su.staff_id = i.owner_id WHERE i.access_token=$1`, [req.params.token]);
   if (!i) return res.status(404).json({ error: 'This link is not valid.' });
@@ -225,6 +229,18 @@ router.post('/applications', formLimit, docLimit, wrap(async (req, res) => {
   await q(`INSERT INTO university_application (problem_id, team_name, contact_email, pitch, university, doc_name, doc_mime, doc_size, doc_pages, doc_data)
     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, [pid, team, contact, pitch, uni || null, doc.name, doc.mime, doc.buf.length, doc.pages, doc.buf]);
   res.json({ ok: true });
+}));
+
+// One-click unsubscribe from donor updates (the link at the bottom of each update).
+router.get('/unsubscribe', limits.conversation, wrap(async (req, res) => {
+  const t = clean(String(req.query.t || ''), 100);
+  const page = (h, p) => res.type('html').send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${h} - Solomon Rise &amp; Care</title>
+<body style="font-family:Arial,sans-serif;max-width:520px;margin:60px auto;padding:0 20px;color:#1d2b36;line-height:1.55"><h1 style="color:#1a5e7a">${h}</h1><p>${p}</p><p><a href="/" style="color:#c8323e">Go to srcasolomon.org</a></p></body>`);
+  if (t === 'test') return page('This was a test', 'In a real update, this link stops further updates.');
+  const r = t ? await q('UPDATE contact SET unsubscribed_at=COALESCE(unsubscribed_at, now()) WHERE unsub_token=$1 RETURNING contact_id', [t]) : [];
+  if (!r.length) return page('Link not recognised', 'This unsubscribe link is not valid. If you keep getting updates, reply to us from the contact page.');
+  await q(`INSERT INTO audit_log (staff_id, action, detail) VALUES (NULL, 'Donor unsubscribed from updates', $1)`, ['contact #' + r[0].contact_id]);
+  page('You’re unsubscribed', 'You won’t get any more donor updates from Solomon Rise &amp; Care. Thank you for your support.');
 }));
 
 // External API (IS 403): live US dollar -> Solomon Islands dollar rate for donors.
