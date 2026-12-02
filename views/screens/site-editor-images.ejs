@@ -146,6 +146,11 @@ function positionImageTools(){
   const radius=getComputedStyle(image.closest('.hshow')||image).borderRadius;
   Object.assign(outline.style,{left:box.left+'px',top:box.top+'px',width:box.right-box.left+'px',
    height:box.bottom-box.top+'px',borderRadius:radius});
+  /* A Delete / Restore button on every photo, so deleting doesn't need the photo selected first. */
+  const f=imageFields.get(image);
+  if(f?.hiddenKey&&box.right-box.left>70&&box.bottom-box.top>40){const removed=!!contentValue(f.hiddenKey),del=document.createElement('button');
+   del.type='button';del.tabIndex=-1;del.className='ed-image-del'+(removed?' on':'');del.dataset.editor='image-remove-key';del.dataset.editorKey=f.hiddenKey;del.dataset.editorLabel=f.original.alt||'Website photo';
+   del.textContent=removed?'Restore':'Delete';outline.append(del)}
   outlines.push(outline);
  }
  layer.replaceChildren(...outlines);

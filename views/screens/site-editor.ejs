@@ -659,6 +659,9 @@ async function editorAction(button){
   editor.fields.set(f.hiddenKey,{key:f.hiddenKey,type:'hidden',label:(removed?'Restore photo · ':'Delete photo · ')+(f.original.alt||'Website photo'),original:null});
   clearImageSelection();await updateDraft(f.hiddenKey,removed?null:true);editor.message=removed?'Photo restored in your draft':'Photo deleted in your draft. It disappears from the site when published.';renderEditor();return}
  if(action==='reorder'){await saveInline();clearImageSelection();editor.picking=true;editor.imageMode=false;editor.selection=key;editor.collection=null;editor.browsing=true;renderEditor();$('#site-editor-ui')?.scrollIntoView?.({block:'nearest'});return}
+ if(action==='image-remove-key'){const removed=!!contentValue(key);clearImageSelection();
+  editor.fields.set(key,{key,type:'hidden',label:(removed?'Restore photo · ':'Delete photo · ')+(button.dataset.editorLabel||'Website photo'),original:null});
+  await updateDraft(key,removed?null:true);editor.message=removed?'Photo restored in your draft':'Photo deleted in your draft. It disappears from the site when published.';renderEditor();return}
  if(action==='toggle-remove'){const removed=!!contentValue(key);await updateDraft(key,removed?null:true);editor.message=removed?'Restored in your draft':'Deleted in your draft. It disappears from the site when published.';renderEditor();return}
  if(action==='image-import')return addWebsitePhotos();
  if(action==='image-more')return loadPhotoLibrary(key);
