@@ -690,8 +690,8 @@ button.map-detail-back:hover,button.map-detail-back:focus-visible{background:var
 .map-report-results b{color:var(--mute);font-size:11px;letter-spacing:.05em;text-transform:uppercase}
 .map-report-results span{color:var(--ink);font-weight:650}
 .map-report-note{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--mute)}
-.map-report-photos{display:grid;gap:8px;margin-top:10px}
-.map-report-photos img{display:block;width:100%;height:clamp(120px,15vw,150px);object-fit:contain;border-radius:10px;background:var(--sand)}
+.map-report-photos{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(72px,1fr);gap:8px;margin-top:10px;overflow-x:auto}
+.map-report-photos img{display:block;width:100%;min-width:0;height:clamp(90px,12vw,130px);object-fit:contain;border-radius:10px;background:var(--sand)}
 .map-steps{margin-top:12px;justify-content:space-between}
 .google-map{position:absolute;inset:0;visibility:hidden}
 .google-active .google-map{visibility:visible}
