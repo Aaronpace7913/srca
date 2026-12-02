@@ -102,12 +102,19 @@ function qDetail(q){const dis=can('editor')?'':'disabled',mine=q.owner===U.user,
    <div class="row" style="gap:6px;flex-wrap:nowrap"><input id="note" placeholder="Add a note" aria-label="Note for other staff" style="flex:1;min-width:0"><button class="sm" data-act="note" data-id="${q.id}" ${dis}>Add</button></div></section>
  </aside></div>`}
 const RSTAT=[['pending','Pending'],['approved','Approved'],['rejected','Rejected']];
-const reviewCard=(e,dis)=>`<div class="card" style="margin:12px 0"><div class="row" style="justify-content:space-between;align-items:flex-start"><div style="flex:1;min-width:220px"><b>${esc(pname(e))}</b>${!e.ref&&e.placeLabel?' <span class="tag warn">New place</span>':''}${e.edited?' <span class="tag">Edited</span>':''} · ${esc(kindLabel(e.type))} · ${e.date}${e.pillar?' · '+esc(P[e.pillar]||e.pillar):''}<br>${mline(e.m)}${e.note?'<br>'+esc(e.note):''}
+const reviewCard=(e,dis)=>`<div class="card" data-report-review style="margin:12px 0"><div class="row" style="justify-content:space-between;align-items:flex-start"><div style="flex:1;min-width:220px"><b>${esc(pname(e))}</b>${!e.ref&&e.placeLabel?' <span class="tag warn">New place</span>':''}${e.edited?' <span class="tag">Edited</span>':''} · ${esc(kindLabel(e.type))} · ${e.date}${e.pillar?' · '+esc(P[e.pillar]||e.pillar):''}<br>${mline(e.m)}${e.note?'<br>'+esc(e.note):''}
  <div class="muted">${e.id} · recorded by ${esc(e.by)} · ${e.lat!=null?`GPS ${(+e.lat).toFixed(3)}, ${(+e.lng).toFixed(3)}${e.approx?' (project location; phone GPS wasn’t available)':''}`:'no location'}</div>
  ${(e.people&&e.people.length)?`<div class="muted">Consent: ${e.people.map(p=>`${esc(p.name)} ${p.agreed?'✓ agreed':'✗ not agreed'}${p.child?` (under 18; guardian: ${esc(p.guardian||'—')})`:''}`).join(' · ')}</div>`:e.consentBy?`<div class="muted">Consent: ${esc(e.consentBy)}</div>`:''}</div>
  <div class="review-acts"><span class="tag ${e.status==='approved'?'ok':e.status==='rejected'?'bad':'warn'}">${e.status==='approved'?'Approved · on the public site':e.status==='rejected'?'Rejected':'Waiting for review'}</span>
-  <div class="row" style="gap:6px">${e.status!=='approved'?`<button class="sm ok" data-act="approve" data-id="${e.id}" ${dis}>Approve</button>`:''}${e.status!=='rejected'?`<button class="sm bad" data-act="reject" data-id="${e.id}" ${dis}>Mark as rejected</button>`:''}${e.status!=='pending'?`<button class="sm ghost" data-act="unreview" data-id="${e.id}" ${dis}>Back to waiting</button>`:''}</div></div></div>
- <div class="row" style="margin-top:8px">${(e.photos||[]).map(s=>`<img class="thumb" src="${s}" alt="Field photo">`).join('')}${e.voice?`<audio controls src="${e.voice}" style="max-width:260px"></audio>`:''}</div></div>`;
+  <div class="row" style="gap:6px">${U.api||e.status!=='approved'?`<button class="sm ok" data-act="approve" data-id="${e.id}" ${dis}>${e.status==='approved'?'Save publishing choices':'Approve'}</button>`:''}${e.status!=='rejected'?`<button class="sm bad" data-act="reject" data-id="${e.id}" ${dis}>Mark as rejected</button>`:''}${e.status!=='pending'?`<button class="sm ghost" data-act="unreview" data-id="${e.id}" ${dis}>Back to waiting</button>`:''}</div></div></div>
+ ${U.api&&e.story?`<label class="row" style="margin-top:12px"><input type="checkbox" data-post-story ${e.postToStories?'checked':''} ${dis}>Post to Success Stories</label>`:''}
+ ${e.photos?.length?`<h2 class="as-h3" style="margin-top:16px">Report photos (${e.photos.length})</h2>
+  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:12px">${e.photos.map((src,index)=>{
+    const photoId=Number(src.split('/').at(-1));
+    return `<div><a href="${esc(src)}" target="_blank" rel="noopener" aria-label="Open photo ${index+1} at full size"><img src="${esc(src)}" alt="Report photo ${index+1}" loading="lazy" style="width:100%;aspect-ratio:4/3;object-fit:contain"></a>
+      ${U.api?`<label class="row"><input type="checkbox" data-map-photo="${photoId}" ${e.mapPhotoIds?.includes(photoId)?'checked':''} ${dis}>Show photo ${index+1} on map</label>`:''}</div>`;
+  }).join('')}</div>`:''}
+ <div class="row" style="margin-top:8px">${e.voice?`<audio controls src="${e.voice}" style="max-width:260px"></audio>`:''}</div></div>`;
 function reportConsent(e){
   const c=S.consents.find(item=>item.entry===e.id);
   if(!c)return '<p class="muted">No consent recorded.</p>';

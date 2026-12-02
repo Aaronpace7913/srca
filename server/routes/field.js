@@ -24,9 +24,14 @@ router.get('/places', requireStaff, wrap(async (req, res) => {
 
 router.post('/entries', requireStaff, wrap(async (req, res) => {
   const items = Array.isArray(req.body.entries) ? req.body.entries.slice(0, 50) : [];
-  const saved = [], duplicates = [], rejected = [], photos = [], problems = {};
+  const saved = [], duplicates = [], rejected = [], problems = {};
   for (const e of items) {
     if (!UUID.test(String(e.cid)) || !TYPES.includes(e.type) || !/^\d{4}-\d{2}-\d{2}$/.test(String(e.date))) { rejected.push(e.cid); continue; }
+    if (e.photos != null && (!Array.isArray(e.photos) || e.photos.length > 10)) {
+      rejected.push(e.cid);
+      problems[e.cid] = 'Choose up to 10 photos for this report.';
+      continue;
+    }
     const hasMedia = (e.photos || []).length || e.oldPhotos || e.type === 'story' || e.voice;
     const people = consentPeople(e);
     // Consent is recorded for each person shown when there are photos or a story;
@@ -56,7 +61,7 @@ router.post('/entries', requireStaff, wrap(async (req, res) => {
     }
     e._people = people;
     const result = await tx(async t => {
-      if (e.edit) return editEntry(t, req, e, hasMedia, photos);
+      if (e.edit) return editEntry(t, req, e, hasMedia);
       // A listed place (ref) or a place the field worker typed in (placeLabel + focus area).
       const [place] = e.ref ? await t('SELECT place_id FROM place WHERE code=$1', [String(e.ref)]) : [];
       const label = clean(e.placeLabel, 200);
@@ -73,13 +78,11 @@ router.post('/entries', requireStaff, wrap(async (req, res) => {
         await t('INSERT INTO entry_metric (entry_id, metric_id, value) SELECT $1, metric_id, $3 FROM metric WHERE code=$2', [id, code, num(v)]);
       }
       if (hasMedia) await saveConsent(t, id, e);
-      (e.photos || []).slice(0, 6).forEach((p, i) => photos.push([id, p, i]));
+      for (const [i, data] of (e.photos || []).entries()) await savePhoto(id, data, 'p' + i, t);
       return 'saved';
     });
     ({ saved, duplicates, rejected })[result === 'saved' ? 'saved' : result === 'duplicate' ? 'duplicates' : 'rejected'].push(e.cid);
   }
-  // Photos are stored after the report itself, so a slow photo never blocks the numbers.
-  for (const [id, dataUrl, i] of photos) await savePhoto(id, dataUrl, 'p' + i);
   const edits = items.filter(e => e.edit && saved.includes(e.cid)).length;
   if (saved.length) await audit(req, 'Field reports synced', `${saved.length - edits} new, ${edits} edited, ${duplicates.length} already had`);
   res.json({ saved, duplicates, rejected, problems });
@@ -109,7 +112,7 @@ async function transcribeStory(voice) {
 
 // Change a report that already synced. Allowed for the person who wrote it, or an editor/admin.
 // The edit goes back to "pending" so a reviewer checks it before the public numbers change.
-async function editEntry(t, req, e, hasMedia, photos) {
+async function editEntry(t, req, e, hasMedia) {
   const [fe] = await t('SELECT entry_id, recorded_by, review_status FROM field_entry WHERE client_id=$1 FOR UPDATE', [e.cid]);
   if (!fe) return 'rejected';
   const me = req.session.staff;
@@ -118,8 +121,10 @@ async function editEntry(t, req, e, hasMedia, photos) {
   const label = clean(e.placeLabel, 200);
   if (!place && !label) return 'rejected';
   const acts = (Array.isArray(e.activities) ? e.activities : []).filter(a => ACTIVITIES.includes(a));
+  const start = Math.max(0, parseInt(e.photoStart, 10) || 0);
+  if ((e.photos || []).length && start + e.photos.length > 10) return 'rejected';
   await t(`UPDATE field_entry SET place_id=$2, place_label=$3, pillar_id=(SELECT pillar_id FROM pillar WHERE code=$4), activities=$5, entry_type=$6,
-      entry_date=$7, latitude=$8, longitude=$9, location_approx=$11, note=$10, review_status='pending', reviewed_by=NULL, reviewed_at=NULL, updated_at=now()
+      entry_date=$7, latitude=$8, longitude=$9, location_approx=$11, note=$10, review_status='pending', post_to_stories=FALSE, reviewed_by=NULL, reviewed_at=NULL, updated_at=now()
     WHERE entry_id=$1`,
     [fe.entry_id, place ? place.place_id : null, place ? null : label, place ? null : (PILLARS.includes(e.pillar) ? e.pillar : null), acts, e.type, e.date, num(e.lat), num(e.lng), clean(e.note, 4000) || null, !!e.approx]);
   await t('DELETE FROM entry_metric WHERE entry_id=$1', [fe.entry_id]);
@@ -129,8 +134,7 @@ async function editEntry(t, req, e, hasMedia, photos) {
   }
   if (hasMedia) await saveConsent(t, fe.entry_id, e);
   // New photos are numbered after the ones already sent, so a retried edit can't add the same photo twice.
-  const start = Math.max(0, Math.min(50, parseInt(e.photoStart, 10) || 0));
-  (e.photos || []).slice(0, 6).forEach((p, i) => photos.push([fe.entry_id, p, start + i]));
+  for (const [i, data] of (e.photos || []).entries()) await savePhoto(fe.entry_id, data, 'p' + (start + i), t);
   return 'saved';
 }
 
@@ -179,12 +183,12 @@ router.post('/entries/:cid/photos', requireStaff, wrap(async (req, res) => {
 }));
 
 const num = v => (v === '' || v == null || isNaN(+v) ? null : +v);
-async function savePhoto(entryId, dataUrl, clientPhotoId) {
+async function savePhoto(entryId, dataUrl, clientPhotoId, query = q) {
   const m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(dataUrl || ''));
   if (!m) return;
   const buf = Buffer.from(m[2], 'base64');
   if (buf.length > 1.5e6) return; // the phone shrinks photos first; anything this big is a mistake
-  await q(`INSERT INTO photo (entry_id, client_photo_id, mime_type, data) VALUES ($1,$2,$3,$4)
+  await query(`INSERT INTO photo (entry_id, client_photo_id, mime_type, data) VALUES ($1,$2,$3,$4)
     ON CONFLICT (entry_id, client_photo_id) DO NOTHING`, [entryId, clientPhotoId, m[1], buf]);
 }
 
