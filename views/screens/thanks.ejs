@@ -1,1 +1,7 @@
-V.thanks=()=>`<section class="band"><div class="wrap form"><h1>Thank you!</h1><p>${esc(U.lastOwner||'Someone from our team in Honiara')} will reply within 2 business days. We’ve emailed you a private link to this conversation.</p><a class="btn" href="#conversation">Open my conversation</a><h3 style="margin-top:24px">Email preview</h3><pre>${esc(U.lastReply||'')}</pre></div></section>`;
+/* After the contact form: what happens next, and a button straight into the private conversation. */
+V.thanks=()=>{const link=U.token?`/conversation?c=${encodeURIComponent(U.token)}`:'';
+ return `<section class="band"><div class="wrap form thanks"><div class="thanks-ic" aria-hidden="true">✓</div><h1>Thank you! Your message is sent.</h1>
+ <p class="lead">${esc(U.lastOwner||'Someone from our team in Honiara')} will reply within 2 business days.</p>
+ <ol class="thanks-steps"><li><b>Check your email.</b> We sent you a private link to this conversation.</li><li><b>We reply there.</b> You’ll get an email each time we write.</li><li><b>Write back any time</b> from the link or the button below.</li></ol>
+ ${link?`<a class="btn" href="${esc(link)}" style="width:100%;text-align:center">Open my conversation</a><p class="muted" style="font-size:14px;margin:10px 0 0">Bookmark that page. Only people with the link can see it.</p>`:'<p class="muted">Use the link in your email to see your conversation.</p>'}
+ </div></section>`};
