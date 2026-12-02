@@ -1075,6 +1075,14 @@ function screenPath(screen){
 }
 const TITLES={home:'Solomon Rise & Care',admin:'Staff admin',field:'SR&C Field',about:'About us',work:'Our work',businesses:'SR&C businesses',map:'Projects map',accountability:'Accountability',contact:'Contact us',involved:'Get involved',projects:'University projects',privacy:'Privacy'};
 function updateScreen(){render();scrollTo(0,0)}
+function renderAdminTab(){
+  const top={top:0,left:0,behavior:'instant'};
+  window.scrollTo(top);
+  render();
+  requestAnimationFrame(()=>{
+    if(currentScreen()==='admin')window.scrollTo(top);
+  });
+}
 function navigate(screen){
   if(SITE_EDIT&&editorNavigationLocked())return;
   if(SITE_EDIT&&editorPages.includes(screen)){editor.view='site';editor.selection=null;editor.collection=null;editor.picking=false;editor.imageMode=false}
@@ -1108,7 +1116,7 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-ac
    siterm(){const k=b.dataset.k;const r=S.site[k].splice(+b.dataset.i,1)[0];log(`Removed from ${k}: ${Object.values(r)[0]}`);render()},
    accm(){U.accm=b.dataset.k;render();$('[data-act="accm"].on')?.focus({preventScroll:true})},
    focus(){ev.preventDefault();U.focus=i;navigate('map')},
-   tab(){U.tab=b.dataset.tab;U.open=null;U.openReport=null;if(currentScreen()==='admin')updateScreen();else render()},
+   tab(){U.tab=b.dataset.tab;U.open=null;U.openReport=null;if(currentScreen()==='admin')renderAdminTab();else render()},
    'open-report'(){U.tab='review';U.openReport=i;render();scrollTo(0,0);$('#main h1')?.focus()},
    'report-list'(){U.openReport=null;render();$('#main h1')?.focus()},
    'report-sort'(){const key=b.dataset.k;reportFilters.direction=reportFilters.sort===key?-reportFilters.direction:1;reportFilters.sort=key;render();document.getElementById('sort-'+key)?.focus()},
@@ -1386,7 +1394,7 @@ document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.
   ev.preventDefault();ev.stopImmediatePropagation();
   try{
    await H[a]();
-   if(a==='tab'&&currentScreen()==='admin')updateScreen();
+   if(a==='tab'&&currentScreen()==='admin')renderAdminTab();
    else if(!['csv','sync','restore','site-history-action'].includes(a)){
     if(!['tab','nlTest','qview','aiDraft','useBackup','toSignup','toLogin','resendMail','codesDone','printCodes','newCodes','forgetPhones','resetMfa','staffOff'].includes(a))await refresh();
     else render();
