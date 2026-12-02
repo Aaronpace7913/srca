@@ -159,9 +159,11 @@ const editorApi=async(method,path='',body)=>{
 async function openSiteEditor(){
  try{
   editor.info=await editorApi('GET');
-  await Promise.all([loadPublic(),openDraft('mine')]);
-  const view=new URLSearchParams(location.search).get('view');
-  if(view==='history')editor.view='history';
+  const params=new URLSearchParams(location.search);
+  const view=params.get('view');
+  const owner=view==='review'&&/^\d+$/.test(params.get('draft')||'')?params.get('draft'):'mine';
+  await Promise.all([loadPublic(),openDraft(owner)]);
+  if(view==='history'||view==='review')editor.view=view;
   if(view==='fields')editor.picking=editor.browsing=true;
   editor.ready=true;
  }catch(error){editor.error=error.status===401?'Sign in to the staff admin site to open Edit Mode.':error.message}
@@ -223,6 +225,17 @@ function editorTool(action,label,attributes=''){
   <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8"
    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${editorIcons[action]}</svg></button>`;
 }
+function siteHistoryHTML(info,{inAdmin=false}={}){
+ const action=(key,label,value)=>inAdmin?adminHistoryButton(key,label,value):editorButton(key,label,editorKey(value));
+ return `${info.canPublish?`<h2>Submitted drafts</h2>${info.drafts.map(d=>`<div class="ed-change row">
+  <span>${esc(d.name)} · ${esc(editorDate(d.date))}</span>${inAdmin?
+   `<a class="btn sm ghost" href="/site-editor?view=review&amp;draft=${encodeURIComponent(d.id)}">Review draft</a>`:
+   editorButton('open-draft','Review draft',editorKey(d.id))}</div>`).join('')||'<p>No drafts awaiting review.</p>'}`:''}
+  ${inAdmin?'':editorButton('mine','Open my draft')}<h2>Published versions</h2>
+  ${info.history.map(h=>`<details class="ed-change"><summary><strong>${esc(h.title||'Version '+h.id)}</strong> · ${esc(editorDate(h.date))} · published by ${esc(h.publisher||'Former staff')}</summary>
+   <p>Draft by ${esc(h.author||'Former staff')}</p><ul>${Object.entries(h.changes).map(([key,c])=>`<li><b>${esc(c.label)}</b> · ${esc(showValue(c.before,key,c.displayBase,c.choices))} → ${esc(showValue(c.after,key,'Default',c.choices))}</li>`).join('')}</ul>
+   ${action('restore','Revert this version in my draft',h.id)}</details>`).join('')||'<p>No versions published in Edit Mode yet.</p>'}${missionArchive(info.mission,action)}`;
+}
 function renderEditor(){
  const bar=$('#site-editor-bar'),ui=$('#site-editor-ui'),main=$('#main');
  if(!editor.ready){
@@ -252,15 +265,9 @@ function renderEditor(){
   disposeGoogleMap();$('#pnav').innerHTML='';$('#foot').hidden=$('#shore').hidden=true;ui.hidden=true;
   $('#menubtn').hidden=true;
   $('#site-editor-notice').textContent='';
-  const history=editor.info.history;
   main.innerHTML=`<section class="band ed-review"><div class="wrap">
    <p class="ed-view-status" role="status">${esc(editor.message||'')}</p>
-   ${editor.view==='history'?`<h1>Drafts and history</h1>
-    ${editor.info.canPublish?`<h2>Submitted drafts</h2>${editor.info.drafts.map(d=>`<div class="ed-change row"><span>${esc(d.name)} · ${esc(editorDate(d.date))}</span>${editorButton('open-draft','Review draft',editorKey(d.id))}</div>`).join('')||'<p>No drafts awaiting review.</p>'}`:''}
-    ${editorButton('mine','Open my draft')}<h2>Published versions</h2>
-    ${history.map(h=>`<details class="ed-change"><summary><strong>${esc(h.title||'Version '+h.id)}</strong> · ${esc(editorDate(h.date))} · published by ${esc(h.publisher||'Former staff')}</summary>
-     <p>Draft by ${esc(h.author||'Former staff')}</p><ul>${Object.entries(h.changes).map(([key,c])=>`<li><b>${esc(c.label)}</b> · ${esc(showValue(c.before,key,c.displayBase,c.choices))} → ${esc(showValue(c.after,key,'Default',c.choices))}</li>`).join('')}</ul>
-     ${editorButton('restore','Revert this version in my draft',editorKey(h.id))}</details>`).join('')||'<p>No versions published in Edit Mode yet.</p>'}${missionArchive()}`:
+   ${editor.view==='history'?`<h1>Drafts and history</h1>${siteHistoryHTML(editor.info)}`:
    `<a class="ed-review-back" href="${screenPath(currentScreen())}" data-editor="site"><span aria-hidden="true">←</span> Continue editing</a>
     <div class="ed-review-heading"><h1>Review changes</h1><p>${esc(title)} · ${count} ${count===1?'change':'changes'}</p></div>
     ${editorBody()||'<p>Changes you save while editing will appear here.</p>'}
@@ -295,14 +302,13 @@ function blockEditorNavigation(event){
  editor.navigationNoticeTimer=setTimeout(()=>{notice.textContent=''},4000);
 }
 
-function missionArchive(){
- const archive=editor.info.mission;
+function missionArchive(archive,action){
  if(!archive?.draft&&!archive?.history.length)return '';
  return `<h2>Mission archive</h2>
   ${archive.draft?`<details class="ed-change"><summary>Draft from the previous editor</summary><p>${esc(archive.draft)}</p>
-   ${editorButton('import-mission','Copy into my draft',editorKey('draft'))}</details>`:''}
+   ${action('import-mission','Copy into my draft','draft')}</details>`:''}
   ${archive.history.map((record,index)=>`<details class="ed-change"><summary>${esc(editorDate(record.date))} · ${esc(record.author||'Former staff')}</summary>
-   <p>${esc(record.text)}</p>${editorButton('import-mission','Copy into my draft',editorKey(index))}</details>`).join('')}`;
+   <p>${esc(record.text)}</p>${action('import-mission','Copy into my draft',index)}</details>`).join('')}`;
 }
 const editorLists={
  contacts:{label:'Contact people',fields:{name:'Name',role:'Role',email:'Email',for:'Contact categories'}},
@@ -607,7 +613,7 @@ function openPublishDialog(){
 async function publishEditorDraft(title){
  await editorApi('POST','/publish/'+editor.owner,{revision:editor.draft.revision,title});
  $('#site-editor-publish').close();
- location.assign(adminExit()+'?tab=settings');
+ location.assign(adminExit()+'?tab=site');
 }
 async function editorAction(button){
  const action=button.dataset.editor,key=button.dataset.editorKey;

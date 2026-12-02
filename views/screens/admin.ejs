@@ -1,29 +1,38 @@
 /* ============ STAFF ADMIN ============ */
-const TABS=[['today','Today'],['inbox','Inquiries'],['review','Field Reports'],['university','University'],['ai','AI Tools'],['audit','Audit Log'],['settings','Settings']];
-const SETTINGS=['settings','content','account'];
+const TABS=[['today','Today'],['inbox','Inquiries'],['review','Field Reports'],['university','University'],['site','Edit website'],['team','Team & account'],['ai','AI Tools'],['audit','Audit Log']];
+const TAB_ALIAS={settings:'team',account:'team',content:'site'};
+const ROLE_INFO={admin:['Admin','Can do everything, including staff accounts and exports.'],editor:['Editor','Can approve reports, answer inquiries and publish website changes.'],viewer:['Viewer','Can view staff pages and send website drafts for review.'],field:['Field app only','Can send field reports.']};
+const roleBadge=r=>`<span class="role-pill role-${esc(r||'viewer')}">${esc((ROLE_INFO[r]||[r])[0])}</span>`;
 const reportFilters={status:'',program:'',from:'',to:'',sort:'date',direction:-1};
 const staffReports=()=>U.api?(U.reports||[]):S.entries.filter(e=>e.type!=='baseline');
 const reportProgram=e=>e.pillar||PLACES.find(p=>p.id===e.ref)?.pillar||'unassigned';
 const reportProgramLabel=e=>P[reportProgram(e)]||'Unassigned';
-const counts=()=>({today:todo().length,inbox:S.inquiries.filter(q=>q.status==='New'||lastFrom(q).from==='donor'&&q.status!=='Closed').length,review:S.entries.filter(e=>e.status==='pending'||e.conflict).length});
+const counts=()=>({today:todo().length,inbox:S.inquiries.filter(q=>q.status==='New'||lastFrom(q).from==='donor'&&q.status!=='Closed').length,review:S.entries.filter(e=>e.status==='pending'||e.conflict).length,university:S.apps.filter(a=>a.status==='Submitted').length});
 V.admin=()=>{
   if(!U.user)return `<div class="demo-note"><b>Demo.</b> Any email and password work here, and the data is sample data kept in this browser. The real Staff admin is at <a href="https://srcasolomon.org/#admin">srcasolomon.org</a>.</div><section class="band"><div class="wrap form" style="max-width:440px"><h1>Staff login</h1><p class="muted">For SR&amp;C staff and board. Donors don’t need an account.</p>
   ${!U.mfa?`<form data-form="login"><label for="l-e">Work email</label><input id="l-e" name="email" type="email" value="staff@srca.example" required autocomplete="username"><label for="l-p">Password</label><input id="l-p" name="pw" type="password" value="demo-password" required autocomplete="current-password">
   <label for="l-r">Role (prototype only)</label><select id="l-r" name="role"><option value="admin">Admin — everything, incl. exports</option><option value="editor">Editor — approve and publish</option><option value="viewer">Viewer — read only</option></select><button style="margin-top:16px;width:100%">Continue</button></form>`
   :`<form data-form="mfa"><p>Enter the 6-digit code from your authenticator app.</p><label for="l-c">Code</label><input id="l-c" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required><p class="muted">Prototype code: 482913</p><button style="width:100%">Verify</button></form>`}</div></section>`;
-  const c=counts();
-  return `${U.api?'':`<div class="demo-note"><b>Demo with sample data.</b> Changes here stay in this browser only. The real Staff admin, with SR&amp;C’s database, is at <a href="https://srcasolomon.org/#admin">srcasolomon.org</a>.</div>`}<section class="band admin-band"><div class="wrap side"><nav aria-label="Admin">${TABS.map(([k,v])=>`<button data-act="tab" data-tab="${k}" class="${(U.tab===k||k==='settings'&&SETTINGS.includes(U.tab))?'on':''}">${v}${c[k]?`<span class="count">${c[k]}</span>`:''}</button>`).join('')}<a class="btn ghost navlink" href="${SITEURLS?SITEURLS.field+'/':'/field'}">Open the field app</a><button class="ghost" data-act="logout">Log out</button></nav><div class="admin-body">${A[U.tab]()}</div></div></section>`;
+  if(TAB_ALIAS[U.tab])U.tab=TAB_ALIAS[U.tab];
+  if(!A[U.tab])U.tab='today';
+  const c=counts(),ri=ROLE_INFO[U.role]||['',''];
+  return `${U.api?'':`<div class="demo-note"><b>Demo with sample data.</b> Changes here stay in this browser only. The real Staff admin, with SR&amp;C’s database, is at <a href="https://srcasolomon.org/#admin">srcasolomon.org</a>.</div>`}<section class="band admin-band"><div class="wrap side"><div class="admin-side">
+   <div class="who"><div class="avatar" aria-hidden="true">${esc(String(U.user||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase())}</div><div><b>${esc(U.user||'')}</b><br>${roleBadge(U.role)}</div><p class="who-can">${esc(ri[1])}</p></div>
+   <nav aria-label="Admin">${TABS.map(([k,v])=>`<button data-act="tab" data-tab="${k}" class="${U.tab===k?'on':''}" ${U.tab===k?'aria-current="page"':''}>${v}${c[k]?`<span class="count">${c[k]}</span>`:''}</button>`).join('')}</nav>
+   <button class="ghost sm signout" data-act="logout">Sign out</button></div><div class="admin-body">${A[U.tab]()}</div></div></section>`;
 };
 const A={};
-/* "Today" = one list of things that need a human, each with its action button. Replaces a dashboard. */
-function todo(){const T=[];
-  S.entries.filter(e=>e.conflict).forEach(e=>T.push({c:'var(--red)',t:`Two versions of ${e.id} (${esc(pname(e))}) — pick one`,b:`<button class="sm" data-act="open-report" data-id="${esc(e.id)}">Choose</button>`}));
-  S.entries.filter(e=>e.status==='pending'&&!e.conflict).forEach(e=>T.push({c:'var(--gold)',t:`Field report: ${esc(pname(e))} · ${mline(e.m)||e.type} <span class="muted">by ${esc(e.by)}</span>`,b:`<button class="sm ok" data-act="approve" data-id="${e.id}" ${can('editor')?'':'disabled'}>Approve</button><button class="sm ghost" data-act="open-report" data-id="${esc(e.id)}">Look first</button>`}));
-  S.inquiries.filter(late).forEach(q=>T.push({c:'var(--red)',t:`${esc(q.name)} has waited ${bdays(q.date)} business days`,b:`<button class="sm" data-act="open" data-id="${q.id}">Reply</button>`}));
-  S.inquiries.filter(q=>!late(q)&&q.status!=='Closed'&&lastFrom(q).from==='donor').forEach(q=>{const t=triage(q);T.push({c:'var(--blue)',t:`${t.spam?'Likely spam: ':'New message from '}${esc(q.name)}${q.owner||t.spam?'':` — suggest <b>${t.owner}</b>`}`,b:t.spam?`<button class="sm ghost" data-act="spam" data-id="${q.id}" ${can('editor')?'':'disabled'}>Close as spam</button>`:`<button class="sm" data-act="open" data-id="${q.id}">Open</button>`})});
-  S.consents.filter(c=>c.child&&!c.guardian&&!c.withdrawn).forEach(c=>T.push({c:'var(--gold)',t:`Child photo ${c.entry} needs a guardian’s consent`,b:`<button class="sm" data-act="open-report" data-id="${esc(c.entry)}">Review report</button>`}));
-  if(S.page.mission.draft!=null)T.push({c:'var(--gold)',t:'Unpublished edit to the home page',b:`<button class="sm" data-act="tab" data-tab="content">Review</button>`});
+/* "Today" = what needs a person, grouped so it's easy to see what to do first. Each row has its action. */
+function todo(){const T=[];const dis=can('editor')?'':'disabled';
+  S.entries.filter(e=>e.conflict).forEach(e=>T.push({g:'reports',c:'var(--red)',t:`Two versions of ${e.id} (${esc(pname(e))}) — pick one`,b:`<button class="sm" data-act="open-report" data-id="${esc(e.id)}">Choose</button>`}));
+  S.entries.filter(e=>e.status==='pending'&&!e.conflict).forEach(e=>T.push({g:'reports',c:'var(--gold)',t:`<b>${esc(pname(e))}</b> · ${mline(e.m)||esc(kindLabel(e.type))} <span class="muted">· ${esc(e.date||'')} · by ${esc(e.by)}</span>`,b:`<button class="sm ok" data-act="approve" data-id="${e.id}" ${dis}>Approve</button><button class="sm bad" data-act="reject" data-id="${e.id}" ${dis}>Reject</button><button class="sm ghost" data-act="open-report" data-id="${esc(e.id)}">Look first</button>`}));
+  S.inquiries.filter(late).forEach(q=>T.push({g:'inbox',c:'var(--red)',t:`<b>${esc(q.name)}</b> has waited ${bdays(q.date)} business days`,b:`<button class="sm" data-act="open" data-id="${q.id}">Reply</button>`}));
+  S.inquiries.filter(q=>!late(q)&&q.status!=='Closed'&&lastFrom(q).from==='donor').forEach(q=>{const t=triage(q);T.push({g:'inbox',c:'var(--blue)',t:`${t.spam?'Likely spam: ':'New message from '}<b>${esc(q.name)}</b>${q.owner?` <span class="muted">· ${esc(q.owner)} has it</span>`:''}`,b:t.spam?`<button class="sm ghost" data-act="spam" data-id="${q.id}" ${dis}>Close as spam</button>`:`<button class="sm" data-act="open" data-id="${q.id}">Open</button>`})});
+  S.apps.filter(a=>a.status==='Submitted').forEach(a=>T.push({g:'other',c:'var(--teal)',t:`University response from <b>${esc(a.team)}</b> to score`,b:`<button class="sm" data-act="tab" data-tab="university">Review</button>`}));
+  S.consents.filter(c=>c.child&&!c.guardian&&!c.withdrawn).forEach(c=>T.push({g:'other',c:'var(--gold)',t:`Child photo ${c.entry} needs a guardian’s consent`,b:`<button class="sm" data-act="open-report" data-id="${esc(c.entry)}">Review report</button>`}));
   return T}
+const todoRow=x=>`<div class="todo"><div class="row" style="flex:1;min-width:220px;flex-wrap:nowrap"><span class="ic" style="background:${x.c}"></span><span>${x.t}</span></div><div class="row">${x.b}</div></div>`;
+const todoGroup=(title,help,rows,more)=>rows.length?`<section class="today-group"><div class="today-head"><h2 class="as-h3">${title} <span class="count-badge">${rows.length}</span></h2>${more&&rows.length>5?more:''}</div><p class="muted">${help}</p>${rows.slice(0,5).map(todoRow).join('')}${rows.length>5?`<p class="muted" style="margin:6px 0 0">+ ${rows.length-5} more</p>`:''}</section>`:'';
 function dashboard(){
   const days=U.dashboardDays||30, from=day(days-1), to=day(0);
   const reports=staffReports().filter(e=>e.date>=from&&e.date<=to);
@@ -40,8 +49,12 @@ function dashboard(){
   return `<h2 style="margin-top:28px">Field report activity</h2><div class="admin-filters"><label for="dashboard-range">Date range <select id="dashboard-range" data-act="dashboard-range">${[7,30,90].map(n=>`<option value="${n}" ${days===n?'selected':''}>Last ${n} days</option>`).join('')}</select></label></div>
   <div class="dashboard-charts">${chart('Reports over time',periods)}${chart('Reports by program',programs)}</div>`;
 }
-A.today=()=>{const T=todo();return `<h1>Good ${new Date().getHours()<12?'morning':'afternoon'}</h1><p class="muted">${T.length?T.length+' things need you today.':'Nothing needs you right now.'}</p>
- ${T.map(x=>`<div class="todo"><div class="row" style="flex:1;min-width:220px"><span class="ic" style="background:${x.c}"></span><span>${x.t}</span></div><div class="row">${x.b}</div></div>`).join('')||'<div class="card" style="text-align:center;padding:40px"><h2>All caught up</h2><p class="muted">New field reports and messages will show up here.</p></div>'}
+A.today=()=>{const T=todo(),g=k=>T.filter(x=>x.g===k),h=new Date().getHours();
+ return `<h1>Good ${h<12?'morning':h<18?'afternoon':'evening'}${U.user?', '+esc(String(U.user).split(' ')[0]):''}</h1><p class="lead-sm">${T.length?`<b>${T.length}</b> thing${T.length===1?'':'s'} need you. Start at the top.`:'Nothing needs you right now.'}</p>
+ ${T.length?'':'<div class="card empty"><h2 class="as-h3">All caught up</h2><p class="muted">New field reports, messages and university responses will show up here.</p></div>'}
+ ${todoGroup('Field reports to check','Approve to put a report on the public site and map. Reject if it’s wrong or a duplicate.',g('reports'),'<button class="sm ghost" data-act="tab" data-tab="review">See all reports →</button>')}
+ ${todoGroup('Messages waiting for a reply','People who wrote to SR&amp;C. Open one to reply by email.',g('inbox'),'<button class="sm ghost" data-act="tab" data-tab="inbox">All inquiries →</button>')}
+ ${todoGroup('Other things to do','',g('other'))}
  <h2 class="as-h3" style="margin-top:28px">This month at a glance</h2><div class="stats"><div class="stat"><b>${staffReports().filter(e=>e.date>=day(30)).length}</b>field reports</div><div class="stat"><b>${S.inquiries.filter(q=>q.date>=day(30)).length}</b>new inquiries</div><div class="stat"><b>${fmt(total('children'))}</b>children in school (public)</div></div>${dashboard()}`};
 /* Inquiries work like tickets: each has a number (Q-12), one person handles it, and the list
    shows who has what, so several staff can work at once without answering the same person twice. */
@@ -54,40 +67,47 @@ A.inbox=()=>{const f=U.f,view=U.qview||'all';
  if(U.open){const q=S.inquiries.find(x=>x.id===U.open);if(q)return qDetail(q)}
  const n=k=>S.inquiries.filter(q=>k==='mine'?q.owner===U.user:k==='open'?!q.owner&&q.status!=='Closed':k==='reply'?lastFrom(q).from==='donor'&&q.status!=='Closed':true).length;
  const chip=(k,l)=>`<button class="qchip ${view===k?'on':''}" data-act="qview" data-k="${k}">${l} <b>${n(k)}</b></button>`;
- return `<h1>Inquiries</h1>
+ return `<h1>Inquiries</h1><p class="lead-sm">Messages from the contact form. Open one to reply by email, take it so others know it’s yours, and close it when you’re done.</p>
  <div class="row" style="gap:6px;margin-bottom:10px">${chip('all','All')}${chip('open','Nobody has it')}${chip('reply','Needs a reply')}${chip('mine','Mine')}</div>
  <div class="row">${sel('type',['donor','funder','university','business','volunteer/mentor','other'],'types')}${sel('status',['New','Contacted','In conversation','Partner/Donor','Closed'],'statuses')}${sel('pillar',Object.keys(P),'areas')}${sel('owner',STAFF,'owners')}
  <button class="ghost sm" data-act="csv" ${can('admin')?'':'disabled title="Admins only"'}>Export CSV</button></div><div id="csvbox"></div>
  ${list.map(q=>{const l=lastFrom(q);return `<div class="todo qrow" data-act="open" data-id="${q.id}" style="cursor:pointer"><div style="flex:1;min-width:220px"><span class="qnum">${q.id}</span> <b>${esc(q.name)}</b> <span class="tag">${esc(q.type)}</span><span class="tag ${q.status==='Partner/Donor'?'ok':''}">${q.status}</span>${late(q)?'<span class="tag bad">waiting 5+ days</span>':''}${l.from==='donor'&&q.status!=='Closed'?'<span class="tag warn">needs reply</span>':''}
  <div class="muted">${l.from==='staff'?'You: ':''}${esc(l.text||'').slice(0,90)}</div></div>
  <span class="qowner ${q.owner?(q.owner===U.user?'me':''):'none'}">${q.owner?'🙋 '+who(q):'Nobody yet'}</span></div>`}).join('')||'<p class="muted">No inquiries here.</p>'}`};
-function qDetail(q){const t=triage(q),dis=can('editor')?'':'disabled',mine=q.owner===U.user,first=esc(q.name.split(' ')[0]);
- const ticket=!U.api?'':q.owner?`<div class="ticket ${mine?'me':''}"><span>🙋 <b>${mine?'You are':esc(q.owner)+' is'}</b> handling this${q.claimed?' · since '+ago(q.claimed):''}</span>
-   ${mine||can('admin')?`<button class="sm ghost" data-act="tkLetGo" data-id="${q.id}" ${dis}>${mine?'Let it go':'Unassign'}</button>`:''}${!mine?`<button class="sm ghost" data-act="tkTake" data-id="${q.id}" data-force="1" ${dis}>Take over</button>`:''}</div>`
-  :`<div class="ticket none"><span><b>Nobody is handling this yet.</b> Take it so other staff know it’s yours.</span><button class="sm" data-act="tkTake" data-id="${q.id}" ${dis}>Take this inquiry</button></div>`;
+/* One inquiry: the conversation on the left (newest at the bottom, its own scroll), and everything
+   about the inquiry (who has it, status, close, notes) in one panel on the right. */
+const QSTAT=['New','Contacted','In conversation','Partner/Donor','Closed'];
+function qDetail(q){const dis=can('editor')?'':'disabled',mine=q.owner===U.user,first=esc(q.name.split(' ')[0]),closed=q.status==='Closed';
+ const msgs=q.thread,showAll=U.qAll===q.id,hidden=showAll?0:Math.max(0,msgs.length-6);
+ const bubble=m=>`<div class="bubble ${m.from==='staff'?'out':'in'}${m.auto?' auto':''}"><div class="btext">${esc(m.text)}</div>
+   <small>${m.auto?'Automatic reply':m.from==='staff'?esc(m.by||'Staff'):first} · ${m.at?ago(m.at):m.date}${m.from==='staff'&&!m.auto&&U.api?(m.emailed?' · ✉ emailed':m.emailError?` · <span class="bad">⚠ ${esc(m.emailError)}</span>`:''):''}</small></div>`;
+ const handler=!U.api&&!q.owner?`<p class="muted">Nobody yet</p>`:q.owner?`<p><b>${mine?'You':esc(q.owner)}</b>${q.claimed?` <span class="muted">· since ${ago(q.claimed)}</span>`:''}</p>
+   <div class="row" style="gap:6px">${U.api&&(mine||can('admin'))?`<button class="sm ghost" data-act="tkLetGo" data-id="${q.id}" ${dis}>${mine?'Let it go':'Unassign'}</button>`:''}${U.api&&!mine?`<button class="sm ghost" data-act="tkTake" data-id="${q.id}" data-force="1" ${dis}>Take over</button>`:''}</div>`
+  :`<p class="muted" style="margin:0 0 8px">Nobody is handling this yet.</p><button class="sm" data-act="tkTake" data-id="${q.id}" ${dis}>Take this inquiry</button>`;
  return `<button class="ghost sm" data-act="back">← All inquiries</button>
- <h1 style="margin-top:12px"><span class="qnum big">${q.id}</span> ${esc(q.name)}</h1>
- <p class="muted">${esc(q.email)} ${q.org?'· '+esc(q.org):''} ${q.country?'· '+esc(q.country):''} ${q.pillars.length?'· '+q.pillars.map(p=>P[p]).join(', '):''} ${q.giving?'· '+esc(q.giving):''} · came from ${esc(q.source)}</p>
- ${ticket}
- <div class="row"><label style="margin:0">Status <select data-act="status" data-id="${q.id}" ${dis} style="width:auto">${['New','Contacted','In conversation','Partner/Donor','Closed'].map(s=>`<option ${q.status===s?'selected':''}>${s}</option>`).join('')}</select></label>
- ${U.api?'':`<label style="margin:0">Owner <select data-act="owner" data-id="${q.id}" ${dis} style="width:auto"><option value="">Unassigned</option>${STAFF.map(s=>`<option ${q.owner===s?'selected':''}>${s}</option>`).join('')}</select></label>`}</div>
- ${U.api?'':`<div class="note"><b>AI suggests:</b> ${t.spam?'<b>spam</b>':`${t.type} · ${P[t.pillar]} · ${t.value} value · owner ${t.owner}`} <button class="sm ghost" data-act="accept" data-id="${q.id}" ${dis}>Use suggestion</button></div>`}
- <h2 class="as-h3">Conversation <span class="muted" style="font-weight:400;font-size:15px">· emails go to ${esc(q.email)}</span></h2>
- <div class="chat" id="chat">${q.thread.map(m=>`<div class="bubble ${m.from==='staff'?'out':'in'}"><div class="btext">${esc(m.text)}</div>
-   <small>${m.from==='staff'?esc(m.by||'Staff'):first} · ${m.at?ago(m.at):m.date}${m.from==='staff'&&U.api?(m.emailed?' · ✉ emailed':m.emailError?` · <span class="bad">⚠ ${esc(m.emailError)}</span>`:''):''}</small></div>`).join('')}</div>
- <div class="composer"><label for="reply" class="sr">Your reply to ${first}</label>
-  <textarea id="reply" rows="5" placeholder="Write to ${first}… or tap “Draft with AI”" ${dis}>${esc((U.compose||{})[q.id]??(U.api?'':draftReply(q)))}</textarea>
-  <p id="aiNote" class="muted" style="margin:6px 0 0;font-size:14px">${esc((U.aiNote||{})[q.id]||'AI only writes a draft here. Nothing is sent until you press Send.')}</p>
-  <div class="row" style="margin-top:8px;gap:8px"><button class="ghost" data-act="${U.api?'aiDraft':'noop'}" data-id="${q.id}" ${dis}>✨ Draft with AI</button>
-  <button data-act="${U.api?'sendMail':'send'}" data-id="${q.id}" ${dis}>Send email to ${first}</button></div>
-  <p class="muted" style="font-size:14px;margin:6px 0 0">They get it by email with a button to answer. Their answer shows up here, and the person handling this gets an email.</p></div>
- <h2 class="as-h3" style="margin-top:22px">Private notes <span class="muted" style="font-weight:400;font-size:15px">· only staff see these</span></h2>${(q.notes||[]).map(n=>`<div class="muted">• ${esc(n)}</div>`).join('')||'<p class="muted">None yet.</p>'}
- <div class="row"><input id="note" placeholder="Add a note for other staff" aria-label="Note" style="flex:1"><button class="sm" data-act="note" data-id="${q.id}" ${dis}>Add</button></div>`}
+ <div class="qhead"><h1><span class="qnum big">${q.id}</span> ${esc(q.name)}</h1><span class="tag ${closed?'':'ok'}">${esc(q.status)}</span></div>
+ <div class="qlayout"><div class="qmain">
+  <div class="chat" id="chat" tabindex="0" aria-label="Conversation with ${esc(q.name)}">${hidden?`<button class="sm ghost older" data-act="qall" data-id="${q.id}">Show ${hidden} earlier message${hidden===1?'':'s'}</button>`:''}${msgs.slice(hidden).map(bubble).join('')||'<p class="muted">No messages yet.</p>'}</div>
+  ${closed?`<div class="note">This conversation is closed. <button class="sm ghost" data-act="reopenQ" data-id="${q.id}" ${dis}>Reopen it</button> to reply.</div>`:`<div class="composer"><label for="reply" class="sr">Your reply to ${first}</label>
+   <textarea id="reply" rows="4" placeholder="Write to ${first}…" ${dis}>${esc((U.compose||{})[q.id]??(U.api?'':draftReply(q)))}</textarea>
+   <div class="row composer-acts"><button class="ghost sm" data-act="${U.api?'aiDraft':'noop'}" data-id="${q.id}" ${dis}>✨ Draft with AI</button><span id="aiNote" class="muted">${esc((U.aiNote||{})[q.id]||'Nothing is sent until you press Send.')}</span>
+   <button data-act="${U.api?'sendMail':'send'}" data-id="${q.id}" ${dis}>Send email</button></div></div>`}
+ </div><aside class="qside">
+  <section><h2 class="qs-h">Contact</h2><p style="margin:0"><a href="mailto:${esc(q.email)}">${esc(q.email)}</a>${q.phone?`<br>${esc(q.phone)}`:''}</p>
+   <p class="muted" style="margin:6px 0 0">${[esc(q.type),q.org&&esc(q.org),q.country&&esc(q.country),q.giving&&esc(q.giving)].filter(Boolean).join(' · ')}${q.pillars.length?'<br>Interested in '+q.pillars.map(p=>P[p]).join(', '):''}<br>Came from ${esc(q.source)} · ${esc(q.date)}</p></section>
+  <section><h2 class="qs-h">Who’s handling it</h2>${handler}${U.api?'':`<label for="q-owner" class="sr">Owner</label><select id="q-owner" data-act="owner" data-id="${q.id}" ${dis} style="margin-top:6px"><option value="">Unassigned</option>${STAFF.map(s=>`<option ${q.owner===s?'selected':''}>${s}</option>`).join('')}</select>`}</section>
+  <section><h2 class="qs-h"><label for="q-status">Status</label></h2><select id="q-status" data-act="status" data-id="${q.id}" ${dis}>${QSTAT.map(s=>`<option ${q.status===s?'selected':''}>${s}</option>`).join('')}</select>
+   <p class="muted" style="font-size:14px;margin:6px 0 10px">Changes by itself when you reply. Pick <b>Partner/Donor</b> when they give or partner.</p>
+   ${closed?`<button class="ghost" data-act="reopenQ" data-id="${q.id}" ${dis} style="width:100%">Reopen conversation</button>`:`<button class="ghost bad-ghost" data-act="closeQ" data-id="${q.id}" ${dis} style="width:100%">Close conversation</button>`}</section>
+  <section><h2 class="qs-h">Private notes</h2><p class="muted" style="font-size:14px;margin:0 0 6px">Only staff see these.</p>${(q.notes||[]).map(n=>`<p class="qnote">${esc(n)}</p>`).join('')}
+   <div class="row" style="gap:6px;flex-wrap:nowrap"><input id="note" placeholder="Add a note" aria-label="Note for other staff" style="flex:1;min-width:0"><button class="sm" data-act="note" data-id="${q.id}" ${dis}>Add</button></div></section>
+ </aside></div>`}
 const RSTAT=[['pending','Pending'],['approved','Approved'],['rejected','Rejected']];
 const reviewCard=(e,dis)=>`<div class="card" style="margin:12px 0"><div class="row" style="justify-content:space-between;align-items:flex-start"><div style="flex:1;min-width:220px"><b>${esc(pname(e))}</b>${!e.ref&&e.placeLabel?' <span class="tag warn">New place</span>':''}${e.edited?' <span class="tag">Edited</span>':''} · ${esc(kindLabel(e.type))} · ${e.date}${e.pillar?' · '+esc(P[e.pillar]||e.pillar):''}<br>${mline(e.m)}${e.note?'<br>'+esc(e.note):''}
  <div class="muted">${e.id} · recorded by ${esc(e.by)} · ${e.lat!=null?`GPS ${(+e.lat).toFixed(3)}, ${(+e.lng).toFixed(3)}${e.approx?' (project location; phone GPS wasn’t available)':''}`:'no location'}</div>
  ${(e.people&&e.people.length)?`<div class="muted">Consent: ${e.people.map(p=>`${esc(p.name)} ${p.agreed?'✓ agreed':'✗ not agreed'}${p.child?` (under 18; guardian: ${esc(p.guardian||'—')})`:''}`).join(' · ')}</div>`:e.consentBy?`<div class="muted">Consent: ${esc(e.consentBy)}</div>`:''}</div>
- <label style="margin:0">Review status <select data-act="rstatus" data-id="${e.id}" ${dis} style="width:auto">${RSTAT.map(([v,l])=>`<option value="${v}" ${e.status===v?'selected':''}>${l}</option>`).join('')}</select></label></div>
+ <div class="review-acts"><span class="tag ${e.status==='approved'?'ok':e.status==='rejected'?'bad':'warn'}">${e.status==='approved'?'Approved · on the public site':e.status==='rejected'?'Rejected':'Waiting for review'}</span>
+  <div class="row" style="gap:6px">${e.status!=='approved'?`<button class="sm ok" data-act="approve" data-id="${e.id}" ${dis}>Approve</button>`:''}${e.status!=='rejected'?`<button class="sm bad" data-act="reject" data-id="${e.id}" ${dis}>Mark as rejected</button>`:''}${e.status!=='pending'?`<button class="sm ghost" data-act="unreview" data-id="${e.id}" ${dis}>Back to waiting</button>`:''}</div></div></div>
  <div class="row" style="margin-top:8px">${(e.photos||[]).map(s=>`<img class="thumb" src="${s}" alt="Field photo">`).join('')}${e.voice?`<audio controls src="${e.voice}" style="max-width:260px"></audio>`:''}</div></div>`;
 function reportConsent(e){
   const c=S.consents.find(item=>item.entry===e.id);
@@ -111,44 +131,95 @@ A.review=()=>{
     .sort((a,b)=>f.direction*String(value(a)||'').localeCompare(String(value(b)||'')));
   const select=(key,label,options)=>`<label for="report-${key}">${label}<select id="report-${key}" data-act="report-filter" data-k="${key}"><option value="">All</option>${options.map(([v,l])=>`<option value="${esc(v)}" ${f[key]===v?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`;
   const dateFilter=(key,label)=>`<label for="report-${key}">${label}<input id="report-${key}" type="date" value="${esc(f[key])}" data-act="report-filter" data-k="${key}"></label>`;
-  return `<h1 tabindex="-1">Field Reports</h1><div class="admin-filters">${select('status','Status',RSTAT)}${select('program','Program',[...Object.entries(P),['unassigned','Unassigned']])}${dateFilter('from','From')}${dateFilter('to','Through')}</div>
+  return `<h1 tabindex="-1">Field Reports</h1><p class="lead-sm">Reports sent from the field app. Approved reports show on the public site and the Projects map. Click a report to check it, then approve or reject it.</p><div class="admin-filters">${select('status','Status',RSTAT)}${select('program','Program',[...Object.entries(P),['unassigned','Unassigned']])}${dateFilter('from','From')}${dateFilter('to','Through')}</div>
   <p class="muted">${rows.length} of ${all.length} reports</p>
   <div class="report-grid"><table aria-label="Field reports"><thead><tr>${columns.map(([key,label])=>`<th scope="col" ${f.sort===key?`aria-sort="${f.direction===1?'ascending':'descending'}"`:''}><button id="sort-${key}" data-act="report-sort" data-k="${key}">${label}${f.sort===key?(f.direction===1?' ↑':' ↓'):''}</button></th>`).join('')}<th scope="col">Consent</th></tr></thead>
   <tbody>${rows.map(e=>{const c=S.consents.find(c=>c.entry===e.id);return `<tr data-act="open-report" data-id="${esc(e.id)}">${columns.map(([key,,get])=>`<td>${key==='place'?`<button data-act="open-report" data-id="${esc(e.id)}">${esc(get(e))}</button>`:esc(get(e)||'—')}</td>`).join('')}<td>${!c?'—':c.withdrawn?'Withdrawn':c.child&&!c.guardian?'Guardian needed':'Recorded'}</td></tr>`}).join('')||'<tr><td colspan="7">No reports match these filters.</td></tr>'}</tbody></table></div>`;
 };
-A.settings=()=>`<h1>Settings</h1><div class="card row"><a class="btn ghost" href="/site-editor">Site Content</a>
- <a href="/site-editor?view=history">Drafts and history</a>
- <button class="ghost" data-act="tab" data-tab="account">My sign-in</button></div>`;
-A.content=()=>`<h1>Site content</h1><a class="btn" href="/site-editor">Open Edit Mode</a>`;
-A.university=()=>`<h1>University applications</h1><p>Score each application 1–5 on four questions. 14+ out of 20 is approved and gets milestone funding.</p>
- ${S.apps.length?"":`<div class="card"><p>No applications yet. They arrive here from the University project board.</p></div>`}${S.apps.map(a=>{const u=S.problems.find(p=>p.id===a.problem)||{title:"(problem closed)",milestones:MS};return `<div class="card" style="margin:12px 0"><h2 class="as-h3">${esc(a.team)} → ${esc(u.title)}</h2><p>${esc(a.pitch)}</p><span class="tag">${a.status}</span>
- ${a.status==='Submitted'?`<form data-form="score" data-id="${a.id}" class="row" style="margin-top:8px">${['Impact','Feasibility','Team fit','Local fit'].map(k=>`<label style="margin:0">${k} <select name="${k}" style="width:auto">${[1,2,3,4,5].map(n=>`<option>${n}</option>`).join('')}</select></label>`).join('')}<label style="margin:0">Funding if approved ($) <input name="amount" type="number" min="0" style="width:120px" required></label><button class="sm" ${can('editor')?'':'disabled'}>Score</button></form>`
- :`<p>Score ${a.score}/20</p>${a.milestones.map((m,i)=>`<div class="row" style="margin:6px 0"><span>${esc(m.name)} — $${fmt(m.amt)}</span>${m.paid?'<span class="tag ok">Report in · funds released</span>':`<button class="sm ghost" data-act="release" data-id="${a.id}" data-i="${i}" ${can('admin')?'':'disabled'}>Log report + release funds</button>`}</div>`).join('')}`}</div>`}).join('')}`;
-A.account=()=>{const si=U.signin,team=U.team;
- return `<button class="sm ghost" data-act="tab" data-tab="settings">← Settings</button><h1>My sign-in</h1><p>Signed in as <b>${esc(U.user||'')}</b>.</p>
+A.site=()=>`<div class="today-head"><h1>Edit website</h1><a class="btn" href="/site-editor">Enter Edit Mode</a></div>
+ ${U.siteHistory?siteHistoryHTML(U.siteHistory,{inAdmin:true}):`<p role="status">${esc(U.siteHistoryError||'Loading drafts and history…')}</p>`}`;
+function adminHistoryButton(action,label,id){
+ return `<button type="button" class="sm ghost" data-act="site-history-action" data-k="${action}" data-id="${esc(id)}">${label}</button>`;
+}
+async function loadSiteHistory(){
+ U.siteHistoryError=null;
+ try{U.siteHistory=await editorApi('GET')}
+ catch(error){U.siteHistory=null;U.siteHistoryError=error.message}
+}
+async function editFromSiteHistory(action,id){
+ const draft=await editorApi('GET','/draft/mine');
+ if(action==='restore'){
+  const result=await editorApi('POST','/restore/'+encodeURIComponent(id),{revision:draft.revision});
+  if(result.skipped.length){
+   await loadSiteHistory();
+   toast('Some changes were skipped: '+result.skipped.join(', '));
+   return;
+  }
+ }else{
+  if(draft.changes['mission/text'])throw new Error('Your draft already includes a mission edit. Review that edit before importing.');
+  const archive=U.siteHistory.mission;
+  const value=id==='draft'?archive.draft:archive.history[Number(id)]?.text;
+  await editorApi('PUT','/draft/mine',{revision:draft.revision,action:'edit',key:'mission/text',value,
+   baseline:S.page.mission.live,label:'Mission statement',displayBase:S.page.mission.live});
+ }
+ location.assign('/site-editor?view=review');
+}
+/* Team & account: your own details and sign-in, and (for admins) every staff account and its role. */
+A.team=()=>{const si=U.signin,team=U.team,ri=ROLE_INFO[U.role]||['',''];
+ return `<h1>Team &amp; account</h1>
  ${U.codesShown?backupList(U.codesShown):''}
- ${U.api?`<div class="card" style="margin:12px 0;max-width:560px"><h2 class="as-h3">Two-step sign-in</h2>
- <ul style="margin:6px 0 10px;padding-left:20px;line-height:1.6"><li>Your authenticator app makes codes <b>with no signal or data</b>.</li>
- <li>No phone? Use a <b>backup code</b>. You have <b>${si?si.left:'–'}</b> left.</li>
- <li>Phones that skip the code step: <b>${si?si.trustedPhones:'–'}</b>.</li></ul>
- <div class="row" style="gap:10px"><button class="ghost" data-act="newCodes">Make new backup codes</button>${si&&si.trustedPhones?`<button class="ghost" data-act="forgetPhones">Lost a phone? Stop trusting my phones</button>`:''}</div></div>`:''}
- ${team&&can('admin')?`<div class="card" style="margin:12px 0"><h2 class="as-h3">Staff accounts</h2><p class="muted">Give field officers the <b>Field app only</b> role. They can send reports but can’t open Staff admin.</p>
- <div style="overflow-x:auto"><table><thead><tr><th>Name</th><th>Sign-in</th><th>Role</th><th>Two-step</th><th></th></tr></thead><tbody>${team.map(p=>`<tr${p.active?'':' style="opacity:.55"'}><td>${esc(p.name)}</td><td>${esc(p.email)}</td>
-  <td><select data-act="staffRole" data-id="${p.id}" aria-label="Role for ${esc(p.name)}" style="width:auto">${[['admin','Admin'],['editor','Editor'],['viewer','Viewer'],['field','Field app only']].map(([v,l])=>`<option value="${v}" ${p.role===v?'selected':''}>${l}</option>`).join('')}</select></td>
-  <td>${p.mfa?`Set up · ${p.backupLeft} backup codes`:'<span class="tag warn">Not set up yet</span>'}</td>
-  <td class="row" style="gap:6px">${p.mfa?`<button class="sm ghost" data-act="resetMfa" data-id="${p.id}">${U.armed===String(p.id)?'Tap again to reset':'Reset two-step (lost phone)'}</button>`:''}<button class="sm ghost" data-act="staffOff" data-id="${p.id}" data-on="${p.active?'0':'1'}">${p.active?'Turn off':'Turn on'}</button></td></tr>`).join('')}</tbody></table></div>
- <form class="formcard" data-form="addStaff" style="max-width:440px;margin-top:14px"><h2 class="as-h3" style="margin-top:0">Add a person</h2>
- <label for="st-n">Name</label><input id="st-n" name="name" required maxlength="120">
- <label for="st-e">Email or username</label><input id="st-e" name="email" required maxlength="200" autocapitalize="off" spellcheck="false">
- <label for="st-r">Role</label><select id="st-r" name="role"><option value="field">Field app only</option><option value="viewer">Viewer</option><option value="editor">Editor</option><option value="admin">Admin</option></select>
- <label for="st-p">First password <span class="muted" style="font-weight:400">(12+ characters; they can change it)</span></label><input id="st-p" name="password" type="password" required minlength="12" autocomplete="new-password">
- <p id="serr" role="alert" style="color:var(--red);font-weight:600;margin:8px 0 0"></p><button style="margin-top:12px;width:100%">Add person</button></form></div>`:''}
- <h2>Change password</h2>
- <form class="formcard" data-form="password" style="max-width:440px"><label for="pw-c">Current password</label><input id="pw-c" name="current" type="password" required autocomplete="current-password">
- <label for="pw-n">New password <span class="muted" style="font-weight:400">(12+ characters)</span></label><input id="pw-n" name="next" type="password" required minlength="12" autocomplete="new-password">
- <label for="pw-r">New password again</label><input id="pw-r" name="again" type="password" required minlength="12" autocomplete="new-password">
- <p id="ferr" role="alert" style="color:var(--red);font-weight:600;margin:8px 0 0"></p><button style="margin-top:14px;width:100%">Change password</button>
- ${U.api?'':'<p class="muted">In this demo nothing is saved.</p>'}</form>`};
+ <div class="acct-grid"><section class="card acct-me"><h2 class="as-h3">My account</h2>
+  <div class="who" style="margin:0 0 12px"><div class="avatar" aria-hidden="true">${esc(String(U.user||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase())}</div><div><b>${esc(U.user||'')}</b><br>${roleBadge(U.role)}</div></div>
+  <p class="muted" style="margin-top:0">${esc(ri[1])}${U.role!=='admin'?' Ask an admin if you need more access.':''}</p>
+  ${U.api?`<form data-form="profile" class="row" style="gap:8px;align-items:flex-end;flex-wrap:nowrap"><div style="flex:1;min-width:0"><label for="me-n">Name shown to donors and staff</label><input id="me-n" name="name" value="${esc(U.user||'')}" required maxlength="120" autocomplete="name"></div><button class="ghost">Save</button></form><p id="perr" role="alert" style="color:var(--red);font-weight:600;margin:6px 0 0"></p>`:''}</section>
+ ${U.api?`<section class="card"><h2 class="as-h3">Two-step sign-in</h2>
+  <ul style="margin:6px 0 10px;padding-left:20px;line-height:1.6"><li>Each new phone or computer asks for an emailed code.</li>
+  <li>No email? Use a <b>backup code</b>. You have <b>${si?si.left:'–'}</b> left.</li>
+  <li>Devices that skip the code step: <b>${si?si.trustedPhones:'–'}</b>.</li></ul>
+  <div class="row" style="gap:8px"><button class="ghost sm" data-act="newCodes">Make new backup codes</button>${si&&si.trustedPhones?`<button class="ghost sm" data-act="forgetPhones">Lost a phone? Forget my devices</button>`:''}</div></section>`:''}
+ <section class="card"><h2 class="as-h3">Change password</h2>
+  <form data-form="password"><label for="pw-c">Current password</label><input id="pw-c" name="current" type="password" required autocomplete="current-password">
+  <label for="pw-n">New password <span class="muted" style="font-weight:400">(12+ characters)</span></label><input id="pw-n" name="next" type="password" required minlength="12" autocomplete="new-password">
+  <label for="pw-r">New password again</label><input id="pw-r" name="again" type="password" required minlength="12" autocomplete="new-password">
+  <p id="ferr" role="alert" style="color:var(--red);font-weight:600;margin:8px 0 0"></p><button style="margin-top:12px">Change password</button>
+  ${U.api?'':'<p class="muted">In this demo nothing is saved.</p>'}</form></section></div>
+ ${team&&can('admin')?`<section style="margin-top:28px"><div class="today-head"><h2 style="margin:0">Staff accounts</h2></div>
+  <p class="muted">Who can sign in, and what they can do. Give field officers <b>Field app only</b>: they can send reports but can’t open Staff admin.</p>
+  <div class="role-key">${['admin','editor','viewer','field'].map(r=>`<div>${roleBadge(r)}<span>${esc(ROLE_INFO[r][1])}</span></div>`).join('')}</div>
+  <div class="report-grid"><table aria-label="Staff accounts"><thead><tr><th scope="col">Name</th><th scope="col">Sign-in</th><th scope="col">Role</th><th scope="col">Two-step</th><th scope="col"><span class="sr">Actions</span></th></tr></thead><tbody>${team.map(p=>`<tr${p.active?'':' class="off"'}><td><b>${esc(p.name)}</b>${p.active?'':' <span class="tag">Turned off</span>'}</td><td>${esc(p.email)}</td>
+   <td><select data-act="staffRole" data-id="${p.id}" aria-label="Role for ${esc(p.name)}" style="width:auto">${[['admin','Admin'],['editor','Editor'],['viewer','Viewer'],['field','Field app only']].map(([v,l])=>`<option value="${v}" ${p.role===v?'selected':''}>${l}</option>`).join('')}</select></td>
+   <td>${p.mfa?`Set up · ${p.backupLeft} backup codes`:'<span class="tag warn">Not set up yet</span>'}</td>
+   <td><div class="row" style="gap:6px;flex-wrap:nowrap">${p.mfa?`<button class="sm ghost" data-act="resetMfa" data-id="${p.id}">${U.armed===String(p.id)?'Tap again to reset':'Reset two-step'}</button>`:''}<button class="sm ghost" data-act="staffOff" data-id="${p.id}" data-on="${p.active?'0':'1'}">${p.active?'Turn off':'Turn on'}</button></div></td></tr>`).join('')}</tbody></table></div>
+  <form class="formcard" data-form="addStaff" style="max-width:520px;margin-top:16px"><h3 class="as-h4" style="margin-top:0">Add a person</h3>
+  <label for="st-n">Name</label><input id="st-n" name="name" required maxlength="120">
+  <label for="st-e">Email or username</label><input id="st-e" name="email" required maxlength="200" autocapitalize="off" spellcheck="false">
+  <label for="st-r">Role</label><select id="st-r" name="role"><option value="field">Field app only</option><option value="viewer">Viewer</option><option value="editor">Editor</option><option value="admin">Admin</option></select>
+  <label for="st-p">First password <span class="muted" style="font-weight:400">(12+ characters; they can change it)</span></label><input id="st-p" name="password" type="password" required minlength="12" autocomplete="new-password">
+  <p id="serr" role="alert" style="color:var(--red);font-weight:600;margin:8px 0 0"></p><button style="margin-top:12px">Add person</button></form></section>`:''}
+ <div class="row" style="margin-top:24px"><button class="ghost" data-act="logout">Sign out</button></div>`};
+A.account=A.team;
+/* University responses: read the team's 1-2 page document, score it with the rubric, then fund milestones. */
+const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+const appCard=a=>{const u=S.problems.find(p=>p.id===a.problem)||{title:'(challenge closed)'},dis=can('editor')?'':'disabled';
+ const doc=a.hasDoc?`<a class="btn ghost sm" href="/api/admin/applications/${esc(a.id)}/document">⬇ ${esc(a.docName||'Response')} <span class="muted">· ${kb(a.docSize||0)}${a.docPages?` · ${a.docPages} page${a.docPages===1?'':'s'}`:''}</span></a>${a.docPages>2?'<span class="tag warn">Longer than 2 pages</span>':''}`:'<span class="muted">No document (sent before uploads were added)</span>';
+ const head=`<div class="app-head"><div><h2 class="as-h3" style="margin:0">${esc(a.team)}</h2><p class="muted" style="margin:2px 0 0">${a.university?esc(a.university)+' · ':''}<a href="mailto:${esc(a.contact)}">${esc(a.contact)}</a>${a.date?' · sent '+esc(a.date):''}</p></div><span class="tag ${a.status==='Approved'?'ok':a.status==='Declined'?'bad':'warn'}">${a.status==='Submitted'?'Needs review':esc(a.status)}</span></div>
+  <p class="app-ch"><b>Challenge:</b> ${esc(u.title)}</p><p class="app-pitch">${esc(a.pitch)}</p><div class="row" style="gap:8px">${doc}</div>`;
+ if(a.status==='Submitted')return `<article class="card app">${head}
+  <form data-form="score" data-id="${esc(a.id)}" class="rubric"><h3 class="as-h4">Score with the rubric</h3>
+  ${RUBRIC.map(([k,l,h])=>`<fieldset class="rub"><legend><b>${esc(l)}</b><span class="muted">${esc(h)}</span></legend><div class="rub-pick">${[1,2,3,4,5].map(n=>`<label><input type="radio" name="${esc(k)}" value="${n}" required ${dis}><span>${n}</span></label>`).join('')}</div></fieldset>`).join('')}
+  <p class="rub-live" aria-live="polite">Total: <b data-rub-total>–</b> of 20</p><p class="muted rub-key">1 = missing · 3 = solid · 5 = outstanding. <b>14 or more of 20</b> is approved and funded at three milestones.</p>
+  <label for="amt-${esc(a.id)}">Funding if approved ($)</label><input id="amt-${esc(a.id)}" name="amount" type="number" min="0" step="50" style="max-width:180px" ${dis}>
+  <label for="nt-${esc(a.id)}">Note for the team file <span class="muted" style="font-weight:400">(optional, staff only)</span></label><textarea id="nt-${esc(a.id)}" name="note" rows="2" maxlength="2000" ${dis}></textarea>
+  <p id="ferr-${esc(a.id)}" role="alert" style="color:var(--red);font-weight:600;margin:8px 0 0"></p><button style="margin-top:10px" ${dis}>Save score</button></form></article>`;
+ return `<article class="card app">${head}
+  <div class="rub-result"><b class="rub-total">${a.score??'–'}/20</b><div>${RUBRIC.map(([k,l])=>`<span>${esc(l)}: <b>${a.scores&&a.scores[k]!=null?a.scores[k]:'–'}</b></span>`).join('')}</div></div>
+  ${a.note?`<p class="note" style="margin:10px 0 0">${esc(a.note)}${a.reviewer?` <span class="muted">— ${esc(a.reviewer)}</span>`:''}</p>`:''}
+  ${(a.milestones||[]).length?`<h3 class="as-h4" style="margin-top:14px">Milestones</h3>${a.milestones.map((m,i)=>`<div class="row" style="margin:6px 0;justify-content:space-between"><span>${esc(m.name)} — $${fmt(m.amt)}</span>${m.paid?'<span class="tag ok">Report in · funds released</span>':`<button class="sm ghost" data-act="release" data-id="${esc(a.id)}" data-i="${i}" ${can('admin')?'':'disabled title="Admins only"'}>Log report + release funds</button>`}</div>`).join('')}`:''}</article>`};
+A.university=()=>{const v=U.uview||'review',n=k=>S.apps.filter(a=>k==='review'?a.status==='Submitted':k==='funded'?a.status==='Approved':a.status==='Declined').length;
+ const list=S.apps.filter(a=>v==='review'?a.status==='Submitted':v==='funded'?a.status==='Approved':a.status==='Declined');
+ return `<h1>University responses</h1><p class="muted">Teams answer a challenge from the <a href="#projects">project board</a> with a 1–2 page document. Open it, score it with the rubric, and approved teams are funded at each milestone.</p>
+ <div class="row" style="gap:6px;margin:10px 0 14px">${[['review','Needs review'],['funded','Approved'],['declined','Declined']].map(([k,l])=>`<button class="qchip ${v===k?'on':''}" data-act="uview" data-k="${k}">${l} <b>${n(k)}</b></button>`).join('')}</div>
+ ${list.map(appCard).join('')||`<div class="card empty"><p>${v==='review'?'Nothing to review. New responses from the project board show up here.':'None yet.'}</p></div>`}`};
 A.ai=()=>{const acc=S.overrides.length?Math.round(S.overrides.filter(o=>o.same).length/S.overrides.length*100)+'% of '+S.overrides.length+' decisions':'no decisions yet';
  return `<h1>AI tools</h1>
  ${U.api?`<div class="card" style="margin-bottom:12px"><h2 class="as-h3">Staff chatbot</h2>
@@ -160,4 +231,22 @@ A.ai=()=>{const acc=S.overrides.length?Math.round(S.overrides.filter(o=>o.same).
  <div class="card"><h2 class="as-h3">Inquiry sorting accuracy</h2><p>Suggestions kept unchanged: ${acc}. (Assignment: test on 30+ realistic inquiries.)</p></div>
  <div class="card" style="margin-top:12px"><h2 class="as-h3">Draft a donor update</h2><p>Builds a newsletter draft from approved reports. Every number links to its report.</p><label for="per">Period</label><select id="per" style="width:auto"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select> <button data-act="donor">Draft update</button><div id="donorbox"></div></div>
  <p class="note">For handoff: name the AI service, what it receives (inquiry text and approved, consented results only), monthly cost, and what happens when it’s down (staff sort by hand; nothing breaks).</p>`};
-A.audit=()=>`<h1>Audit log</h1><p>Who changed, approved or exported what.</p><table><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>${S.audit.slice(0,200).map(a=>`<tr><td>${a.when}</td><td>${esc(a.who)}</td><td>${esc(a.what)}</td></tr>`).join('')||'<tr><td colspan="3">Nothing yet.</td></tr>'}</tbody></table>`;
+A.audit=()=>{const qq=(U.auditQ||'').toLowerCase(),rows=S.audit.filter(a=>!qq||(a.who+' '+a.what+' '+a.when).toLowerCase().includes(qq));
+ return `<h1>Audit log</h1><p class="lead-sm">Every sign-in, approval, reply, export and account change, newest first. Entries can’t be edited.</p>
+ <div class="admin-filters"><label for="audit-q">Search<input id="audit-q" type="search" value="${esc(U.auditQ||'')}" placeholder="A name, Q-12, E-40, approved…" data-act="auditQ"></label></div>
+ <p class="muted">${rows.length} of ${S.audit.length} entries</p>
+ <div class="report-grid"><table aria-label="Audit log"><thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th></tr></thead><tbody>${rows.slice(0,200).map(a=>`<tr><td style="white-space:nowrap">${esc(a.when)}</td><td>${esc(a.who)}</td><td>${esc(a.what)}</td></tr>`).join('')||'<tr><td colspan="3">Nothing matches.</td></tr>'}</tbody></table></div>`};
+document.addEventListener('input',e=>{if(e.target.dataset.act!=='auditQ')return;U.auditQ=e.target.value;const pos=e.target.selectionStart;render();const i=$('#audit-q');if(i){i.focus();i.setSelectionRange(pos,pos)}});
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act="uview"]');if(!b)return;e.preventDefault();U.uview=b.dataset.k;render()});
+document.addEventListener('change',e=>{const f=e.target.closest('form.rubric');if(!f)return;const picked=[...f.querySelectorAll('input[type=radio]:checked')],t=picked.reduce((n,i)=>n+ +i.value,0),all=picked.length===RUBRIC.length;
+ f.querySelector('[data-rub-total]').textContent=picked.length?t+(all?(t>=14?' — will be approved':' — will be declined'):''):'–'});
+/* Demo-mode (sample data) versions of the inquiry buttons; the live site's handlers are in index.ejs. */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act="qall"],[data-act="closeQ"],[data-act="reopenQ"],[data-act="unreview"]');if(!b)return;const a=b.dataset.act,i=b.dataset.id;
+ if(a==='qall'){e.preventDefault();e.stopImmediatePropagation();U.qAll=i;render();return}
+ if(U.api)return;e.preventDefault();
+ if(a==='unreview'){const x=S.entries.find(z=>z.id===i);if(x){x.status='pending';log(`${x.id} back to waiting`)}}
+ else{const q=S.inquiries.find(x=>x.id===i);if(q){q.status=a==='closeQ'?'Closed':'In conversation';log(`${q.id} ${a==='closeQ'?'closed':'reopened'}`)}}
+ render()},true);
+/* Keep the newest message in view when a conversation opens. */
+new MutationObserver(()=>{const c=document.getElementById('chat');if(c&&!c.dataset.scrolled){c.dataset.scrolled=1;c.scrollTop=c.scrollHeight}}).observe(document.getElementById('main')||document.body,{childList:true,subtree:true});

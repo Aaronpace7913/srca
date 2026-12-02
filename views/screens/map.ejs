@@ -51,17 +51,21 @@ function placeList(items){
  sections.push({name:'Other places',places:items.filter(p=>!pillars.some(({code})=>p.pillar===code))});
  return sections.filter(section=>section.places.length).map(groupList).join('');
 }
-function placeCard(p){
- const reports=MAP.data.entries.filter(e=>e.ref===p.id);
- const recent=reports.filter(e=>e.type!=='baseline'&&!e.story).slice(0,3);
- const totals=MAP.data.metrics.map(({code,label})=>({code,label,value:reports.reduce((sum,e)=>sum+(e.m[code]||0),0)})).filter(m=>m.value);
- const reportMetrics=e=>MAP.data.metrics.filter(({code})=>e.m[code]!=null).map(({code,label})=>`${contentNumber(code,e.m[code])} ${esc(label)}`).join(' · ');
- const reportCard=e=>`<article class="map-report" data-content-id="${esc(e.id.toLowerCase())}">
-  <header class="map-report-header"><span>Field report</span><time data-content-protected datetime="${esc(e.date)}">${esc(e.date)}</time></header>
-  <p class="map-report-results"><b>Reported results</b><span>${reportMetrics(e)||esc(e.type)}</span></p>
+const mapReportMetrics=e=>MAP.data.metrics.filter(({code})=>e.m[code]!=null).map(({code,label})=>`${contentNumber(code,e.m[code])} ${esc(label)}`).join(' · ');
+const mapReportCard=e=>`<article class="map-report" data-content-id="${esc(e.id.toLowerCase())}">
+  <header class="map-report-header"><span>${esc(e.placeLabel&&!mapPlace(e.ref)?e.placeLabel:'Field report')}</span><time data-content-protected datetime="${esc(e.date)}">${esc(e.date)}</time></header>
+  <p class="map-report-results"><b>Reported results</b><span>${mapReportMetrics(e)||esc(e.type)}</span></p>
   ${e.note?`<p class="map-report-note">${esc(e.note)}</p>`:''}
   ${(e.photos||[]).length?`<div class="map-report-photos">${e.photos.map(s=>`<img src="${esc(s)}" alt="Photo from this field report (shared with consent)" loading="lazy" decoding="async">`).join('')}</div>`:''}
  </article>`;
+/* Latest field reports: one at a time, with buttons to click through the most recent ones. */
+const mapReportShow=reports=>reports.length===1?mapReportCard(reports[0]):`<div class="rshow" data-rshow data-i="0" role="group" aria-roledescription="carousel" aria-label="Latest field reports">
+  <div class="rshow-nav"><button type="button" class="sm ghost" data-rstep="-1" aria-label="Newer report">‹</button><span class="muted" aria-live="polite" data-rpos>1 of ${reports.length}</span><button type="button" class="sm ghost" data-rstep="1" aria-label="Older report">›</button></div>
+  ${reports.map((e,i)=>`<div class="rslide" ${i?'hidden':''} aria-roledescription="slide" aria-label="Report ${i+1} of ${reports.length}">${mapReportCard(e)}</div>`).join('')}</div>`;
+function placeCard(p){
+ const reports=MAP.data.entries.filter(e=>e.ref===p.id);
+ const recent=reports.filter(e=>e.type!=='baseline'&&!e.story).slice(0,10);
+ const totals=MAP.data.metrics.map(({code,label})=>({code,label,value:reports.reduce((sum,e)=>sum+(e.m[code]||0),0)})).filter(m=>m.value);
  const list=mapPlaces(),i=list.findIndex(place=>place.id===p.id);
  return `<div class="map-detail-header">
   <button type="button" class="map-detail-back" data-mback aria-label="Back to places"><span aria-hidden="true"></span></button>
@@ -71,9 +75,22 @@ function placeCard(p){
  ${p.hub?`<p class="muted map-place-meta">${esc(locationLabel(p.hub))}</p>`:''}
  ${ph(p.id,p.name,'16/9')}<p class="map-blurb" data-content-source="place/${esc(p.id)}/blurb">${esc(p.blurb)}</p>
  ${totals.length?`<dl class="map-stats" data-content-order>${totals.map(({code,label,value})=>`<div data-content-id="${code.toLowerCase()}"><dt>${contentNumber(code,value)}</dt><dd>${esc(label)}</dd></div>`).join('')}</dl>`:''}
- ${recent.length?`<section class="map-reports" aria-labelledby="latest-field-reports"><h3 id="latest-field-reports">Latest field reports</h3><p class="map-reports-intro">Recent updates recorded by field teams.</p>${recent.map(reportCard).join('')}</section>`:''}
- ${list.length>1?`<div class="row map-steps"><button type="button" class="sm ghost" data-mstep="-1">‹ Prev</button><span class="muted">${i+1} of ${list.length}</span><button type="button" class="sm" data-mstep="1">Next ›</button></div>`:''}</div>`;
+ ${recent.length?`<section class="map-reports" aria-labelledby="latest-field-reports"><h3 id="latest-field-reports">Latest field reports</h3><p class="map-reports-intro">Recent updates recorded by field teams${recent.length>1?' · use the arrows to see more':''}.</p>${mapReportShow(recent)}</section>`:''}
+ ${list.length>1?`<div class="row map-steps"><button type="button" class="sm ghost" data-mstep="-1">‹ Prev place</button><span class="muted">${i+1} of ${list.length}</span><button type="button" class="sm" data-mstep="1">Next place ›</button></div>`:''}</div>`;
 }
+/* A report at a place we don't list yet (its own pin on the map). */
+function showMapReport(e){
+ MAP.sel=null;if(googleMapActive())refreshGooglePinSelection();
+ const detail=$('[data-map-detail]');$('[data-map-browse]').hidden=true;detail.hidden=false;
+ detail.innerHTML=`<div class="map-detail-header"><button type="button" class="map-detail-back" data-mback aria-label="Back to places"><span aria-hidden="true"></span></button>
+  <h2 tabindex="-1" data-map-heading><span data-map-title>${esc(e.placeLabel||'Field report')}</span></h2></div><div data-map-detail-body>
+  <p class="map-place-meta"><span class="tag" style="background:${mapColor(e.pillar)};color:#fff">${esc(mapPillar(e.pillar)||'Field report')}</span></p>${mapReportCard(e)}</div>`;
+ detail.scrollTop=0;setMapPanelExpanded(true);detail.querySelector('[data-map-heading]').focus();
+}
+function stepReport(show,dir){const slides=[...show.querySelectorAll('.rslide')],n=slides.length,i=((+show.dataset.i+dir)%n+n)%n;
+ slides.forEach((s,j)=>s.hidden=j!==i);show.dataset.i=i;show.querySelector('[data-rpos]').textContent=`${i+1} of ${n}`;
+ if(mapCanAnimate(slides[i]))slides[i].animate([{opacity:0,transform:`translateX(${dir*16}px)`},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rstep]');if(!b)return;stepReport(b.closest('[data-rshow]'),+b.dataset.rstep)});
 const mapCanAnimate=element=>!!element?.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
 function fadeInMapContent(element,delay=0){
  if(!mapCanAnimate(element))return;

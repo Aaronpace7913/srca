@@ -331,6 +331,16 @@ router.post('/password', pwLimiter, requireStaff, wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
+// Change your own display name (shown on replies, reports and the audit log).
+router.patch('/me', pwLimiter, requireStaff, wrap(async (req, res) => {
+  const name = clean(req.body.name, 120);
+  if (name.length < 2) return res.status(400).json({ error: 'Please type your name.' });
+  await q('UPDATE staff_user SET full_name=$1 WHERE staff_id=$2', [name, req.session.staff.id]);
+  await audit(req, 'Changed own name', `${req.session.staff.name} → ${name}`);
+  req.session.staff = { ...req.session.staff, name };
+  res.json({ ok: true, staff: req.session.staff });
+}));
+
 router.post('/logout', wrap(async (req, res) => {
   if (req.session.staff) await audit(req, 'Signed out');
   req.session.destroy(() => res.json({ ok: true }));

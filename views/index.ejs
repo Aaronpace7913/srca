@@ -163,10 +163,11 @@ footer h3{color:var(--navy);font-size:17px;margin-bottom:10px}
 body:has(.ftabs) .toast,body:has(.savebar) .toast{bottom:calc(88px + env(safe-area-inset-bottom))}
 pre{white-space:pre-wrap;background:var(--sand);padding:14px;border-radius:12px;font-size:14px;overflow-x:auto}
 /* ---- admin ---- */
-.side{display:grid;grid-template-columns:200px minmax(0,1fr);gap:28px}
+.side{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px}
 .side nav{display:flex;flex-direction:column;gap:4px}
-.side nav button{justify-content:flex-start;background:transparent;color:var(--ink);border-color:transparent;font-weight:600;border-radius:12px}
+.side nav button{justify-content:flex-start;background:transparent;color:var(--ink);border-color:transparent;font-weight:600;border-radius:12px;font-size:17px;min-height:54px}
 .side nav button.on{background:var(--sand);color:var(--teal)}
+.admin-band{padding-inline:0}
 .admin-band .side{max-width:none;width:100%;padding-inline:clamp(16px,2.5vw,38px)}
 .admin-body{min-width:0}
 .admin-filters{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
@@ -186,7 +187,7 @@ pre{white-space:pre-wrap;background:var(--sand);padding:14px;border-radius:12px;
 .side nav .count{margin-left:auto;background:var(--gold);color:#1d2b3a;border-radius:99px;padding:0 8px;font-size:13px}
 @media(max-width:800px){.side{grid-template-columns:1fr;gap:12px}.side nav{flex-direction:row;align-items:center;overflow-x:auto;gap:6px;margin:0 calc(-1*clamp(16px,2.5vw,38px));padding:4px clamp(16px,2.5vw,38px) 8px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
  .side nav::-webkit-scrollbar{display:none}
- .side nav button,.side nav .navlink{flex:none;height:auto;min-height:42px;padding:8px 14px;white-space:nowrap;margin:0;border:1.5px solid var(--line);border-radius:99px;font-size:15px}
+ .side nav button{flex:none;height:auto;min-height:42px;padding:8px 14px;white-space:nowrap;margin:0;border:1.5px solid var(--line);border-radius:99px;font-size:16px}
  .side nav button.on{border-color:var(--teal)}.side nav .count{margin-left:6px}}
 .todo{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:14px 18px;border-radius:14px;background:var(--bg);border:1px solid var(--line);margin:10px 0;flex-wrap:wrap}
 .todo .ic{width:10px;height:10px;border-radius:50%;flex:none}
@@ -318,6 +319,45 @@ label .reqtag{margin-left:6px;vertical-align:1px}
 .bubble.out{align-self:flex-end;background:#e3f4f2;border-bottom-left-radius:16px;border-bottom-right-radius:4px}
 .bubble .btext{white-space:pre-wrap;overflow-wrap:anywhere}.bubble small{display:block;margin-top:6px;color:var(--mute);font-size:12.5px}.bubble small .bad{color:var(--red)}
 .composer{background:var(--bg);border:1.5px solid var(--line);border-radius:16px;padding:12px}
+/* ---- admin: layout polish ---- */
+.admin-side{display:flex;flex-direction:column;gap:12px;align-self:start;position:sticky;top:84px}
+.who{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:center;background:var(--sand);border-radius:16px;padding:12px 14px}
+.who .avatar{width:44px;height:44px;font-size:15px}.who b{overflow-wrap:anywhere}
+.who-can{grid-column:1/-1;margin:2px 0 0;font-size:13.5px;line-height:1.4;color:var(--mute)}
+.role-pill{display:inline-block;font-size:12.5px;font-weight:700;letter-spacing:.02em;padding:2px 10px;border-radius:99px;margin-top:3px;background:var(--line);color:var(--ink)}
+.role-admin{background:var(--navy);color:light-dark(#fff,#0b1b24)}.role-editor{background:var(--green);color:light-dark(#fff,#0b1b10)}.role-field{background:light-dark(#fbefd2,#4a3a12);color:light-dark(#7a5200,#f6d48a)}
+.admin-side .signout{align-self:flex-start}
+.lead-sm{font-size:17px;color:var(--mute);max-width:70ch;margin:-4px 0 18px}
+.today-group{margin:22px 0 0}.today-group>.muted{margin:2px 0 6px;font-size:15px}
+.today-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.today-head h2{margin:0}
+.count-badge{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 8px;border-radius:99px;background:var(--gold);color:#1d2b3a;font:700 14px/1 'Source Sans 3',sans-serif;vertical-align:3px;margin-left:4px}
+button.bad{background:var(--bg);border-color:var(--red);color:var(--red)}
+button.bad-ghost{border-color:var(--red);color:var(--red);background:var(--bg)}
+.card.empty{text-align:center;padding:36px}
+.qhead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0 14px}.qhead h1{margin:0}
+.qlayout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+.qmain .chat{max-height:min(56vh,520px);margin-bottom:12px;scroll-behavior:smooth}
+.chat .older{align-self:center}
+.bubble.auto{background:transparent;box-shadow:none;border:1.5px dashed var(--line);font-size:15px}
+.composer textarea{border:0;padding:6px 4px;resize:vertical;min-height:96px;box-shadow:none}
+.composer-acts{gap:10px;margin-top:6px;align-items:center}.composer-acts #aiNote{flex:1;font-size:14px;min-width:120px}
+.qside{display:flex;flex-direction:column;gap:0;background:var(--bg);border:1px solid var(--line);border-radius:16px;overflow:hidden;position:sticky;top:84px}
+.qside section{padding:14px 16px;border-bottom:1px solid var(--line)}.qside section:last-child{border-bottom:0}
+.qs-h{font:700 13px/1.2 'Source Sans 3',sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0 0 8px}
+.qs-h label{font:inherit;color:inherit;margin:0}
+.qnote{margin:0 0 6px;font-size:14.5px;background:var(--sand);border-radius:10px;padding:6px 10px}
+@media(max-width:1000px){.qlayout{grid-template-columns:1fr}.qside{position:static}}
+.review-acts{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+@media(max-width:700px){.review-acts{align-items:flex-start}}
+.site-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.site-main{grid-row:span 2;background:linear-gradient(135deg,var(--sand),var(--blush))}
+.steps-sm{padding-left:20px;line-height:1.7;margin:6px 0 16px}
+.acct-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;align-items:start}
+.acct-grid .card{background:var(--bg);border:1px solid var(--line)}
+.role-key{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px;margin:8px 0 14px}
+.role-key div{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute);background:var(--sand);border-radius:12px;padding:10px 12px}.role-key .role-pill{align-self:flex-start}
+tr.off td{opacity:.6}
+@media(max-width:800px){.admin-side{position:static}.who-can,.admin-side .signout{display:none}}
 .fh1{font:700 23px/1.25 Lora,Georgia,serif;color:var(--navy);margin:16px 2px 10px}
 .fexplain{background:var(--bg);border-left:5px solid var(--reef);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:16.5px;line-height:1.5}
 .fempty{background:var(--bg);border-radius:16px;padding:18px;text-align:center;color:var(--green);font-weight:600;box-shadow:var(--shadow)}
@@ -447,14 +487,80 @@ details.more summary::before{content:"+ "}details.more[open] summary::before{con
 .timeline li{background:var(--bg);border-radius:18px;padding:20px;border-top:4px solid var(--gold);position:relative}
 .timeline .when{display:inline-block;font-weight:700;color:var(--teal);font-size:14px;margin-bottom:6px}
 .timeline h3,.timeline .as-h3{font-size:20px;margin-bottom:6px}.timeline p{margin:0;font-size:15.5px}
+.band:not(.alt):not(.blush) .timeline li{border:1px solid var(--line);border-top:4px solid var(--gold);box-shadow:0 1px 2px rgba(13,59,79,.04)}
+/* ---- home: mission ---- */
+.mission-band{padding-block:clamp(34px,5vw,64px)}
+.mission{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:clamp(24px,4vw,56px);align-items:start}
+.mission-head h2{margin-bottom:10px}.mission-head p:last-child{color:var(--mute);font-size:18px;margin:0}
+.mission-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.mission-list li{display:flex;gap:14px;align-items:flex-start;background:var(--sand);border-radius:16px;padding:14px 18px}
+.mission-list .mi{flex:none;width:44px;height:44px;border-radius:12px;background:var(--bg);color:var(--teal);display:grid;place-items:center;box-shadow:0 1px 3px rgba(13,59,79,.08)}
+.mission-list p{margin:2px 0 0;line-height:1.5}.mission-list b{color:var(--navy)}
+.mission-close{grid-column:1/-1;margin:4px 0 0;padding:18px 22px;border-left:4px solid var(--gold);background:var(--bg);font:400 clamp(19px,2.2vw,23px)/1.45 Lora,Georgia,serif;color:var(--navy)}
+@media(max-width:820px){.mission{grid-template-columns:1fr}}
+/* ---- about ---- */
+.about-head{margin-bottom:clamp(16px,2vw,24px)}.about-head h2{margin:0}
+.about-sub{font-size:clamp(21px,2.2vw,25px);margin-bottom:10px}
+.about-founders{margin-bottom:clamp(8px,2vw,20px)}
+.people-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}
+.people-grid .person{margin:0}
+.facts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}
+.fact{background:var(--sand);border-radius:16px;padding:18px 20px;border-top:4px solid var(--teal);display:flex;flex-direction:column;gap:6px}
+.fact b{font:700 19px/1.25 Lora,Georgia,serif;color:var(--navy)}.fact span{color:var(--ink);line-height:1.5}
+/* ---- our work: pillar pages ---- */
+.pillar-hero h1{margin-bottom:6px}.pillar-hero .eyebrow a{text-decoration:none}
+.stories{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:18px;margin-top:18px}
+.story-card{background:var(--bg);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.story-card img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;background:var(--sand)}
+.story-card .in{padding:20px 22px 22px}
+.story-card blockquote{margin:0 0 10px;font:italic 19px/1.5 Lora,Georgia,serif;color:var(--navy)}
+.story-card.placeholder img{filter:saturate(.75)}
+.story-card.placeholder h3{margin:10px 0 6px}.story-card.placeholder p{margin:0;color:var(--mute)}
+.stories:has(> .placeholder:only-child){grid-template-columns:1fr}
+/* ---- university challenges ---- */
+.ch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px}
+.ch-card{background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px}
+.ch-card h2{margin:4px 0 0}.ch-card p{margin:0 0 6px;color:var(--mute)}.ch-card button{margin-top:auto;align-self:flex-start}
+.ch-card.featured{grid-column:1/-1;background:linear-gradient(135deg,var(--sand),var(--blush));border-color:transparent}
+.ch-card.featured h2{font-size:clamp(24px,2.6vw,30px)}.ch-card.featured p{color:var(--ink);font-size:18px;max-width:60ch}
+.ch-top{display:flex;flex-wrap:wrap;gap:4px}
+.ch-page{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(24px,4vw,48px);align-items:start}
+.ch-brief h2{font-size:clamp(21px,2.2vw,25px);margin:26px 0 8px}
+.ch-cover{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:10px}
+.ch-cover div{background:var(--sand);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.ch-cover b{color:var(--navy)}.ch-cover span{color:var(--mute);font-size:15px}
+.ch-judged{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.ch-prize{margin-top:18px;border:2px solid var(--gold);border-radius:18px;padding:18px 22px}.ch-prize ul{margin:4px 0 0;padding-left:20px;line-height:1.6}
+.ch-form{position:sticky;top:90px}
+@media(max-width:900px){.ch-page{grid-template-columns:1fr}.ch-form{position:static}}
+/* ---- admin: university review ---- */
+.app{margin:12px 0;background:var(--bg);border:1px solid var(--line)}
+.app-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.app-ch{margin:10px 0 4px}.app-pitch{margin:0 0 10px;font-size:16px}
+.rubric{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.rubric .as-h4,.app .as-h4{font-size:17px;margin:0 0 8px}
+.rub{border:0;padding:10px 0;margin:0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.rub legend{float:left;display:flex;flex-direction:column;max-width:420px;padding:0}.rub legend .muted{font-size:14px}
+.rub-pick{display:flex;gap:6px}
+.rub-pick label{margin:0;cursor:pointer}.rub-pick input{position:absolute;opacity:0;width:1px;height:1px}
+.rub-pick span{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:1.5px solid var(--line);font-weight:700;background:var(--bg)}
+.rub-pick input:checked+span{background:var(--teal);border-color:var(--teal);color:var(--teal-ink)}
+.rub-pick input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+.rub-key{font-size:14px;margin:4px 0 10px}.rub-live{margin:12px 0 0;font-size:17px}
+.rub-result{display:flex;gap:16px;align-items:center;margin-top:10px;padding:12px 16px;background:var(--sand);border-radius:14px;flex-wrap:wrap}
+.rub-total{font:700 30px/1 Lora,Georgia,serif;color:var(--navy)}.rub-result div{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px}
+.story-card.placeholder:only-child{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center}
+.story-card.placeholder:only-child img{height:100%;aspect-ratio:auto;min-height:220px}
+.story-card.placeholder:only-child .in{padding:clamp(22px,3vw,40px)}
+@media(max-width:700px){.story-card.placeholder:only-child{grid-template-columns:1fr}.story-card.placeholder:only-child img{aspect-ratio:3/2;min-height:0}}
 .goals{list-style:none;padding:0;margin:16px 0;display:grid;gap:8px}
 .goals li{display:flex;gap:10px;align-items:flex-start}.goals li::before{content:"";flex:none;width:18px;height:18px;margin-top:4px;border-radius:50%;background:var(--gold);box-shadow:inset 0 0 0 5px var(--teal)}
 .facts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 0}
 .facts div{background:var(--sand);border-radius:12px;padding:10px 12px}.facts dt{font-size:13px;color:var(--mute)}.facts dd{margin:0;font:700 18px/1.3 Lora,Georgia,serif;color:var(--navy)}
 .stages{list-style:none;padding:0;margin:0;display:grid;gap:6px}
 .stages li{display:flex;gap:10px;align-items:center;font-size:14.5px;color:var(--mute)}
-.stages span{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);flex:none;background:var(--bg)}
-.stages li.done{color:var(--ink)}.stages li.done span{background:var(--green);border-color:var(--green)}
+.stages li>span:first-child{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);flex:none;background:var(--bg)}
+.stages li.done{color:var(--ink)}.stages li.done>span:first-child{background:var(--green);border-color:var(--green)}
 .stages li.now{color:var(--ink);font-weight:700}.stages li.now span{border-color:var(--teal);box-shadow:inset 0 0 0 3px var(--bg);background:var(--teal)}
 .person.hl{border-color:var(--teal);box-shadow:0 0 0 3px light-dark(#f9d2cf,#4a2226)}
 .brand img{height:46px;width:auto;display:block}
@@ -463,7 +569,6 @@ details.more summary::before{content:"+ "}details.more[open] summary::before{con
 .waves{line-height:0;margin:0 calc(-1*max(5vw,18px));overflow:hidden;pointer-events:none}
 .waves svg,#shore svg{display:block;width:200%;height:70px}
 .waves.small svg{height:46px}
-.side nav .navlink{display:block;text-align:left;margin-top:8px;text-decoration:none}
 .hero-waves{margin-top:18px;margin-bottom:calc(-1*clamp(18px,2.5vw,36px))}
 #shore{line-height:0;overflow:hidden;margin-top:8px}
 #shore svg{height:40px}
@@ -501,7 +606,10 @@ footer{padding:18px max(5vw,18px) 20px}
 /* ---------- impact map ---------- */
 .maphead{margin-bottom:clamp(24px,4vw,40px)}
 .map-intro{max-width:65ch;margin:8px 0 0;color:var(--mute)}
-.mapbox{display:grid;grid-template-columns:clamp(260px,30%,320px) minmax(0,1fr);gap:16px;height:clamp(430px,62vh,580px)}
+.mapbox{display:grid;grid-template-columns:clamp(300px,36%,440px) minmax(0,1fr);gap:16px;height:clamp(480px,70vh,680px)}
+.rshow-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+.rshow-nav button{min-width:44px;font-size:20px;line-height:1}
+.rslide .map-report{margin-bottom:0}
 .mapstage{position:relative;overflow:hidden;border-radius:24px;background:var(--sand);box-shadow:var(--shadow)}
 .map-status{position:absolute;inset:0;display:grid;place-items:center;padding:20px;color:var(--mute);text-align:center}
 .map-status[hidden]{display:none}
@@ -687,7 +795,7 @@ const asOf=()=>approved().map(e=>e.date).sort().pop();
 const publicStories=()=>approved().filter(e=>e.story&&(U.api||S.consents.some(c=>c.entry===e.id&&!c.withdrawn&&(!c.child||c.guardian))));
 const mline=m=>Object.entries(m||{}).filter(([,v])=>v!==''&&v!=null).map(([k,v])=>`${fmt(v)} ${esc(METRIC[k]||k)}`).join(' · ');
 const late=q=>!q.responded&&bdays(q.date)>5&&q.status!=='Closed';
-const lastFrom=q=>q.thread[q.thread.length-1]||{};
+const lastFrom=q=>[...q.thread].reverse().find(m=>!m.auto)||{}; /* the automatic reply doesn't count as a staff answer */
 
 /* AI triage stub: keyword rules stand in for an AI API. Only inquiry text is sent — never beneficiary data. */
 function triage(q){
@@ -737,16 +845,21 @@ const gallery=(k,title='From the field')=>GALLERY[k]?`<h2 style="margin-top:36px
 const HERO=[['hero-mother','A young mother holding her baby in a green garden'],['hero-beach','Children on a stony beach with a wooden board, blue sea and sky behind them'],['hero-hibiscus','A woman SR&C serves, smiling beside red hibiscus flowers'],
  ['hero-water','Two girls carrying water home, with bright washing hanging behind them'],['hero-lagoon','Homes and a wooden jetty on a calm lagoon'],
  ['hero-tank','Families and SR&C volunteers with a new water tank']];
-const heroShow=()=>`<div class="hshow" data-show aria-roledescription="slideshow" aria-label="Photos from SR&amp;C’s work">
- ${HERO.map(([f,a],i)=>`<img class="hslide ${i?'':'on'}" ${i?`data-src="/img/${f}.jpg"`:`src="/img/${f}.jpg" fetchpriority="high"`} alt="${esc(a)}" ${i?'aria-hidden="true"':''} decoding="async" width="768" height="960">`).join('')}
- <div class="hdots" role="group" aria-label="Choose a photo">${HERO.map((_,i)=>`<button class="${i?'':'on'}" data-hgo="${i}" aria-label="Photo ${i+1} of ${HERO.length}"></button>`).join('')}</div></div>`;
+const heroShow=(list=HERO,label='Photos from SR&amp;C’s work')=>`<div class="hshow" data-show aria-roledescription="slideshow" aria-label="${label}">
+ ${list.map(([f,a],i)=>`<img class="hslide ${i?'':'on'}" ${i?`data-src="/img/${f}.jpg"`:`src="/img/${f}.jpg" fetchpriority="high"`} alt="${esc(a)}" ${i?'aria-hidden="true"':''} decoding="async" width="768" height="960">`).join('')}
+ <div class="hdots" role="group" aria-label="Choose a photo">${list.map((_,i)=>`<button class="${i?'':'on'}" data-hgo="${i}" aria-label="Photo ${i+1} of ${list.length}"></button>`).join('')}</div></div>`;
+/* Each Our work pillar page opens with its own slideshow, in the same style as the home page. The first photo is the one SR&C chose. */
+const PILLAR_SHOW={
+ education:[['children','Three children sitting together in a hammock'],['education','Children in an SR&C-supported classroom'],['education-2','Students and teachers at a supported school'],['boat-children','Children playing by a boat on the beach'],['beach-children','Children on the beach']],
+ needs:[['tank-delivery','Carrying a new water tank up the hill'],['wash-station','A finished WASH station: tank, sink and washroom'],['home-after','A home after repair'],['tank-community','Families with their new water tank'],['girls-water','Girls carrying water home']],
+ jobs:[['crew-building','Laying concrete for a WASH station'],['crew-blocks','Laying blocks for a WASH station'],['crew-tank-site','The local building crew at a tank site'],['business-class','A small business class'],['cafe','The SR&C women’s team']]};
 /* Photo reel for the home page: a mix from every focus area. Swipe, use the arrows, or let it move on by itself. */
 const REEL=[['hibiscus-story','A woman SR&C serves'],['girls-water','Carrying water home'],['tank-delivery','Carrying a new water tank up the hill'],['education','School fees keep children in class'],['home-after','A home after repair'],['crew-blocks','Local crews do the building'],['mother-baby','A young mother and her baby'],
  ['tank-community','Families with their new water tank'],['business-class','A small business class'],['boat-children','Children by the sea'],['woman-washing','Clean water close to home'],['crew-tank-site','The local building crew'],
  ['village-visit','Visiting a village'],['beach-children','Children on the beach'],['education-2','Students and teachers'],['new-home-woman','A new home going up'],['fruit-tree','Climbing a fruit tree'],['wash-station','A finished WASH station'],['boardwalk','The path home'],['field-officers','SR&C field officers']];
-const reelItems=(hide)=>REEL.map(([f,c],i)=>`<figure class="reel-item" style="--i:${i}"${hide?' aria-hidden="true"':''}><img src="/img/${f}.jpg" alt="${hide?'':esc(c)}" loading="lazy" decoding="async" width="300" height="300"><figcaption>${esc(c)}</figcaption></figure>`).join('');
+const reelItems=(hide,list=REEL)=>list.map(([f,c],i)=>`<figure class="reel-item" style="--i:${i}"${hide?' aria-hidden="true"':''}><img src="/img/${f}.jpg" alt="${hide?'':esc(c)}" loading="lazy" decoding="async" width="300" height="300"><figcaption>${esc(c)}</figcaption></figure>`).join('');
 /* The photos are listed twice so the reel can loop forever without jumping back to the start. */
-const reel=()=>`<div class="reel" data-reel><div class="reel-track" tabindex="0" aria-label="Photo reel. Swipe or use the arrows.">${reelItems(false)}${reelItems(true)}</div>
+const reel=(list=REEL)=>`<div class="reel" data-reel><div class="reel-track" tabindex="0" aria-label="Photo reel. Swipe or use the arrows.">${reelItems(false,list)}${reelItems(true,list)}</div>
  <button class="reel-btn prev" data-reel-go="-1" aria-label="Previous photo">‹</button><button class="reel-btn next" data-reel-go="1" aria-label="Next photo">›</button></div>`;
 const ph=(key,label,ratio='4/3')=>Object.hasOwn(PHOTOS,key)&&PHOTOS[key]?`<img class="photo-img" src="${PHOTOS[key]}" alt="${esc(ALT[key]||label)}" ${key==='hero'?'fetchpriority="high"':'loading="lazy"'} decoding="async" style="aspect-ratio:${ratio}">`
   :`<div class="ph" style="aspect-ratio:${ratio}" aria-hidden="true"><img src="/brand/logo/svg/srca-icon-color.svg" alt="" style="width:34%;opacity:.55"></div>`;
@@ -772,7 +885,7 @@ setInterval(async()=>{if(!U.api||!U.user||U.role==='field'||document.hidden||cur
   try{const inq=await api('GET','/api/admin/inquiries');const sig=x=>JSON.stringify(x.map(q=>[q.id,q.status,q.owner,q.thread.length]));
     if(sig(inq)!==sig(S.inquiries)){const y=scrollY,f=document.activeElement&&document.activeElement.id;S.inquiries=inq.map(q=>({...q,owner:q.owner||''}));render();scrollTo(0,y);if(f)document.getElementById(f)?.focus()}}catch{}},15000);
 /* Open a ticket straight from the link in a staff email (admin.srcasolomon.org/?ticket=Q-12) */
-const adminLandingTab=()=>new URLSearchParams(location.search).get('tab')==='settings'&&currentScreen()==='admin'?'settings':'today';
+const adminLandingTab=()=>currentScreen()==='admin'&&new URLSearchParams(location.search).get('tab')==='site'?'site':'today';
 U.tab=adminLandingTab();
 {const tk=new URLSearchParams(location.search).get('ticket');if(tk){U.tab='inbox';U.open=tk}}
 /* ============ PHOTO REEL ============ */
@@ -1002,11 +1115,11 @@ document.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target,fd
       const t=triage(q);q.owner=t.spam?'':t.owner;S.inquiries.push(q)}
     U.me=q.id;U.lastOwner=q.owner;log('Inquiry received from '+email);
     U.lastReply=`To: ${email}\nFrom: Solomon Rise & Care\nSubject: We got your message\n\nThank you, ${String(fd.get('name')).split(' ')[0]}. ${q.owner||'Our team'} will reply within 2 business days.\nYour private conversation link: https://…/#conversation (one-time sign-in link)`;
-    U.prefill='';navigate('thanks')}
+    U.prefill='';U.formStart=0;navigate('thanks')}
   if(kind==='donorReply'){const q=S.inquiries.find(x=>x.id===U.me);q.thread.push({from:'donor',text:fd.get('text'),date:day(0)});if(q.status==='Closed')q.status='In conversation';toast('Sent — '+(q.owner||'the team')+' has been notified');render()}
   if(kind==='site'){const k=f.dataset.k,r={};SITE_FORMS[k].forEach(([x])=>r[x]=String(fd.get(x)||'').trim());if(k==='contacts')r.for=fd.getAll('for');if(k==='spend')r.amount=+r.amount||0;S.site[k].push(r);log(`Added to ${k}: ${Object.values(r)[0]}`);toast('Saved \u2014 now on the public site');render()}
   if(kind==='apply'){S.apps.push({id:'A-'+(++S.nid),problem:f.dataset.id,team:fd.get('team'),contact:fd.get('contact'),pitch:fd.get('pitch'),status:'Submitted',milestones:[]});toast('Application received');f.reset();save()}
-  if(kind==='score'){const ap=S.apps.find(x=>x.id===f.dataset.id),u=S.problems.find(p=>p.id===ap.problem);ap.score=['Impact','Feasibility','Team fit','Local fit'].reduce((s,k)=>s+ +fd.get(k),0);const amt=+fd.get('amount')||0;ap.status=ap.score>=14?'Approved':'Declined';
+  if(kind==='score'){const ap=S.apps.find(x=>x.id===f.dataset.id),u=S.problems.find(p=>p.id===ap.problem);ap.score=RUBRIC.map(r=>r[0]).reduce((s,k)=>s+ +fd.get(k),0);const amt=+fd.get('amount')||0;ap.status=ap.score>=14?'Approved':'Declined';
     if(ap.status==='Approved')ap.milestones=u.milestones.map(n=>({name:n,amt:Math.round(amt/u.milestones.length),paid:false}));log(`${ap.id} scored ${ap.score}/20 → ${ap.status}`);render()}
 });
 /* installable app + offline: only on the real (https) site */
@@ -1043,6 +1156,7 @@ async function loadAdmin(){
   S.entries=S.entries.filter(e=>e.status==='approved').concat(reports.filter(e=>e.status==='pending'));
   S.inquiries=inq.map(q=>({...q,owner:q.owner||''}));
   STAFF.length=0;staff.forEach(s=>{STAFF.push(s.name);STAFF_IDS[s.name]=s.id});
+  if(U.tab==='site')await loadSiteHistory();
 }
 const refresh=async()=>{try{await loadPublic();if(U.user)await loadAdmin()}catch(e){toast(e.message)}render()};
 const fail=e=>toast(e.message||'Something went wrong');
@@ -1127,7 +1241,7 @@ async function loadMine(force){if(!U.api||!U.user)return;if(!force&&Date.now()-(
     if(!same&&currentScreen()==='field'&&!U.rp&&!U.tally)render()}catch{}}
 
 document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target,kind=f.dataset.form;
-  const mine=['addStaff','signup','login','mfa','inquiry','donorReply','site','apply','score','password','staffChat'];if(!mine.includes(kind))return;
+  const mine=['addStaff','signup','login','mfa','inquiry','donorReply','site','apply','score','password','staffChat','profile'];if(!mine.includes(kind))return;
   ev.preventDefault();ev.stopImmediatePropagation();const fd=new FormData(f);
   if(kind==='staffChat'){
     const button=f.querySelector('button'), status=f.querySelector('[role="status"]');
@@ -1149,22 +1263,33 @@ document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target
     if(kind==='mfa'){let r;try{r=await api('POST','/api/auth/mfa',{code:fd.get('code'),trust:!!fd.get('trust')})}catch(e){const er=f.querySelector('#ferr');if(er){er.textContent=e.message;return}throw e}
       afterCheck(r);return}
     if(kind==='inquiry'){const err=$('#ferr');if(!fd.get('consent')){err.textContent='Please tick the box so we can reply to you.';return}
-      const r=await api('POST','/api/public/inquiries',{type:fd.get('type'),name:fd.get('name'),email:fd.get('email'),message:fd.get('message'),phone:fd.get('phone'),org:fd.get('org'),country:fd.get('country'),giving:fd.get('giving'),university:fd.get('university'),pillars:fd.getAll('pillars'),support:fd.getAll('support'),consent:true,website:fd.get('website'),source:U.prefill?'#involved':'#contact'});
-      U.token=r.token;U.conv=null;U.lastOwner='';U.lastReply=`Your private conversation link:\n${location.origin}/conversation?c=${encodeURIComponent(r.token)}`;U.prefill='';navigate('thanks')}
+      const r=await api('POST','/api/public/inquiries',{type:fd.get('type'),name:fd.get('name'),email:fd.get('email'),message:fd.get('message'),phone:fd.get('phone'),org:fd.get('org'),country:fd.get('country'),giving:fd.get('giving'),university:fd.get('university'),pillars:fd.getAll('pillars'),support:fd.getAll('support'),consent:true,website:fd.get('website'),startedAt:U.formStart||0,source:U.prefill?'#involved':'#contact'});
+      U.token=r.token;U.conv=null;U.lastOwner='';U.lastReply=`Your private conversation link:\n${location.origin}/conversation?c=${encodeURIComponent(r.token)}`;U.prefill='';U.formStart=0;navigate('thanks')}
     if(kind==='donorReply'){await api('POST','/api/public/conversation/'+encodeURIComponent(U.token),{text:fd.get('text')});toast('Sent');loadConv()}
     if(kind==='addStaff'){const er=f.querySelector('#serr');try{await api('POST','/api/admin/staff',{name:fd.get('name'),email:fd.get('email'),role:fd.get('role'),password:fd.get('password')})}catch(e){er.textContent=e.message;return}
       toast('Added. Give them their username and first password in person.');await loadSignin();render();return}
+    if(kind==='profile'){const er=f.querySelector('#perr')||$('#perr');try{const r=await api('PATCH','/api/auth/me',{name:fd.get('name')});U.user=r.staff.name;rememberWho();toast('Name saved');render()}catch(e){if(er)er.textContent=e.message}return}
     if(kind==='password'){const err=f.querySelector('#ferr');if(fd.get('next')!==fd.get('again')){err.textContent='The two new passwords don’t match.';return}
       await api('POST','/api/auth/password',{current:fd.get('current'),next:fd.get('next')});f.reset();err.textContent='';toast('Password changed')}
-    if(kind==='score'){const b={};['Impact','Feasibility','Team fit','Local fit','amount'].forEach(k=>b[k]=fd.get(k));const r=await api('POST',`/api/admin/applications/${f.dataset.id}/score`,b);toast(`Scored ${r.total}/20 — ${r.status}`);await refresh()}
-    if(kind==='apply'){await api('POST','/api/public/applications',{problem:f.dataset.id,team:fd.get('team'),contact:fd.get('contact'),pitch:fd.get('pitch')});toast('Application received');f.reset()}
-  }catch(e){const err=f.querySelector('#ferr');if(err)err.textContent=e.message;else fail(e)}
+    if(kind==='score'){const b={};[...RUBRIC.map(r=>r[0]),'amount','note'].forEach(k=>b[k]=fd.get(k));const r=await api('POST',`/api/admin/applications/${f.dataset.id}/score`,b);toast(`Scored ${r.total}/20 — ${r.status}`);await refresh()}
+    if(kind==='apply'){const file=fd.get('doc'),err=f.querySelector('#ferr'),btn=f.querySelector('button');
+      if(!file||!file.size){err.textContent='Please attach your 1–2 page response.';return}
+      if(file.size>4*1024*1024){err.textContent='Please keep the file under 4 MB.';return}
+      if(!/\.(pdf|docx)$/i.test(file.name)){err.textContent='Please attach a PDF or Word (.docx) file.';return}
+      btn.disabled=true;btn.textContent='Sending…';
+      try{await api('POST','/api/public/applications',{problem:f.dataset.id,team:fd.get('team'),university:fd.get('university'),contact:fd.get('contact'),pitch:fd.get('pitch'),website:fd.get('website'),doc:{name:file.name,data:await readFile(file)}});
+        f.reset();err.textContent='';toast('Response received. Thank you!');f.innerHTML='<div class="mailnote"><span aria-hidden="true">✅</span><div><b>We got your response.</b><p style="margin:4px 0 0">SR&amp;C reviewers will score it and email your team.</p></div></div>'}
+      catch(e){err.textContent=e.message;btn.disabled=false;btn.textContent='Send our response'}return}
+  }catch(e){const err=f.querySelector('#ferr')||f.querySelector('[role=alert]');if(err)err.textContent=e.message;else fail(e)}
 },true);
 
 document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=b.dataset.id;
   const H={
     approve:()=>api('POST',`/api/admin/entries/${i}/review`,{decision:'approved'}).then(()=>toast('Approved — now on the public site')),
-    reject:()=>api('POST',`/api/admin/entries/${i}/review`,{decision:'rejected'}),
+    reject:()=>api('POST',`/api/admin/entries/${i}/review`,{decision:'rejected'}).then(()=>toast('Marked as rejected. It stays off the public site.')),
+    unreview:()=>api('POST',`/api/admin/entries/${i}/review`,{decision:'pending'}).then(()=>toast('Back to waiting for review')),
+    closeQ:()=>api('PATCH',`/api/admin/inquiries/${i}`,{status:'Closed'}).then(()=>toast('Conversation closed. If they write again it reopens.')),
+    reopenQ:()=>api('PATCH',`/api/admin/inquiries/${i}`,{status:'In conversation'}).then(()=>toast('Reopened')),
     send:()=>{const t=$('#reply').value.trim();return t&&api('POST',`/api/admin/inquiries/${i}/reply`,{text:t}).then(()=>toast('Reply saved and sent'))},
     sendMail:async()=>{const t=$('#reply').value.trim();if(!t){toast('Write a message first');return}b.disabled=true;
       const r=await api('POST',`/api/admin/inquiries/${i}/reply`,{text:t});(U.compose||={})[i]='';(U.aiNote||={})[i]='';
@@ -1181,8 +1306,9 @@ document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.
     withdraw:()=>api('POST',`/api/admin/consent/${i}/withdraw`).then(()=>toast('Consent withdrawn — removed from the public site')),
     release:()=>{const ap=S.apps.find(x=>x.id===i),m=ap.milestones[+b.dataset.i];return api('POST',`/api/admin/applications/${i}/milestones/${m.seq}/release`).then(()=>toast('Report logged and funds released'))},
     csv:()=>{location.href='/api/admin/inquiries.csv'},
-    logout:()=>api('POST','/api/auth/logout').then(()=>{U.user=null;U.role=null;try{localStorage.removeItem(WHO)}catch{};U.step=null;U.signin=null;U.team=null;U.codesShown=null}),
-    tab:()=>b.dataset.tab==='audit'?api('GET','/api/admin/audit').then(r=>{S.audit=r;U.tab='audit'}):b.dataset.tab==='account'?loadSignin().then(()=>{U.tab='account';U.codesShown=null}):null,
+    logout:()=>api('POST','/api/auth/logout').then(()=>{U.user=null;U.role=null;U.siteHistory=null;try{localStorage.removeItem(WHO)}catch{};U.step=null;U.signin=null;U.team=null;U.codesShown=null}),
+    tab:()=>b.dataset.tab==='audit'?api('GET','/api/admin/audit').then(r=>{S.audit=r;U.tab='audit';U.open=null;U.openReport=null}):['account','team','settings'].includes(b.dataset.tab)?loadSignin().then(()=>{U.tab='team';U.codesShown=null;U.open=null;U.openReport=null}):['site','content'].includes(b.dataset.tab)?(U.tab='site',U.open=null,U.openReport=null,loadSiteHistory()):null,
+    'site-history-action':()=>editFromSiteHistory(b.dataset.k,i),
     useBackup:()=>{U.useBackup=!U.useBackup},
     toSignup:()=>{U.step='signup'},toLogin:()=>{U.step=null;clearInterval(watchMail.t)},
     resendMail:()=>api('POST','/api/auth/mfa/resend').then(r=>{U.mailTo=r.to;toast('Sent. Use the code in the newest email.')}),
@@ -1194,9 +1320,9 @@ document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.
     staffOff:()=>api('PATCH',`/api/admin/staff/${i}`,{active:b.dataset.on==='1'}).then(()=>loadSignin()),
     sync:()=>apiSync(),
   };
-  if(!H[a]||(a==='tab'&&!['audit','account'].includes(b.dataset.tab)))return;
+  if(!H[a]||(a==='tab'&&!['audit','account','team','settings','site','content'].includes(b.dataset.tab)))return;
   ev.preventDefault();ev.stopImmediatePropagation();
-  try{await H[a]();if(!['csv','sync','restore'].includes(a)){if(!['tab','qview','aiDraft','useBackup','toSignup','toLogin','resendMail','codesDone','printCodes','newCodes','forgetPhones','resetMfa','staffOff'].includes(a))await refresh();else render()}}catch(e){fail(e)}
+  try{await H[a]();if(!['csv','sync','restore','site-history-action'].includes(a)){if(!['tab','qview','aiDraft','useBackup','toSignup','toLogin','resendMail','codesDone','printCodes','newCodes','forgetPhones','resetMfa','staffOff'].includes(a))await refresh();else render()}}catch(e){fail(e)}
 },true);
 
 document.addEventListener('change',async ev=>{if(!U.api)return;const t=ev.target,a=t.dataset.act;

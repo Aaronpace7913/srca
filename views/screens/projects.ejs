@@ -1,7 +1,32 @@
 /* ============ UNIVERSITY PROJECT BOARD ============ */
-V.projects=()=>pageHead('For universities','University project board','Open problems for university student teams. Reviewers score each application, and approved teams receive funding at each milestone after a progress report.')+`<section class="band"><div class="wrap">
-<div class="grid">${S.problems.map(u=>`<details class="card prob" data-content-id="${esc(u.id)}"><summary><span class="tag">${P[u.pillar]}</span><h2 class="as-h3">${esc(u.title)}</h2><p class="muted" style="margin:0">${esc(u.why)}</p><span class="more">Apply →</span></summary>
-<form data-form="apply" data-id="${u.id}"><label for="t${u.id}">Team and university</label><input id="t${u.id}" name="team" required><label for="c${u.id}">Contact email</label><input id="c${u.id}" name="contact" type="email" required><label for="p${u.id}">Your approach in two sentences</label><textarea id="p${u.id}" name="pitch" rows="2" required></textarea><button style="margin-top:10px">Send application</button></form></details>`).join('')}</div>
-${fundedTeams()}</div></section>`;
-const fundedTeams=()=>{const a=S.apps.filter(x=>x.status==='Approved');return `<div class="steps" style="margin-top:32px">${[['Apply','Pick a problem and tell us your approach.'],['Scored','Reviewers score impact, feasibility, team fit and local fit.'],['Funded at milestones','Each milestone ends with a progress report, then the next payment is released.']].map(([t,d],i)=>`<div><p class="eyebrow">Step ${i+1}</p><h2 class="as-h3">${t}</h2><p>${d}</p></div>`).join('')}</div>
+/* Rubric reviewers use (same four questions the challenges are judged on), 1-5 each, 14+ of 20 is approved. */
+const RUBRIC=[['Real impact','Real impact on a real person','Names a specific person and shows how their life is better.'],['Local fit','Fit with local conditions','Works with cheap phones, spotty data and power, local language and cost.'],['Sustainability & jobs','Sustainability and jobs','Pays its own way and creates local jobs or income.'],['Feasibility','Feasibility for SR&C to support','SR&C or Orchard Charities could realistically help launch it.']];
+const chDetails=u=>u.details||{};
+const challengeCard=u=>{const d=chDetails(u);return `<article class="ch-card${u.featured?' featured':''}" data-content-id="${esc(u.id)}"><div class="ch-top"><span class="tag">${esc(P[u.pillar]||'')}</span>${u.featured?'<span class="tag ok">Featured</span>':''}${d.deadline?`<span class="tag warn">${esc(d.deadline)}</span>`:''}</div>
+ <h2 class="as-h3">${esc(u.title)}</h2><p>${esc(u.why)}</p><button class="${u.featured?'':'ghost '}sm" data-act="prob-open" data-id="${esc(u.id)}">Read the challenge &amp; respond →</button></article>`};
+const challengePage=u=>{const d=chDetails(u);return pageHead('University project board',esc(u.title),esc(u.why))+`<section class="band"><div class="wrap ch-page">
+ <div class="ch-brief"><button class="sm ghost" data-act="prob-back">← All challenges</button>
+ ${d.person?`<h2>The person</h2><p>${esc(d.person)}</p>`:''}${d.problem?`<h2>What holds them back</h2><p>${esc(d.problem)}</p>`:''}
+ ${(d.constraints||[]).length?`<h2>Things to design for</h2><ul class="ticks">${d.constraints.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:''}
+ ${(d.cover||[]).length?`<h2>Your one-to-two pages should cover</h2><div class="ch-cover">${d.cover.map(([t,x])=>`<div><b>${esc(t)}</b><span>${esc(x)}</span></div>`).join('')}</div>`:''}
+ ${(d.judged||[]).length?`<p class="ch-judged"><b>Judged on:</b> ${d.judged.map(esc).join(' · ')}</p>`:''}
+ ${(d.prizes||[]).length?`<div class="ch-prize"><p class="eyebrow">Prizes &amp; support</p><ul>${d.prizes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}</div>
+ <aside class="formcard ch-form"><h2 class="as-h3" style="margin-top:0">Send your response</h2><p class="muted" style="margin-top:0">One response per team: a 1–2 page PDF or Word file, plus a two-sentence summary.</p>
+ <form data-form="apply" data-id="${esc(u.id)}"><label for="ap-t">Team name</label><input id="ap-t" name="team" required maxlength="200">
+ <label for="ap-u">University and course</label><input id="ap-u" name="university" maxlength="200" placeholder="e.g. BYU, IS 401">
+ <label for="ap-c">Contact email</label><input id="ap-c" name="contact" type="email" required maxlength="200" autocomplete="email">
+ <label for="ap-p">Your idea in two sentences</label><textarea id="ap-p" name="pitch" rows="3" required maxlength="1000"></textarea>
+ <label for="ap-d">Your 1–2 page response <span class="muted" style="font-weight:400">(PDF or .docx, up to 4 MB)</span></label><input id="ap-d" name="doc" type="file" required accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+ <div class="hp" aria-hidden="true"><label for="ap-w">Leave empty</label><input id="ap-w" name="website" tabindex="-1" autocomplete="off"></div>
+ <p id="ferr" role="alert" style="color:var(--red);font-weight:600;margin:8px 0 0"></p><button style="margin-top:12px;width:100%">Send our response</button>
+ <p class="muted" style="font-size:14px;margin:10px 0 0">Reviewers score each response on the four questions above (1–5 each). Strong teams are invited to keep building with SR&amp;C’s support.</p></form></aside>
+ </div></section>`};
+V.projects=()=>{const u=U.prob&&S.problems.find(p=>p.id===U.prob);if(u)return challengePage(u);
+ return pageHead('For universities','University project board','Real challenges from the Solomon Islands for university student teams. Pick one, read the brief, and send a 1–2 page response. Reviewers score every response, and approved teams receive funding at each milestone.')+`<section class="band"><div class="wrap">
+<div class="ch-grid">${S.problems.map(challengeCard).join('')||'<p class="muted">No open challenges right now. Check back soon.</p>'}</div>
+${fundedTeams()}</div></section>`};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act="prob-open"],[data-act="prob-back"]');if(!b)return;e.preventDefault();U.prob=b.dataset.act==='prob-open'?b.dataset.id:null;render();scrollTo(0,0);$('#main h1')?.focus?.()});
+/* Read the chosen file as base64 so it can travel with the rest of the form. */
+const readFile=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result));r.onerror=()=>no(new Error('Could not read that file.'));r.readAsDataURL(f)});
+const fundedTeams=()=>{const a=S.apps.filter(x=>x.status==='Approved');return `<div class="steps" style="margin-top:32px">${[['Respond','Pick a challenge and send a 1–2 page response.'],['Scored','Reviewers score real impact, local fit, sustainability and jobs, and feasibility.'],['Funded at milestones','Each milestone ends with a progress report, then the next payment is released.']].map(([t,d],i)=>`<div><p class="eyebrow">Step ${i+1}</p><h2 class="as-h3">${t}</h2><p>${d}</p></div>`).join('')}</div>
 ${a.length?`<h2 style="margin-top:32px">Funded teams</h2><div class="grid">${a.map(x=>{const u=S.problems.find(p=>p.id===x.problem);return `<div class="card" data-content-id="${esc(x.id.toLowerCase())}"><h2 class="as-h3">${esc(x.team)}</h2><p class="muted">${esc(u?.title)}</p><ol class="stages">${x.milestones.map(m=>`<li class="${m.paid?'done':''}"><span></span>${esc(m.name)} · <span data-content-protected>$${fmt(m.amt)}${m.paid?' — report in, funds released':''}</span></li>`).join('')}</ol></div>`}).join('')}</div>`:''}`};

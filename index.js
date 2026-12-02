@@ -78,8 +78,12 @@ app.use((req, res, next) => {
   next();
 });
 
-// Field reports can carry a few photos that were already shrunk to ~100 KB each on the phone.
-app.use(express.json({ limit: '8mb' }));
+// Request size limits: field reports carry a few photos already shrunk to ~100 KB each on the phone,
+// and university teams upload a 1-2 page document. Everything else is small, so anything larger is refused.
+app.use('/api/field', express.json({ limit: '8mb' }));
+app.use('/api/public/applications', express.json({ limit: '6mb' }));
+app.use('/api/admin/site-editor', express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '200kb' }));
 
 app.get('/api/health', (req, res) => res.json({ ok: true })); // used by Beanstalk's health check (no database needed)
 // In production, send any other address (such as the raw Elastic Beanstalk one) to srcasolomon.org,
@@ -121,6 +125,11 @@ app.use((req, res, next) => {
 });
 
 // ---------- API ----------
+// Rate limits for the whole API (see server/limits.js), on top of the tighter limits on sign-in and forms.
+const limits = require('./server/limits');
+app.use('/api', limits.api);
+app.use('/api/field', (req, res, next) => (req.method === 'GET' ? next() : limits.field(req, res, next)));
+app.use('/api/admin', (req, res, next) => (req.method === 'GET' ? next() : limits.staffWrites(req, res, next)));
 app.use('/api/auth', require('./server/routes/auth'));
 app.use('/api/public', require('./server/routes/public'));
 app.use('/api/field', require('./server/routes/field'));
