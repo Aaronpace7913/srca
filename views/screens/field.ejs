@@ -104,9 +104,9 @@ const online=()=>U.net==='online'||(U.net==='checking'&&navigator.onLine!==false
 const netBadge=()=>`<button class="netbadge ${U.net}" data-net data-f="ping" aria-live="polite" title="Tap to check again"><i></i><b>${U.airplane?ft('sim'):ft(U.net)}</b></button>`;
 U.ftab=U.ftab||'new';
 V.field=()=>`<div class="fapp"><header class="fhead"><a href="#field" data-f="home" class="fbrand"><img src="/brand/logo/svg/srca-icon-color.svg" alt="" width="30" height="30"><span>${ft('title')}</span></a>
- <div class="row" style="gap:6px">${netBadge()}<button class="langbtn" data-f="lang" aria-label="Language">${U.lang==='en'?'Pijin':'English'}</button>${U.api&&U.user?`<button class="langbtn" data-f="signout">${ft('signOut')}</button>`:''}</div></header>
+ <div class="row fhead-acts">${netBadge()}<button class="langbtn" data-f="lang" lang="${U.lang==='en'?'pis':'en'}" title="Change language">${U.lang==='en'?'Pijin':'English'}</button>${U.api&&U.user?`<button class="langbtn" data-f="signout">${ft('signOut')}</button>`:''}</div></header>
  ${U.confirmOut?`<div class="fcard" style="margin:10px;border:2px solid var(--red)"><p style="margin:0 0 10px"><b>${S.queue.length} ${S.queue.length>1?'reports are':'report is'} not sent yet.</b> ${ft('signOutWarn')}</p><div class="row" style="gap:8px"><button class="ghost" data-f="signoutNo">${ft('cancel')}</button><button data-f="signoutYes">${ft('signOut')}</button></div></div>`:''}
- ${needSignIn()?`<main class="fbody">${fieldSignIn()}</main>`:`<main class="fbody">${U.rp?wizard(U.rp):U.ftab==='wait'?waitTab():U.ftab==='sent'?sentTab():fieldHome()}</main>${U.rp?'':ftabs()}`}${U.tally?tallyView():''}</div>`;
+ ${needSignIn()?`<div class="fbody">${fieldSignIn()}</div>`:`<div class="fbody">${U.rp?wizard(U.rp):U.ftab==='wait'?waitTab():U.ftab==='sent'?sentTab():fieldHome()}</div>${U.rp?'':ftabs()}`}${U.tally?tallyView():''}</div>`;
 /* Sign in once, right here. "Keep me signed in" and "Don't ask again on this phone" are ticked,
    so it lasts about 6 months (and renews each time the app is used). After that first sign-in
    the app also opens with no signal. */
@@ -238,7 +238,7 @@ function wizard(f){
  const steps=STEPS(f);if(!steps.includes(f.si))f.si=steps[0];const i=steps.indexOf(f.si),last=i===steps.length-1;
  return `${f.edit?`<div class="editbar"><b>${ft('editing')}</b>${f.edit==='sent'?`<span>${f.wasStatus==='approved'?ft('editApproved'):ft('editSent')}</span>`:''}</div>`:''}
  <div class="fprog"><div class="row" style="justify-content:space-between"><span>${ft('stepOf').replace('{a}',i+1).replace('{b}',steps.length)}</span><button class="linkbtn" data-f="cancel">✕ ${ft('cancel')}</button></div>
-  <div class="fbar" aria-hidden="true">${steps.map((s,j)=>`<i class="${j<i?'done':j===i?'now':''}"></i>`).join('')}</div></div>
+  <div class="fprogbar" aria-hidden="true">${steps.map((s,j)=>`<i class="${j<i?'done':j===i?'now':''}"></i>`).join('')}</div></div>
  <section class="fcard fstep" id="sec-${f.si}"><h1 class="fstep-t">${ft(STITLE[f.si])}${f.si==='photos'?` ${tag(false)}`:''}</h1>
  <p id="ferr2" role="alert" class="ferr">${f.err?'⚠ '+esc(f.err):''}</p>${stepBody(f,f.si)}</section>
  <div class="savebar"><button class="ghost" data-f="${i?'prev':'cancel'}">${i?'‹ '+ft('back'):ft('cancel')}</button>${last?`<button data-f="save">✓ ${f.edit?ft('saveChanges'):ft('save')}</button>`:f.si==='kind'&&!f.type?'':`<button data-f="next">${ft('next')} ›</button>`}</div>`}

@@ -15,13 +15,13 @@ V.contact=()=>{const t=U.prefill||'donor',cs=contactPeople();return `<section cl
    <div id="univ"><label for="f-univ">University and program</label><input id="f-univ" name="university"></div></div>
   </details>
   <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-  <label class="chk" style="font-weight:400"><input type="checkbox" name="consent">SR&amp;C may contact me about this (<a href="#privacy">privacy</a>)</label>
+  <label class="chk" style="font-weight:400"><input type="checkbox" name="consent"><span>SR&amp;C may contact me about this (<a href="#privacy">privacy</a>)</span></label>
   <p id="ferr" role="alert" style="color:var(--red);font-weight:600;margin:4px 0"></p>
   <button style="width:100%;min-height:54px">Send message</button>
  </form>
- <div class="card office" style="margin-top:20px"><h3 style="margin-top:0;font-size:18px">Our office</h3>
+ <div class="card office" style="margin-top:20px"><h2 class="as-h3" style="margin-top:0;font-size:18px">Our office</h2>
   <p style="margin:0">Unit F, ACE Compound, Kukum Highway, Honiara, Solomon Islands<br>PO Box 739, Honiara</p>
   <p style="margin:8px 0 0"><a href="tel:+6777150132">+677 715 0132</a> · <a href="tel:+6777566868">+677 756 6868</a><br><a href="mailto:solomonriseandcare@gmail.com">solomonriseandcare@gmail.com</a></p></div>
- ${cs.length?`<h3 style="margin-top:24px;font-size:18px">Who you’ll hear from</h3><div id="contactcards">${contactCards(t)}</div>`:''}
+ ${cs.length?`<h2 class="as-h3" style="margin-top:24px;font-size:18px">Who you’ll hear from</h2><div id="contactcards">${contactCards(t)}</div>`:''}
 </div></section>`};
 const contactCards=t=>contactPeople().map(c=>`<div class="person ${(c.for||[]).includes(t)?'hl':''}" data-ctype="${esc((c.for||[]).join(' '))}"><div class="avatar" aria-hidden="true">${esc(c.name.split(' ').map(w=>w[0]).join('').slice(0,2))}</div><div><b>${esc(c.name)}</b> · ${esc(c.role)}${c.email?`<br><a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`:''}</div></div>`).join('');
