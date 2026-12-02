@@ -62,6 +62,8 @@ const STEPS = [
   `ALTER TABLE inquiry_message ADD COLUMN IF NOT EXISTS emailed_at TIMESTAMPTZ`,
   `ALTER TABLE inquiry_message ADD COLUMN IF NOT EXISTS email_error TEXT`,
   `ALTER TABLE inquiry ADD COLUMN IF NOT EXISTS claimed_at TIMESTAMPTZ`,
+  // 2026-12: the 'needs' pillar is now called Basic Human Needs.
+  `UPDATE pillar SET name = 'Basic Human Needs' WHERE code = 'needs' AND name = 'Clean water & shelter'`,
 ];
 
 module.exports = async function migrate() {

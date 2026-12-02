@@ -244,7 +244,7 @@ router.post('/inquiries/:id/draft', requireRole('editor'), draftLimit, wrap(asyn
       method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: process.env.OPENAI_MODEL || 'gpt-5-mini',
-        instructions: `You draft email replies for staff of Solomon Rise & Care (SR&C), a charity in the Solomon Islands working in education, clean water and shelter, and job creation. Write a warm, short, plain-English reply (under 160 words) to the latest message from "Them", signed by ${me || 'the staff member'}. Do not invent facts, numbers, dates, promises or links; where a specific fact is needed, write [square brackets] for staff to fill in. Reply with only the email body.${tone ? ' Tone: ' + tone + '.' : ''}`,
+        instructions: `You draft email replies for staff of Solomon Rise & Care (SR&C), a charity in the Solomon Islands working in education, basic human needs (clean water, safe homes and food), and job creation. Write a warm, short, plain-English reply (under 160 words) to the latest message from "Them", signed by ${me || 'the staff member'}. Do not invent facts, numbers, dates, promises or links; where a specific fact is needed, write [square brackets] for staff to fill in. Reply with only the email body.${tone ? ' Tone: ' + tone + '.' : ''}`,
         input: `Inquiry type: ${i.type}. Their name: ${i.name}.\n\n` + thread.map(m => `${m.who}: ${m.body}`).join('\n\n'),
         max_output_tokens: 700, reasoning: { effort: 'low' }, store: false,
       }),
