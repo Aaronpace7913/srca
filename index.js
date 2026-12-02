@@ -4,6 +4,8 @@
 const path = require('path');
 const { existsSync } = require('fs');
 const PROD = process.env.NODE_ENV === 'production';
+const { siteOf, urls: hostUrls, DOMAIN: SITE_DOMAIN } = require('./server/hosts');
+const COOKIE_DOMAIN = process.env.COOKIE_DOMAIN || (PROD && !process.env.ALLOW_ANY_HOST ? SITE_DOMAIN : undefined);
 const localStart = require.main === module && !PROD;
 
 // Local npm start targets the same RDS database as Elastic Beanstalk.
@@ -75,6 +77,12 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: '8mb' }));
 
 app.get('/api/health', (req, res) => res.json({ ok: true })); // used by Beanstalk's health check (no database needed)
+// In production, send any other address (such as the raw Elastic Beanstalk one) to srcasolomon.org,
+// so sign-in cookies, links and search results all use the real web addresses.
+app.use((req, res, next) => {
+  if (!PROD || process.env.ALLOW_ANY_HOST || siteOf(req)) return next();
+  res.redirect(301, hostUrls.public + req.originalUrl);
+});
 
 // Login sessions are stored in PostgreSQL so they survive restarts and work across
 // several servers behind the load balancer.
@@ -92,7 +100,8 @@ function loadSession() {
         resave: false,
         saveUninitialized: false,
         rolling: true, // each visit pushes the expiry back, so people who use the app stay signed in
-        cookie: { httpOnly: true, sameSite: 'lax', secure: PROD, maxAge: 8 * 60 * 60 * 1000 }, // 8 hours unless "keep me signed in"
+        // Shared by srcasolomon.org, admin. and field., so signing in once works on all three.
+        cookie: { httpOnly: true, sameSite: 'lax', secure: PROD, maxAge: 8 * 60 * 60 * 1000, domain: COOKIE_DOMAIN }, // 8 hours unless "keep me signed in"
       });
     }).catch(err => { sessionLoading = null; throw err; }); // try again on the next request
   }

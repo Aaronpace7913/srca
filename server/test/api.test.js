@@ -233,6 +233,22 @@ const ok = m => console.log('  ✓', m);
   assert.equal(again.status, 400);
   ok('tapping “Yes, it’s me” in the email signs in the waiting phone, and the link works once');
   delete process.env.MAIL_TRANSPORT;
+
+  // One app, three addresses: srcasolomon.org, admin.srcasolomon.org, field.srcasolomon.org
+  const http = require('http');
+  const viaHost = (host, p) => new Promise((ok, bad) => http.get({ host: '127.0.0.1', port: server.address().port, path: p, headers: { host } }, res => {
+    let b = ''; res.on('data', d => b += d); res.on('end', () => ok({ status: res.statusCode, location: res.headers.location, body: b }));
+  }).on('error', bad));
+  let h = await viaHost('srcasolomon.org', '/admin'); assert.equal(h.status, 301); assert.equal(h.location, 'https://admin.srcasolomon.org/');
+  h = await viaHost('srcasolomon.org', '/field'); assert.equal(h.location, 'https://field.srcasolomon.org/');
+  h = await viaHost('admin.srcasolomon.org', '/'); assert.equal(h.status, 200); assert.match(h.body, /<title>Staff admin \| Solomon Rise &amp; Care<\/title>/); assert.match(h.body, /noindex/);
+  h = await viaHost('field.srcasolomon.org', '/'); assert.equal(h.status, 200); assert.match(h.body, /rel="manifest"/);
+  h = await viaHost('admin.srcasolomon.org', '/about'); assert.equal(h.location, 'https://srcasolomon.org/about');
+  h = await viaHost('srcasolomon.org', '/about'); assert.match(h.body, /<title>About us \| Solomon Rise &amp; Care<\/title>/); assert.doesNotMatch(h.body, /noindex/); assert.doesNotMatch(h.body, /Prototype:/);
+  h = await viaHost('srcasolomon.org', '/sitemap.xml'); assert.match(h.body, /<loc>https:\/\/srcasolomon\.org\/about<\/loc>/); assert.doesNotMatch(h.body, /admin/);
+  h = await viaHost('admin.srcasolomon.org', '/robots.txt'); assert.match(h.body, /Disallow: \//);
+  h = await viaHost('field.srcasolomon.org', '/manifest.json'); assert.equal(JSON.parse(h.body).start_url, '/');
+  ok('each site has its own address, page titles, and search-engine settings; no prototype bar');
   r = await admin('GET', '/api/admin/staff/all'); assert.ok(r.body.find(x => x.email === 'fo.one' && x.role === 'field'));
 
     // No SESSION_SECRET is set in these tests: the app made its own and stored it once.

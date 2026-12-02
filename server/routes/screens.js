@@ -1,12 +1,5 @@
 const router = require('express').Router();
-
-router.get(['/', '/index.html', '/home'], (req, res) => res.render('index', { screen: 'home' }));
-
-router.get('/brand/index.html', (req, res) => res.redirect('/brand/'));
-router.get('/brand/', (req, res) => {
-  if (req.path === '/brand') return res.redirect('/brand/');
-  res.render('screens/brand');
-});
+const { siteOf, urls, meta, PUBLIC_PATHS } = require('../hosts');
 
 const screens = [
   'about', 'work', 'work-education', 'work-needs', 'work-jobs', 'businesses',
@@ -14,8 +7,53 @@ const screens = [
   'conversation', 'thanks', 'admin', 'field', 'checklist',
 ];
 
-for (const screen of screens) {
-  router.get('/' + screen, (req, res) => res.render('index', { screen }));
+// Sends each address to the right site: /admin and /field on the main site move to their own
+// addresses, and public pages asked for on admin. or field. go back to the main site.
+function page(screen) {
+  return (req, res) => {
+    const site = siteOf(req);
+    const q = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
+    if (site === 'public' && (screen === 'admin' || screen === 'field')) return res.redirect(301, urls[screen] + '/' + q);
+    if ((site === 'admin' || site === 'field') && screen !== site) {
+      if (screen === 'home') screen = site; // the root of admin. / field. is that app
+      else return res.redirect(301, urls.public + (screen === 'home' ? '/' : '/' + screen) + q);
+    }
+    res.render('index', { screen, site, siteUrls: site ? urls : null, ...meta(screen, site) });
+  };
 }
+
+router.get(['/', '/index.html', '/home'], (req, res, next) => page('home')(req, res, next));
+for (const screen of screens) router.get('/' + screen, (req, res, next) => page(screen)(req, res, next));
+
+router.get('/brand/index.html', (req, res) => res.redirect('/brand/'));
+router.get('/brand/', (req, res) => {
+  if (req.path === '/brand') return res.redirect('/brand/');
+  res.render('screens/brand');
+});
+
+// Search engines: index the public pages only.
+router.get('/robots.txt', (req, res) => {
+  const site = siteOf(req);
+  res.type('text/plain').send(site === 'admin' || site === 'field'
+    ? 'User-agent: *\nDisallow: /\n'
+    : `User-agent: *\nDisallow: /api/\nDisallow: /admin\nDisallow: /field\nDisallow: /conversation\nDisallow: /thanks\nDisallow: /checklist\nSitemap: ${urls.public}/sitemap.xml\n`);
+});
+router.get('/sitemap.xml', (req, res) => {
+  const site = siteOf(req);
+  if (site === 'admin' || site === 'field') return res.status(404).end();
+  const base = site ? urls.public : `${req.protocol}://${req.get('host')}`;
+  const locs = PUBLIC_PATHS.map(p => `<url><loc>${base}${p === 'home' ? '/' : '/' + p}</loc></url>`).join('');
+  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${locs}</urlset>`);
+});
+
+// The field app's install details: on field.srcasolomon.org it opens at "/".
+router.get('/manifest.json', (req, res) => {
+  const field = siteOf(req) === 'field';
+  res.json({
+    name: 'SR&C Field', short_name: 'SR&C Field', description: 'Record Solomon Rise & Care field reports, even with no signal.',
+    start_url: field ? '/' : '/field', scope: '/', display: 'standalone', background_color: '#ffffff', theme_color: '#0a3a66',
+    icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }],
+  });
+});
 
 module.exports = router;

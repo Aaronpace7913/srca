@@ -5,13 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#FFF6DE">
-<meta name="description" content="Solomon Rise & Care uplifts families in the Solomon Islands through education, clean water and shelter, and job creation.">
-<link rel="manifest" href="/manifest.json">
+<meta name="description" content="<%= typeof pageDescription!=='undefined'?pageDescription:'Solomon Rise & Care uplifts families in the Solomon Islands through education, clean water and shelter, and job creation.' %>">
+<% if (typeof noindex!=='undefined' && noindex) { %><meta name="robots" content="noindex, nofollow"><% } %>
+<% if (typeof canonical!=='undefined' && canonical) { %><link rel="canonical" href="<%= canonical %>"><% } %>
+<meta property="og:title" content="<%= typeof pageTitle!=='undefined'?pageTitle:siteTitle %>">
+<meta property="og:description" content="<%= typeof pageDescription!=='undefined'?pageDescription:'' %>">
+<meta property="og:image" content="https://srcasolomon.org/img/hero-mother.jpg">
+<% if (screen === "field") { %><link rel="manifest" href="/manifest.json"><% } %>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/brand/logo/svg/srca-icon-color.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/source-sans-3-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<title><%= siteTitle %></title>
+<title><%= typeof pageTitle!=='undefined'?pageTitle:siteTitle %></title>
 <style>
 /* Fonts are hosted with the site (about 90 KB in all, cached after the first visit). Text shows straight away in a system font while they load. */
 @font-face{font-family:'Lora';font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/lora-latin-600-normal.woff2) format('woff2')}
@@ -523,9 +528,6 @@ button.google-cluster-item:is(:hover,:focus-visible){z-index:1;filter:none}
 </head>
 <body<% if (screen === "field") { %> class="fieldmode"<% } %>>
 <header>
-  <div class="proto" aria-label="Prototype sections"><span>Prototype:</span>
-    <a href="#home" data-m="public">Public site</a><a href="#admin" data-m="admin">Staff admin</a><a href="#field" data-m="field">Field app</a><a href="#checklist" data-m="checklist">Requirements map</a>
-  </div>
   <div class="top" id="topbar">
     <a class="brand" href="#home"><img src="/brand/logo/svg/srca-logo-full-color.svg" alt="Solomon Rise &amp; Care — home" width="147" height="46"></a>
     <nav class="pnav" id="pnav" aria-label="Main"></nav>
@@ -541,6 +543,8 @@ button.google-cluster-item:is(:hover,:focus-visible){z-index:1;filter:none}
 <div id="toast" class="toast" role="status" hidden></div>
 
 <script>
+/* Web addresses of the three sites (null when running on one address, e.g. localhost) */
+const SITE=<%- JSON.stringify(typeof site!=='undefined'?site:null) %>,SITEURLS=<%- JSON.stringify(typeof siteUrls!=='undefined'?siteUrls:null) %>;
 {
 /* =====================================================================
    DATA
@@ -647,7 +651,7 @@ const NAV=[['about','About'],['work','Our work'],['businesses','Businesses'],['m
 const pillarOf=r=>r.startsWith('work-')?'work':r;
 /* PHOTOS: SR&C's own photos (shared with consent for this website, December 2026), resized on our side to
    720 px (hero 880 px) and ~60% JPEG so each is 40-90 KB. Below-the-fold photos load lazily. */
-const PHOTOS={hero:'/img/hero-beach.jpg',about:'/img/crew-wash.jpg',founders:'/img/founders.jpg',needs:'/img/water-tank.jpg',wash:'/img/wash-station.jpg',homes:'/img/home-after.jpg',food:'/img/home-visit.jpg',
+const PHOTOS={hero:'/img/hero-mother.jpg',about:'/img/crew-wash.jpg',founders:'/img/founders.jpg',needs:'/img/water-tank.jpg',wash:'/img/wash-station.jpg',homes:'/img/home-after.jpg',food:'/img/home-visit.jpg',
  jobs:'/img/crew-building.jpg',team:'/img/field-officers.jpg',story:'/img/hibiscus-story.jpg',cafe:'/img/cafe-card.jpg',education:'/img/education.jpg',school:'/img/education.jpg',farm:'/img/fruit-tree.jpg',her:'/img/business-class.jpg'};
 const ALT={hero:'Children on a stony beach with a wooden board, blue sea and sky behind them',farm:'Children in a fruit tree beside a family garden',her:'Women at an SR&C small business class',about:'An SR&C crew beside a newly built bathroom and water tank',founders:'Corey and Janis Lindley with a community on the beach',
  needs:'Children and a mother beside a new water tank',wash:'A new WASH station: water tank, sink and washroom',homes:'A home after repair: raised floor, new walls and roof',food:'A woman at home with her dogs on the porch',
@@ -665,9 +669,9 @@ const GALLERY={
 const gallery=(k,title='From the field')=>GALLERY[k]?`<h2 style="margin-top:36px">${title}</h2><div class="gallery">${GALLERY[k].map(([f,c])=>`<figure><img src="/img/${f}.jpg" alt="${esc(c)}" loading="lazy" decoding="async" width="360" height="270"><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div>`:'';
 /* Home hero: a slow slideshow of SR&C's best photos. Only the first photo loads with the page;
    the next one downloads just before it is shown, and none of the others load on Data Saver or 2G. */
-const HERO=[['hero-beach','Children on a stony beach with a wooden board, blue sea and sky behind them'],['hero-hibiscus','A woman SR&C serves, smiling beside red hibiscus flowers'],
+const HERO=[['hero-mother','A young mother holding her baby in a green garden'],['hero-beach','Children on a stony beach with a wooden board, blue sea and sky behind them'],['hero-hibiscus','A woman SR&C serves, smiling beside red hibiscus flowers'],
  ['hero-water','Two girls carrying water home, with bright washing hanging behind them'],['hero-lagoon','Homes and a wooden jetty on a calm lagoon'],
- ['hero-tank','Families and SR&C volunteers with a new water tank'],['hero-mother','A young mother holding her baby in a green garden']];
+ ['hero-tank','Families and SR&C volunteers with a new water tank']];
 const heroShow=()=>`<div class="hshow" data-show aria-roledescription="slideshow" aria-label="Photos from SR&amp;C’s work">
  ${HERO.map(([f,a],i)=>`<img class="hslide ${i?'':'on'}" ${i?`data-src="/img/${f}.jpg"`:`src="/img/${f}.jpg" fetchpriority="high"`} alt="${esc(a)}" ${i?'aria-hidden="true"':''} decoding="async" width="768" height="960">`).join('')}
  <div class="hdots" role="group" aria-label="Choose a photo">${HERO.map((_,i)=>`<button class="${i?'':'on'}" data-hgo="${i}" aria-label="Photo ${i+1} of ${HERO.length}"></button>`).join('')}</div></div>`;
@@ -740,6 +744,7 @@ function render(){
   $('#pnav').innerHTML=mode==='public'?NAV.map(([k,v])=>`<a href="#${k}" class="${pillarOf(r)===k?'on':''} ${k==='involved'?'cta':''}">${v}</a>`).join(''):'';
   $('#topbar').hidden=mode==='field';document.body.classList.toggle('fieldmode',mode==='field');$('#foot').hidden=$('#shore').hidden=mode!=='public';
   const entered=U.route!==r;U.route=r;
+  if(SITEURLS||U.api)document.title=r==='home'?TITLES.home:(TITLES[r]||TITLES.home)+(r==='field'?'':' | Solomon Rise & Care');
   disposeGoogleMap();
   $('#main').innerHTML=V[r]();
   document.querySelectorAll('a[href^="#"]').forEach(link=>{
@@ -759,12 +764,22 @@ function formToggle(){const t=document.querySelector('[name=type]:checked')?.val
 function currentScreen(){
   const legacy=location.hash.slice(1);
   const path=location.pathname.replace(/^\/|\/$/g,'');
+  if((SITE==='admin'||SITE==='field')&&(path===''||path==='home'))return SITE; /* admin.srcasolomon.org and field.srcasolomon.org open straight into their app */
   return Object.hasOwn(V,legacy)?legacy:Object.hasOwn(V,path)?path:'home';
 }
-function screenPath(screen){return screen==='home'?'/':'/'+screen}
+/* Which site a screen lives on, and its address */
+const siteFor=screen=>screen==='admin'||screen==='field'?screen:'public';
+function screenPath(screen){
+  if(!SITEURLS)return screen==='home'?'/':'/'+screen;
+  const to=siteFor(screen),here=SITE||'public',path=(screen==='home'||screen===to)?'/':'/'+screen;
+  return to===here?path:SITEURLS[to]+path;
+}
+const TITLES={home:'Solomon Rise & Care',admin:'Staff admin',field:'SR&C Field',about:'About us',work:'Our work',businesses:'SR&C businesses',map:'Projects map',accountability:'Accountability',contact:'Contact us',involved:'Get involved',projects:'University projects',privacy:'Privacy'};
 function updateScreen(){render();scrollTo(0,0)}
 function navigate(screen){
-  const path=screenPath(screen)+(screen==='conversation'&&U.token?'?c='+encodeURIComponent(U.token):'');
+  const target=screenPath(screen);
+  if(/^https?:/.test(target)){location.href=target+(screen==='admin'&&U.back?'?back='+encodeURIComponent(U.back):'');return} /* another of the three sites */
+  const path=target+(screen==='conversation'&&U.token?'?c='+encodeURIComponent(U.token):'');
   if(location.pathname+location.search+location.hash!==path)history.pushState(null,'',path);
   updateScreen();
 }
@@ -918,7 +933,7 @@ const backupList=codes=>`<div class="card" style="margin-top:12px"><h2 style="ma
   <div class="row" style="gap:10px;margin-top:12px"><button type="button" class="ghost" data-act="printCodes">Print</button><button type="button" data-act="codesDone">I saved them — continue</button></div></div>`;
 V.admin=()=>{if(!U.api)return _adminView();
   if(U.newCodes)return `<section class="band"><div class="wrap form" style="max-width:520px"><h1>You’re signed in</h1>${backupList(U.newCodes)}</div></section>`;
-  if(U.user&&U.role==='field')return `<section class="band"><div class="wrap form" style="max-width:480px"><h1>Hi ${esc(U.user)}</h1><p>Your account is for the <b>field app</b>. Use it to send reports from the field.</p><a class="btn" href="/field" style="width:100%;text-align:center">Open the field app</a>
+  if(U.user&&U.role==='field')return `<section class="band"><div class="wrap form" style="max-width:480px"><h1>Hi ${esc(U.user)}</h1><p>Your account is for the <b>field app</b>. Use it to send reports from the field.</p><a class="btn" href="${SITEURLS?SITEURLS.field+'/':'/field'}" style="width:100%;text-align:center">Open the field app</a>
    <div class="row" style="gap:10px;margin-top:14px"><button class="ghost" data-act="tab" data-tab="account">My sign-in</button><button class="ghost" data-act="logout">Log out</button></div>${U.tab==='account'?`<div style="margin-top:18px">${A.account()}</div>`:''}</div></section>`;
   if(U.user)return _adminView();
   if(U.signupOpen==null&&!U.signupAsked){U.signupAsked=1;api('GET','/api/auth/signup-info').then(r=>{U.signupOpen=r.open;U.signupDomains=r.domains;if(!U.user&&!U.step)render()}).catch(()=>{})}
@@ -1047,6 +1062,7 @@ async function signedIn(st){U.user=st.name;U.role=st.role;U.step=null;U.useBacku
   if(U.back){const g=U.back;U.back=null;navigate(g)}render();apiSync();loadMine(true)}
 async function loadSignin(){try{U.signin=await api('GET','/api/auth/backup-codes')}catch(e){U.signin=null}
   if(can('admin'))try{U.team=await api('GET','/api/admin/staff/all')}catch(e){U.team=null}}
+{const bq=new URLSearchParams(location.search).get('back');if(bq==='field')U.back='field'}
 async function restoreStaff(){
   const me=await api('GET','/api/auth/me');
   if(me.staff&&me.backupCodes){U.newCodes=me.backupCodes;U.pendingStaff=me.staff;U.user=null;U.role=null;return}
