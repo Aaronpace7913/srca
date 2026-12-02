@@ -169,9 +169,11 @@ router.patch('/inquiries/:id', requireRole('editor'), wrap(async (req, res) => {
   const id = +String(req.params.id).replace(/\D/g, ''), b = req.body || {};
   if (b.status && !STATUSES.includes(b.status)) return res.status(400).json({ error: 'Unknown status.' });
   if (b.type && INQ_TYPES.includes(b.type)) await q('UPDATE inquiry SET inquiry_type=$1 WHERE inquiry_id=$2', [b.type, id]);
-  await q(`UPDATE inquiry SET status=COALESCE($1,status), owner_id=CASE WHEN $2::boolean THEN $3::int ELSE owner_id END,
-    is_spam=COALESCE($4,is_spam), first_response_at=CASE WHEN $1 IS NOT NULL AND $1<>'New' THEN COALESCE(first_response_at, now()) ELSE first_response_at END
-    WHERE inquiry_id=$5`, [b.status || null, 'owner' in b, b.owner || null, typeof b.spam === 'boolean' ? b.spam : null, id]);
+  // Each value is cast to its type: the database helper sends a repeated $1 as separate values,
+  // and Postgres can't guess the type of a bare "? IS NOT NULL" (that's what broke Close conversation).
+  await q(`UPDATE inquiry SET status=COALESCE($1::text,status), owner_id=CASE WHEN $2::boolean THEN $3::int ELSE owner_id END,
+    is_spam=COALESCE($4::boolean,is_spam), first_response_at=CASE WHEN $1::text IS NOT NULL AND $1::text<>'New' THEN COALESCE(first_response_at, now()) ELSE first_response_at END
+    WHERE inquiry_id=$5::int`, [b.status || null, 'owner' in b, b.owner || null, typeof b.spam === 'boolean' ? b.spam : null, id]);
   await audit(req, `Inquiry Q-${id} updated`, JSON.stringify(b));
   res.json({ ok: true });
 }));

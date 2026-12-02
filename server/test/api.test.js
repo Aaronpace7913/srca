@@ -269,6 +269,10 @@ const ok = m => console.log('  ✓', m);
   r = await admin('POST', `/api/admin/inquiries/${tqid}/draft`, {}); assert.ok(r.body.draft.includes('Dana'));
   ok('AI draft returns a draft (template when no AI key)');
   r = await admin('POST', `/api/admin/inquiries/${tqid}/release`); assert.equal(r.status, 200);
+  r = await admin('PATCH', `/api/admin/inquiries/${tqid}`, { status: 'Closed' }); assert.equal(r.status, 200);
+  r = await admin('GET', '/api/admin/inquiries'); assert.equal(r.body.find(x => x.id === tqid).status, 'Closed');
+  r = await admin('PATCH', `/api/admin/inquiries/${tqid}`, { status: 'In conversation' }); assert.equal(r.status, 200);
+  ok('staff can close and reopen a conversation');
   // Donor updates: test to yourself, then an admin sends to every donor; each email can unsubscribe.
   process.env.NEWSLETTER_GAP_MS = '1';
   r = await admin('GET', '/api/admin/newsletters'); const donors = r.body.recipients; assert.ok(donors >= 2);
