@@ -170,6 +170,33 @@ body.fieldmode>header{position:static;border:0}
 .bcodes{columns:2;gap:18px;padding-left:22px;margin:10px 0;font-size:18px;line-height:1.9}.bcodes code{font-weight:700;letter-spacing:.06em}
 label.check{display:flex;gap:10px;align-items:flex-start;font-weight:500}label.check input{width:22px;height:22px;flex:0 0 22px;margin-top:2px}
 @media print{body *{visibility:hidden}.bcodes,.bcodes *{visibility:visible}.bcodes{position:absolute;top:0;left:0}}
+.hshow{position:relative;aspect-ratio:4/5;max-height:min(76vh,620px);width:100%;border-radius:20px;overflow:hidden;background:var(--sand);box-shadow:0 18px 40px rgba(13,59,79,.18);isolation:isolate}
+.hslide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 35%;opacity:0;transition:opacity 1.4s ease;transform:scale(1.02)}
+.hslide.on{opacity:1;z-index:1}
+.hdots{position:absolute;left:0;right:0;bottom:12px;z-index:3;display:flex;justify-content:center;gap:4px}
+.hdots button{width:28px;height:28px;min-height:0;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;display:grid;place-items:center}
+.hdots button::after{content:'';width:9px;height:9px;border-radius:5px;background:rgba(255,255,255,.65);box-shadow:0 1px 3px rgba(0,0,0,.35);transition:width .4s ease,background .4s}
+.hdots button.on::after{width:24px;background:#fff}
+.hshow::after{content:'';position:absolute;inset:auto 0 0 0;height:22%;z-index:2;background:linear-gradient(transparent,rgba(10,30,40,.35));pointer-events:none}
+@media(max-width:820px){.hshow{aspect-ratio:4/3;max-height:none}}
+@media(prefers-reduced-motion:no-preference){
+ .hslide.on{animation:kenburns 7.5s ease-out both}
+ @keyframes kenburns{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.1) translate(-1.5%,-1%)}}
+ .reel .reel-item{opacity:0;transform:translateX(40px) scale(.96)}
+ .reel.in .reel-item{opacity:1;transform:none;transition:opacity .6s ease,transform .7s cubic-bezier(.2,.7,.2,1),box-shadow .35s ease;transition-delay:calc(min(var(--i),7) * 70ms)}
+ .reel.in .reel-item:hover,.reel.in .reel-item.mid{transform:translateY(-6px);box-shadow:0 4px 8px rgba(0,0,0,.08),0 16px 32px rgba(13,59,79,.22);transition-delay:0s}
+ .reel-item img{transition:transform .9s cubic-bezier(.2,.7,.2,1),filter .5s ease}
+ .reel-item:hover img{transform:scale(1.08)}
+ .reel-item figcaption{transform:translateY(6px);opacity:.9;transition:transform .45s ease,opacity .45s ease}
+ .reel-item:hover figcaption,.reel-item.mid figcaption{transform:none;opacity:1}
+ .reel-prog i{animation:reelfill 4.5s linear infinite}
+ .reel.paused .reel-prog i{animation:none;width:100%}
+ @keyframes reelfill{from{width:0}to{width:100%}}
+ .reel-btn{transition:transform .25s ease,background .25s ease}.reel-btn:hover{transform:scale(1.1)}
+}
+.reel-prog{height:3px;margin:4px auto 0;width:min(220px,50%);border-radius:2px;background:rgba(13,59,79,.12);overflow:hidden}.reel-prog i{display:block;height:100%;width:0;background:var(--red);border-radius:2px}
+@media(prefers-reduced-motion:reduce){.reel-prog{display:none}}
+.reel-track{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 24px,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 24px,#000 calc(100% - 24px),transparent 100%);padding-left:12px!important;padding-top:10px!important}
 .reel{position:relative;margin-top:18px}
 .reel-track{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:2px 2px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .reel-track::-webkit-scrollbar{display:none}
@@ -307,7 +334,7 @@ label .reqtag{margin-left:6px;vertical-align:1px}
  main.enter>section:nth-child(2){animation-delay:.08s}main.enter>section:nth-child(3){animation-delay:.16s}
  .rv{opacity:0;transform:translateY(12px);transition:opacity .45s ease,transform .45s ease;transition-delay:var(--d,0s)}
  .rv.in{opacity:1;transform:none}
- .hero .ph,.hero .photo-img{animation:floaty 7s ease-in-out infinite}
+ .hero .ph,.hero .photo-img,.hero .hshow{animation:floaty 9s ease-in-out infinite}
  .hero::before{animation:spin 120s linear infinite}
  .pcard .ph,.pcard .photo-img{transition:transform .5s ease}.pcard:hover .ph,.pcard:hover .photo-img{transform:scale(1.04)}
  .waves-deco svg{animation:drift 18s linear infinite}
@@ -597,12 +624,21 @@ const GALLERY={
   ['field-officers','SR&C field officers'],['business-class','A small business class'],['cafe','The SR&C women’s team']],
  people:[['team-office','The SR&C office team in Honiara'],['founders','Corey and Janis Lindley with a community on the beach'],['village-visit','Visiting a village'],['office-visit','A meeting at the SR&C office'],['airport-arrival','Arriving in Honiara'],['hibiscus-story','A woman SR&C serves, beside red hibiscus flowers']]};
 const gallery=(k,title='From the field')=>GALLERY[k]?`<h2 style="margin-top:36px">${title}</h2><div class="gallery">${GALLERY[k].map(([f,c])=>`<figure><img src="/img/${f}.jpg" alt="${esc(c)}" loading="lazy" decoding="async" width="360" height="270"><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div>`:'';
+/* Home hero: a slow slideshow of SR&C's best photos. Only the first photo loads with the page;
+   the next one downloads just before it is shown, and none of the others load on Data Saver or 2G. */
+const HERO=[['hero-beach','Children on a stony beach with a wooden board, blue sea and sky behind them'],['hero-hibiscus','A woman SR&C serves, smiling beside red hibiscus flowers'],
+ ['hero-water','Two girls carrying water home, with bright washing hanging behind them'],['hero-lagoon','Homes and a wooden jetty on a calm lagoon'],
+ ['hero-tank','Families and SR&C volunteers with a new water tank'],['hero-mother','A young mother holding her baby in a green garden']];
+const heroShow=()=>`<div class="hshow" data-show aria-roledescription="slideshow" aria-label="Photos from SR&amp;C’s work">
+ ${HERO.map(([f,a],i)=>`<img class="hslide ${i?'':'on'}" ${i?`data-src="/img/${f}.jpg"`:`src="/img/${f}.jpg" fetchpriority="high"`} alt="${esc(a)}" ${i?'aria-hidden="true"':''} decoding="async" width="768" height="960">`).join('')}
+ <div class="hdots" role="group" aria-label="Choose a photo">${HERO.map((_,i)=>`<button class="${i?'':'on'}" data-hgo="${i}" aria-label="Photo ${i+1} of ${HERO.length}"></button>`).join('')}</div></div>`;
 /* Photo reel for the home page: a mix from every focus area. Swipe, use the arrows, or let it move on by itself. */
 const REEL=[['hibiscus-story','A woman SR&C serves'],['girls-water','Carrying water home'],['tank-delivery','Carrying a new water tank up the hill'],['education','School fees keep children in class'],['home-after','A home after repair'],['crew-blocks','Local crews do the building'],['mother-baby','A young mother and her baby'],
  ['tank-community','Families with their new water tank'],['business-class','A small business class'],['boat-children','Children by the sea'],['woman-washing','Clean water close to home'],['crew-tank-site','The local building crew'],
  ['village-visit','Visiting a village'],['beach-children','Children on the beach'],['education-2','Students and teachers'],['new-home-woman','A new home going up'],['fruit-tree','Climbing a fruit tree'],['wash-station','A finished WASH station'],['boardwalk','The path home'],['field-officers','SR&C field officers']];
-const reel=()=>`<div class="reel" data-reel><div class="reel-track" tabindex="0" aria-label="Photo reel. Swipe or use the arrows.">${REEL.map(([f,c],i)=>`<figure class="reel-item"><img src="/img/${f}.jpg" alt="${esc(c)}" loading="lazy" decoding="async" width="300" height="300"><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div>
- <button class="reel-btn prev" data-reel-go="-1" aria-label="Previous photo">‹</button><button class="reel-btn next" data-reel-go="1" aria-label="Next photo">›</button></div>`;
+const reel=()=>`<div class="reel" data-reel><div class="reel-track" tabindex="0" aria-label="Photo reel. Swipe or use the arrows.">${REEL.map(([f,c],i)=>`<figure class="reel-item" style="--i:${i}"><img src="/img/${f}.jpg" alt="${esc(c)}" loading="lazy" decoding="async" width="300" height="300"><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div>
+ <button class="reel-btn prev" data-reel-go="-1" aria-label="Previous photo">‹</button><button class="reel-btn next" data-reel-go="1" aria-label="Next photo">›</button>
+ <div class="reel-prog" aria-hidden="true"><i></i></div></div>`;
 const ph=(key,label,ratio='4/3')=>Object.hasOwn(PHOTOS,key)&&PHOTOS[key]?`<img class="photo-img" src="${PHOTOS[key]}" alt="${esc(ALT[key]||label)}" ${key==='hero'?'fetchpriority="high"':'loading="lazy"'} decoding="async" style="aspect-ratio:${ratio}">`
   :`<div class="ph" style="aspect-ratio:${ratio}" aria-hidden="true"><img src="/brand/logo/svg/srca-icon-color.svg" alt="" style="width:34%;opacity:.55"></div>`;
 const pageHead=(eyebrow,title,lead)=>`<section class="band alt phead" style="padding:clamp(22px,3vw,36px) max(5vw,18px) 0"><div class="wrap" style="padding-bottom:clamp(14px,2vw,24px)">${eyebrow?`<p class="eyebrow">${eyebrow}</p>`:''}<h1>${title}</h1>${lead?`<p class="lead">${lead}</p>`:''}</div>${waves('#ffffff','small')}</section>`;
@@ -621,10 +657,32 @@ function animate(entered){const m=$('#main');if(!motionOK()||!entered)return;
 }
 
 <%- include('screens/admin') %><%- include('screens/field') %><%- include('screens/checklist') %>/* ============ PHOTO REEL ============ */
-document.addEventListener('click',e=>{const b=e.target.closest('[data-reel-go]');if(!b)return;const t=b.closest('[data-reel]').querySelector('.reel-track'),w=t.querySelector('.reel-item')?.offsetWidth||280;t.scrollBy({left:(+b.dataset.reelGo)*(w+14),behavior:'smooth'})});
-setInterval(()=>{if(matchMedia('(prefers-reduced-motion: reduce)').matches||document.hidden)return;document.querySelectorAll('[data-reel]').forEach(r=>{if(r.matches(':hover')||r.dataset.touched)return;const t=r.querySelector('.reel-track'),box=r.getBoundingClientRect();if(box.bottom<0||box.top>innerHeight)return;
- const w=(t.querySelector('.reel-item')?.offsetWidth||280)+14;t.scrollTo({left:t.scrollLeft+w>=t.scrollWidth-t.clientWidth-4?0:t.scrollLeft+w,behavior:'smooth'})})},4500);
-document.addEventListener('touchstart',e=>{const r=e.target.closest('[data-reel]');if(r)r.dataset.touched='1'},{passive:true});
+const REEL_MS=4500,still=()=>!window.matchMedia||matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-reel-go]');if(!b)return;const r=b.closest('[data-reel]'),t=r.querySelector('.reel-track'),w=(t.querySelector('.reel-item')?.offsetWidth||200)+10;
+ t.scrollBy({left:(+b.dataset.reelGo)*w,behavior:still()?'auto':'smooth'});r.dataset.touched='1';r.classList.add('paused')});
+function reelTick(){if(still()||document.hidden)return;document.querySelectorAll('[data-reel]').forEach(r=>{if(r.matches(':hover')||r.dataset.touched)return;const t=r.querySelector('.reel-track'),box=r.getBoundingClientRect();if(box.bottom<0||box.top>innerHeight)return;
+ const w=(t.querySelector('.reel-item')?.offsetWidth||200)+10;t.scrollTo({left:t.scrollLeft+w>=t.scrollWidth-t.clientWidth-4?0:t.scrollLeft+w,behavior:'smooth'});
+ const p=r.querySelector('.reel-prog i');if(p){p.style.animation='none';void p.offsetWidth;p.style.animation=''}})}
+setInterval(reelTick,REEL_MS);
+document.addEventListener('touchstart',e=>{const r=e.target.closest('[data-reel]');if(r){r.dataset.touched='1';r.classList.add('paused')}},{passive:true});
+/* Tiles slide in one after another the first time the reel scrolls into view; the tile nearest the middle is lifted a little. */
+function setupReels(){document.querySelectorAll('[data-reel]:not([data-ready])').forEach(r=>{r.dataset.ready='1';const t=r.querySelector('.reel-track');
+ if(still()||!('IntersectionObserver' in window)){r.classList.add('in');return}
+ const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){r.classList.add('in');io.disconnect()}},{threshold:.25});io.observe(r);
+ let raf=0;const focus=()=>{raf=0;const mid=t.getBoundingClientRect().left+t.clientWidth/2;let best=null,bd=1e9;t.querySelectorAll('.reel-item').forEach(it=>{const b=it.getBoundingClientRect(),d=Math.abs(b.left+b.width/2-mid);if(d<bd){bd=d;best=it}});
+  t.querySelectorAll('.reel-item.mid').forEach(x=>x!==best&&x.classList.remove('mid'));best&&best.classList.add('mid')};
+ t.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(focus)},{passive:true});setTimeout(focus,50)})}
+/* ============ HERO SLIDESHOW ============ */
+const lowData=()=>{const c=navigator.connection;return !!c&&(c.saveData||/(^|-)2g$/.test(c.effectiveType||''))};
+function heroLoad(img){if(img&&img.dataset.src&&!img.src){img.src=img.dataset.src;img.removeAttribute('data-src')}}
+function heroGo(sh,i){const sl=[...sh.querySelectorAll('.hslide')],n=sl.length;i=(i+n)%n;const next=sl[i];if(!next.src&&!next.dataset.src)return;heroLoad(next);
+ const show=()=>{sl.forEach((s,j)=>{s.classList.toggle('on',j===i);s.setAttribute('aria-hidden',j===i?'false':'true')});sh.querySelectorAll('.hdots button').forEach((d,j)=>d.classList.toggle('on',j===i));sh.dataset.i=i;
+  heroLoad(sl[(i+1)%n]) /* fetch the one after, ready for next time */};
+ next.complete&&next.naturalWidth?show():next.addEventListener('load',show,{once:true})}
+document.addEventListener('click',e=>{const d=e.target.closest('[data-hgo]');if(!d)return;const sh=d.closest('[data-show]');sh.dataset.user='1';heroGo(sh,+d.dataset.hgo)});
+setInterval(()=>{if(still()||document.hidden||lowData())return;document.querySelectorAll('[data-show]').forEach(sh=>{if(sh.dataset.user||sh.matches(':hover'))return;const b=sh.getBoundingClientRect();if(b.bottom<0)return;heroGo(sh,(+sh.dataset.i||0)+1)})},6500);
+function setupHero(){document.querySelectorAll('[data-show]:not([data-ready])').forEach(sh=>{sh.dataset.ready='1';sh.dataset.i=0;
+ if(!lowData())setTimeout(()=>heroLoad(sh.querySelectorAll('.hslide')[1]),2500) /* after the page is readable */})}
 /* ============ ROUTER ============ */
 function render(){
   const r=currentScreen();
@@ -646,6 +704,7 @@ function render(){
   if(r==='map')initMap();
   if(mode==='public')animate(entered);
   save();
+  setupReels();setupHero();
 }
 function formToggle(){const t=document.querySelector('[name=type]:checked')?.value;document.querySelectorAll('[data-ctype]').forEach(c=>c.classList.toggle('hl',c.dataset.ctype.split(' ').includes(t)));if(!t)return;$('#giving').hidden=!['donor','funder'].includes(t);$('#univ').hidden=t!=='university'}
 function currentScreen(){
