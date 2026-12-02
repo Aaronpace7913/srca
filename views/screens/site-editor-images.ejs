@@ -35,6 +35,28 @@ function applySiteRemovals(root,scope,insideMapDetail){
  }
  fixReportShows(root);syncReelCopies(root);
 }
+/* Main photo slideshows (home and pillar pages): staff choose the order of the photos. The first
+   photo in the order is the one visitors see first. */
+function applyHeroOrder(root,scope){
+ for(const show of root.querySelectorAll('[data-show]')){
+  const slides=[...show.querySelectorAll(':scope>img.hslide')];if(slides.length<2)continue;
+  const ids=slides.map(s=>s.dataset.siteImage),key=scope+'/'+(show.dataset.contentId||'main-photos')+'/order';
+  const editing=SITE_EDIT&&editor.ready;
+  if(editing){
+   editor.fields.set(key,{key,type:'order',label:'Order of the main photos',original:ids,choices:slides.map((s,i)=>({id:ids[i],label:s.alt||'Photo'}))});
+   show.querySelector(':scope>.ed-reorder')?.remove();
+   const b=document.createElement('button');b.type='button';b.className='ed-reorder ed-reorder-in';b.dataset.editor='reorder';b.dataset.editorKey=key;b.dataset.contentIgnore='';b.textContent='Change photo order';show.prepend(b);
+  }
+  const order=contentValue(key);if(!Array.isArray(order))continue;
+  const ranked=[...order.filter(id=>ids.includes(id)),...ids.filter(id=>!order.includes(id))];
+  const first=show.querySelector(':scope>.harrow')||null;
+  ranked.forEach(id=>show.insertBefore(slides[ids.indexOf(id)],first));
+  const now=[...show.querySelectorAll(':scope>img.hslide')];
+  now.forEach((s,i)=>{s.classList.toggle('on',i===0);s.classList.remove('leaving');s.setAttribute('aria-hidden',i?'true':'false');
+   if(i===0&&s.dataset.src){s.src=s.dataset.src;delete s.dataset.src}});
+  show.dataset.i=0;
+ }
+}
 /* After deleting or reordering, keep the looping copy of each photo reel in step with the real one. */
 function syncReelCopies(root){
  for(const track of root.querySelectorAll('.reel-track')){
