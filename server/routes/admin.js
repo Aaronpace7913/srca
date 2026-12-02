@@ -344,6 +344,66 @@ router.post('/applications/:id/milestones/:seq/release', requireRole('admin'), w
   res.json({ ok: true });
 }));
 
+// ---------- donor updates (newsletter) ----------
+// Who gets it: everyone who contacted SR&C as a donor or foundation, or was marked Partner/Donor,
+// unless they unsubscribed or the message was spam. Sending runs in the background, one email at a
+// time (Amazon SES allows only a few per second), and the history shows how many went out.
+const crypto = require('crypto');
+const { urls } = require('../hosts');
+const DONORS = `SELECT DISTINCT c.contact_id, c.email, c.full_name FROM contact c JOIN inquiry i USING (contact_id)
+  WHERE (i.inquiry_type IN ('donor','funder') OR i.status='Partner/Donor') AND NOT i.is_spam AND c.unsubscribed_at IS NULL AND c.email LIKE '%@%'`;
+const unsubLink = async c => {
+  let t = c.unsub_token;
+  if (!t) { t = crypto.randomBytes(18).toString('base64url'); await q('UPDATE contact SET unsub_token=COALESCE(unsub_token,$2) WHERE contact_id=$1', [c.contact_id, t]); [{ unsub_token: t }] = await q('SELECT unsub_token FROM contact WHERE contact_id=$1', [c.contact_id]); }
+  return `${urls.public}/api/public/unsubscribe?t=${encodeURIComponent(t)}`;
+};
+const newsletterBody = b => ({ subject: clean(b.subject, 200), body: clean(b.body, 20000) });
+router.get('/newsletters', wrap(async (req, res) => {
+  const [{ n }] = await q(`SELECT count(*)::int AS n FROM (${DONORS}) d`);
+  const history = await q(`SELECT n.newsletter_id AS id, n.subject, n.body, to_char(n.created_at,'YYYY-MM-DD HH24:MI') AS "when", su.full_name AS "by",
+    n.recipients, n.sent, n.failed, n.finished_at IS NOT NULL AS done, n.last_error AS error
+    FROM newsletter n LEFT JOIN staff_user su ON su.staff_id=n.sent_by ORDER BY n.created_at DESC LIMIT 20`);
+  const [{ unsub }] = await q('SELECT count(*)::int AS unsub FROM contact WHERE unsubscribed_at IS NOT NULL');
+  res.json({ recipients: n, unsubscribed: unsub, emailReady: notify.ready(), history });
+}));
+const sendLimit = rateLimit({ windowMs: 60 * 60_000, limit: 5, keyGenerator: req => String(req.session.staff.id), standardHeaders: true, legacyHeaders: false, message: { error: 'You have sent several updates this hour. Please wait before sending again.' } });
+router.post('/newsletters/test', requireRole('editor'), sendLimit, wrap(async (req, res) => {
+  const { subject, body } = newsletterBody(req.body || {});
+  if (!subject || !body) return res.status(400).json({ error: 'Add a subject and a message first.' });
+  if (!notify.ready()) return res.status(503).json({ error: 'Email is not set up on this server.' });
+  const me = req.session.staff;
+  if (!/@/.test(me.email || '')) return res.status(400).json({ error: 'Your account has no email address to send a test to.' });
+  try { await notify.donorUpdate({ to: me.email, name: me.name, subject: '[Test] ' + subject, body, unsubLink: `${urls.public}/api/public/unsubscribe?t=test` }); }
+  catch (e) { return res.status(502).json({ error: 'The test email could not be sent: ' + e.message }); }
+  res.json({ ok: true, to: me.email });
+}));
+router.post('/newsletters', requireRole('admin'), sendLimit, wrap(async (req, res) => {
+  const { subject, body } = newsletterBody(req.body || {});
+  if (!subject || !body) return res.status(400).json({ error: 'Add a subject and a message first.' });
+  if (!notify.ready()) return res.status(503).json({ error: 'Email is not set up on this server.' });
+  const people = await q(DONORS.replace('SELECT DISTINCT c.contact_id, c.email, c.full_name', 'SELECT DISTINCT c.contact_id, c.email, c.full_name, c.unsub_token'));
+  if (!people.length) return res.status(400).json({ error: 'There are no donors to send to yet.' });
+  if (+req.body.expect !== people.length) return res.status(409).json({ error: `The number of donors changed to ${people.length}. Check it and press Send again.`, recipients: people.length });
+  const [n] = await q('INSERT INTO newsletter (subject, body, sent_by, recipients) VALUES ($1,$2,$3,$4) RETURNING newsletter_id', [subject, body, req.session.staff.id, people.length]);
+  await audit(req, `Sent donor update N-${n.newsletter_id} to ${people.length} donors`, subject);
+  res.json({ ok: true, id: n.newsletter_id, recipients: people.length });
+  // Send in the background, one at a time, and keep count.
+  (async () => {
+    const gap = +process.env.NEWSLETTER_GAP_MS || 1100;
+    for (const c of people) {
+      try {
+        await notify.donorUpdate({ to: c.email, name: c.full_name, subject, body, unsubLink: await unsubLink(c) });
+        await q('UPDATE newsletter SET sent=sent+1 WHERE newsletter_id=$1', [n.newsletter_id]);
+      } catch (e) {
+        const err = /not verified|sandbox/i.test(e.message) ? 'Amazon SES is still in test mode, so it can only email srcasolomon.org addresses.' : String(e.message).slice(0, 300);
+        await q('UPDATE newsletter SET failed=failed+1, last_error=$2 WHERE newsletter_id=$1', [n.newsletter_id, err]);
+      }
+      await new Promise(r => setTimeout(r, gap));
+    }
+    await q('UPDATE newsletter SET finished_at=now() WHERE newsletter_id=$1', [n.newsletter_id]);
+  })().catch(e => console.warn('Donor update stopped:', e.message));
+}));
+
 router.get('/audit', requireRole('editor'), wrap(async (req, res) => {
   res.json(await q(`SELECT to_char(a.created_at,'YYYY-MM-DD HH24:MI') AS when, COALESCE(s.full_name,'Website') AS who, a.action || CASE WHEN a.detail<>'' THEN ' — '||a.detail ELSE '' END AS what
     FROM audit_log a LEFT JOIN staff_user s USING (staff_id) ORDER BY a.created_at DESC LIMIT 200`));

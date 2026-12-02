@@ -199,6 +199,18 @@ router.post('/applications', formLimit, docLimit, wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
+// One-click unsubscribe from donor updates (the link at the bottom of each update).
+router.get('/unsubscribe', limits.conversation, wrap(async (req, res) => {
+  const t = clean(String(req.query.t || ''), 100);
+  const page = (h, p) => res.type('html').send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${h} - Solomon Rise &amp; Care</title>
+<body style="font-family:Arial,sans-serif;max-width:520px;margin:60px auto;padding:0 20px;color:#1d2b36;line-height:1.55"><h1 style="color:#1a5e7a">${h}</h1><p>${p}</p><p><a href="/" style="color:#c8323e">Go to srcasolomon.org</a></p></body>`);
+  if (t === 'test') return page('This was a test', 'In a real update, this link stops further updates.');
+  const r = t ? await q('UPDATE contact SET unsubscribed_at=COALESCE(unsubscribed_at, now()) WHERE unsub_token=$1 RETURNING contact_id', [t]) : [];
+  if (!r.length) return page('Link not recognised', 'This unsubscribe link is not valid. If you keep getting updates, reply to us from the contact page.');
+  await q(`INSERT INTO audit_log (staff_id, action, detail) VALUES (NULL, 'Donor unsubscribed from updates', $1)`, ['contact #' + r[0].contact_id]);
+  page('You’re unsubscribed', 'You won’t get any more donor updates from Solomon Rise &amp; Care. Thank you for your support.');
+}));
+
 // External API (IS 403): live US dollar -> Solomon Islands dollar rate for donors.
 // Cached for 12 hours so we call the free service at most twice a day.
 let rateCache = { at: 0, data: null };

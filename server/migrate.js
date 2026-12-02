@@ -87,6 +87,21 @@ const STEPS = [
   `ALTER TABLE rubric_score ADD CONSTRAINT rubric_score_criterion_check CHECK (criterion IN ('Impact','Feasibility','Team fit','Local fit','Real impact','Sustainability & jobs'))`,
   // 2026-12: an automatic "we got your message" reply is saved in each conversation.
   `ALTER TABLE inquiry_message ADD COLUMN IF NOT EXISTS is_auto BOOLEAN NOT NULL DEFAULT FALSE`,
+  // 2026-12: donor updates (newsletters) sent from Staff admin, with a one-click unsubscribe link.
+  `ALTER TABLE contact ADD COLUMN IF NOT EXISTS unsubscribed_at TIMESTAMPTZ`,
+  `ALTER TABLE contact ADD COLUMN IF NOT EXISTS unsub_token TEXT`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS contact_unsub_token_key ON contact (unsub_token)`,
+  `CREATE TABLE IF NOT EXISTS newsletter (
+    newsletter_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    subject     TEXT NOT NULL,
+    body        TEXT NOT NULL,
+    sent_by     INTEGER REFERENCES staff_user(staff_id),
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    finished_at TIMESTAMPTZ,
+    recipients  INTEGER NOT NULL DEFAULT 0,
+    sent        INTEGER NOT NULL DEFAULT 0,
+    failed      INTEGER NOT NULL DEFAULT 0,
+    last_error  TEXT)`,
 ];
 
 // Keep the project board's challenges in step with server/challenges.js (matched by slug, or by

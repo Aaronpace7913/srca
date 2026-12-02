@@ -1,6 +1,6 @@
 /* ============ STAFF ADMIN ============ */
-const TABS=[['today','Today'],['inbox','Inquiries'],['review','Field Reports'],['university','University'],['site','Edit website'],['team','Team & account'],['ai','AI Tools'],['audit','Audit Log']];
-const TAB_ALIAS={settings:'team',account:'team',content:'site'};
+const TABS=[['today','Today'],['inbox','Inquiries'],['review','Field Reports'],['university','University'],['site','Edit website'],['updates','Donor updates'],['team','Team & account'],['audit','Audit Log']];
+const TAB_ALIAS={settings:'team',account:'team',content:'site',ai:'updates'};
 const ROLE_INFO={admin:['Admin','Can do everything, including staff accounts and exports.'],editor:['Editor','Can approve reports, answer inquiries and publish website changes.'],viewer:['Viewer','Can view staff pages and send website drafts for review.'],field:['Field app only','Can send field reports.']};
 const roleBadge=r=>`<span class="role-pill role-${esc(r||'viewer')}">${esc((ROLE_INFO[r]||[r])[0])}</span>`;
 const reportFilters={status:'',program:'',from:'',to:'',sort:'date',direction:-1};
@@ -84,12 +84,11 @@ function qDetail(q){const dis=can('editor')?'':'disabled',mine=q.owner===U.user,
  const handler=!U.api&&!q.owner?`<p class="muted">Nobody yet</p>`:q.owner?`<p><b>${mine?'You':esc(q.owner)}</b>${q.claimed?` <span class="muted">· since ${ago(q.claimed)}</span>`:''}</p>
    <div class="row" style="gap:6px">${U.api&&(mine||can('admin'))?`<button class="sm ghost" data-act="tkLetGo" data-id="${q.id}" ${dis}>${mine?'Let it go':'Unassign'}</button>`:''}${U.api&&!mine?`<button class="sm ghost" data-act="tkTake" data-id="${q.id}" data-force="1" ${dis}>Take over</button>`:''}</div>`
   :`<p class="muted" style="margin:0 0 8px">Nobody is handling this yet.</p><button class="sm" data-act="tkTake" data-id="${q.id}" ${dis}>Take this inquiry</button>`;
- return `<button class="ghost sm" data-act="back">← All inquiries</button>
- <div class="qhead"><h1><span class="qnum big">${q.id}</span> ${esc(q.name)}</h1><span class="tag ${closed?'':'ok'}">${esc(q.status)}</span></div>
+ return `<div class="qhead"><button class="ghost sm" data-act="back" aria-label="Back to all inquiries">←</button><h1><span class="qnum big">${q.id}</span> ${esc(q.name)}</h1><span class="tag ${closed?'':'ok'}">${esc(q.status)}</span><a class="qmail" href="mailto:${esc(q.email)}">${esc(q.email)}</a></div>
  <div class="qlayout"><div class="qmain">
   <div class="chat" id="chat" tabindex="0" aria-label="Conversation with ${esc(q.name)}">${hidden?`<button class="sm ghost older" data-act="qall" data-id="${q.id}">Show ${hidden} earlier message${hidden===1?'':'s'}</button>`:''}${msgs.slice(hidden).map(bubble).join('')||'<p class="muted">No messages yet.</p>'}</div>
   ${closed?`<div class="note">This conversation is closed. <button class="sm ghost" data-act="reopenQ" data-id="${q.id}" ${dis}>Reopen it</button> to reply.</div>`:`<div class="composer"><label for="reply" class="sr">Your reply to ${first}</label>
-   <textarea id="reply" rows="4" placeholder="Write to ${first}…" ${dis}>${esc((U.compose||{})[q.id]??(U.api?'':draftReply(q)))}</textarea>
+   <textarea id="reply" rows="3" placeholder="Write to ${first}…" ${dis}>${esc((U.compose||{})[q.id]??(U.api?'':draftReply(q)))}</textarea>
    <div class="row composer-acts"><button class="ghost sm" data-act="${U.api?'aiDraft':'noop'}" data-id="${q.id}" ${dis}>✨ Draft with AI</button><span id="aiNote" class="muted">${esc((U.aiNote||{})[q.id]||'Nothing is sent until you press Send.')}</span>
    <button data-act="${U.api?'sendMail':'send'}" data-id="${q.id}" ${dis}>Send email</button></div></div>`}
  </div><aside class="qside">
@@ -220,17 +219,33 @@ A.university=()=>{const v=U.uview||'review',n=k=>S.apps.filter(a=>k==='review'?a
  return `<h1>University responses</h1><p class="muted">Teams answer a challenge from the <a href="#projects">project board</a> with a 1–2 page document. Open it, score it with the rubric, and approved teams are funded at each milestone.</p>
  <div class="row" style="gap:6px;margin:10px 0 14px">${[['review','Needs review'],['funded','Approved'],['declined','Declined']].map(([k,l])=>`<button class="qchip ${v===k?'on':''}" data-act="uview" data-k="${k}">${l} <b>${n(k)}</b></button>`).join('')}</div>
  ${list.map(appCard).join('')||`<div class="card empty"><p>${v==='review'?'Nothing to review. New responses from the project board show up here.':'None yet.'}</p></div>`}`};
-A.ai=()=>{const acc=S.overrides.length?Math.round(S.overrides.filter(o=>o.same).length/S.overrides.length*100)+'% of '+S.overrides.length+' decisions':'no decisions yet';
- return `<h1>AI tools</h1>
- ${U.api?`<div class="card" style="margin-bottom:12px"><h2 class="as-h3">Staff chatbot</h2>
- <p>Ask a writing or planning question. Your question is sent to OpenAI. Leave out personal details and private records.</p>
- <form data-form="staffChat"><label for="staff-chat-question">Your question</label>
- <textarea id="staff-chat-question" name="message" maxlength="2000" rows="3" required></textarea>
- <button type="submit">Ask chatbot</button>
- <p role="status" aria-live="polite" style="white-space:pre-wrap"></p></form></div>`:''}
- <div class="card"><h2 class="as-h3">Inquiry sorting accuracy</h2><p>Suggestions kept unchanged: ${acc}. (Assignment: test on 30+ realistic inquiries.)</p></div>
- <div class="card" style="margin-top:12px"><h2 class="as-h3">Draft a donor update</h2><p>Builds a newsletter draft from approved reports. Every number links to its report.</p><label for="per">Period</label><select id="per" style="width:auto"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select> <button data-act="donor">Draft update</button><div id="donorbox"></div></div>
- <p class="note">For handoff: name the AI service, what it receives (inquiry text and approved, consented results only), monthly cost, and what happens when it’s down (staff sort by hand; nothing breaks).</p>`};
+/* Donor updates: write a newsletter (or start from recent approved results), check it with a test email
+   to yourself, then an admin sends it to every donor. Each email has an unsubscribe link. */
+const nlHtml=t=>esc(t).split(/\n{2,}/).map(b=>{const l=b.split('\n');return l.every(x=>/^\s*[-•*]\s+/.test(x))?`<ul>${l.map(x=>`<li>${x.replace(/^\s*[-•*]\s+/,'')}</li>`).join('')}</ul>`:`<p>${l.join('<br>')}</p>`}).join('');
+function nlStarter(days){const cut=day(days),es=approved().filter(x=>x.date>=cut&&x.type!=='baseline'&&!x.story),st=publicStories().filter(x=>x.date>=cut).slice(0,1);
+ const lines=es.slice(0,8).map(x=>`- ${pname(x)}: ${(mline(x.m)||kindLabel(x.type)).replace(/<[^>]+>/g,'')}`);
+ return `Dear {first},\n\nThank you for standing with families in the Solomon Islands. Here is some of what your support made possible in the last ${days} days:\n\n${lines.join('\n')||'- [Add a highlight from the field]'}\n\n${st.length?`In their own words: “${st[0].note}”\n\n`:''}So far, ${fmt(total('children'))} children are in school and ${fmt(total('wash'))} WASH stations have been built.\n\n[Add a personal note or what’s coming next.]\n\nWith gratitude,\n${U.user||'The SR&C team'}\nSolomon Rise & Care`}
+A.updates=()=>{const n=U.nl||{},d=U.nlDraft||(U.nlDraft={subject:'',body:''}),sending=(n.history||[]).some(h=>!h.done);
+ return `<h1>Donor updates</h1><p class="lead-sm">Write a short update and email it to every donor. Send yourself a test first. Each email has an unsubscribe link.</p>
+ ${U.api&&n.emailReady===false?'<div class="note">Email isn’t set up on this server yet, so updates can’t be sent.</div>':''}
+ <div class="nl-grid"><form class="card nl-form" data-form="nlSend" novalidate>
+  <div class="row nl-start"><span class="muted">Start from recent results:</span>${[30,90].map(d=>`<button type="button" class="sm ghost" data-act="nlStart" data-days="${d}">Last ${d} days</button>`).join('')}</div>
+  <label for="nl-s">Subject</label><input id="nl-s" name="subject" maxlength="200" required value="${esc(d.subject)}" placeholder="What your gifts did this month">
+  <label for="nl-b">Message <span class="muted" style="font-weight:400">· {first} becomes each donor’s first name · lines starting with “- ” become a list</span></label>
+  <textarea id="nl-b" name="body" rows="14" required maxlength="20000">${esc(d.body)}</textarea>
+  <p id="nl-err" role="alert" style="color:var(--red);font-weight:600;margin:8px 0 0"></p>
+  <div class="row nl-acts"><button type="button" class="ghost" data-act="nlTest" ${can('editor')?'':'disabled'}>Send a test to me</button>
+   <button ${can('admin')&&!sending?'':'disabled'} ${can('admin')?'':'title="Only admins can send to all donors"'}>${U.nlArmed?`Tap again to send to ${n.recipients} donors`:`Send to ${n.recipients??'all'} donors`}</button></div>
+  <p class="muted" style="font-size:14px;margin:8px 0 0">${n.recipients!=null?`<b>${n.recipients}</b> donors will get it (people who contacted us as a donor or foundation, or are marked Partner/Donor)${n.unsubscribed?` · ${n.unsubscribed} unsubscribed`:''}.`:''} ${can('admin')?'':'Only admins can send to everyone.'}</p></form>
+ <section class="card nl-preview" aria-label="Email preview"><p class="qs-h">Preview · how a donor named Sam sees it</p><p class="nl-subj">${esc(d.subject||'Subject')}</p><div class="nl-body">${nlHtml((d.body||'Your message will show here.').replace(/\{first\}/g,'Sam'))}</div>
+  <p class="muted nl-foot">Solomon Rise &amp; Care · Honiara · Unsubscribe</p></section></div>
+ <h2 class="as-h3" style="margin-top:28px">Sent updates</h2>
+ ${(n.history||[]).length?`<div class="report-grid"><table aria-label="Sent donor updates"><thead><tr><th scope="col">When</th><th scope="col">Subject</th><th scope="col">By</th><th scope="col">Delivered</th></tr></thead><tbody>${n.history.map(h=>`<tr><td style="white-space:nowrap">${esc(h.when)}</td><td>${esc(h.subject)}</td><td>${esc(h.by||'')}</td><td>${h.sent} of ${h.recipients}${h.done?'':' <span class="tag warn">sending…</span>'}${h.failed?` <span class="tag bad">${h.failed} failed</span>${h.error?`<br><span class="muted" style="font-size:13px">${esc(h.error)}</span>`:''}`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">None sent yet.</p>'}`};
+document.addEventListener('input',e=>{if(!e.target.closest('form[data-form="nlSend"]'))return;const d=U.nlDraft||(U.nlDraft={});d[e.target.name]=e.target.value;U.nlArmed=false;
+ const pv=$('.nl-preview');if(pv){pv.querySelector('.nl-subj').textContent=d.subject||'Subject';pv.querySelector('.nl-body').innerHTML=nlHtml((d.body||'Your message will show here.').replace(/\{first\}/g,'Sam'))}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act="nlStart"]');if(!b)return;e.preventDefault();const d=U.nlDraft||(U.nlDraft={});
+ if(d.body&&!confirmReplace())return;d.body=nlStarter(+b.dataset.days);d.subject=d.subject||`What your support did in the last ${b.dataset.days} days`;U.nlArmed=false;render()});
+const confirmReplace=()=>{if(U.nlReplaceArmed){U.nlReplaceArmed=false;return true}U.nlReplaceArmed=true;toast('This replaces your message. Tap the button again to replace it.');setTimeout(()=>U.nlReplaceArmed=false,5000);return false};
 A.audit=()=>{const qq=(U.auditQ||'').toLowerCase(),rows=S.audit.filter(a=>!qq||(a.who+' '+a.what+' '+a.when).toLowerCase().includes(qq));
  return `<h1>Audit log</h1><p class="lead-sm">Every sign-in, approval, reply, export and account change, newest first. Entries can’t be edited.</p>
  <div class="admin-filters"><label for="audit-q">Search<input id="audit-q" type="search" value="${esc(U.auditQ||'')}" placeholder="A name, Q-12, E-40, approved…" data-act="auditQ"></label></div>

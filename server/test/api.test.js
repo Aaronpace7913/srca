@@ -269,6 +269,23 @@ const ok = m => console.log('  ✓', m);
   r = await admin('POST', `/api/admin/inquiries/${tqid}/draft`, {}); assert.ok(r.body.draft.includes('Dana'));
   ok('AI draft returns a draft (template when no AI key)');
   r = await admin('POST', `/api/admin/inquiries/${tqid}/release`); assert.equal(r.status, 200);
+  // Donor updates: test to yourself, then an admin sends to every donor; each email can unsubscribe.
+  process.env.NEWSLETTER_GAP_MS = '1';
+  r = await admin('GET', '/api/admin/newsletters'); const donors = r.body.recipients; assert.ok(donors >= 2);
+  r = await viewer('POST', '/api/admin/newsletters', { subject: 'Hi', body: 'x', expect: donors }); assert.equal(r.status, 403);
+  mail.outbox.length = 0;
+  r = await admin('POST', '/api/admin/newsletters/test', { subject: 'December update', body: 'Dear {first},\n\n- 10 tanks built' }); assert.equal(r.status, 200);
+  assert.ok(mail.outbox.some(m => m.to === 'admin@test.local' && m.subject === '[Test] December update' && /<li>10 tanks built<\/li>/.test(m.html)));
+  r = await admin('POST', '/api/admin/newsletters', { subject: 'December update', body: 'Dear {first},\n\nThank you.', expect: donors + 1 }); assert.equal(r.status, 409);
+  mail.outbox.length = 0;
+  r = await admin('POST', '/api/admin/newsletters', { subject: 'December update', body: 'Dear {first},\n\nThank you.', expect: donors }); assert.equal(r.status, 200);
+  await new Promise(ok => setTimeout(ok, 400));
+  const dana = mail.outbox.find(m => m.to === 'dana@srcasolomon.org'); assert.ok(dana && /Dear Dana/.test(dana.text));
+  r = await admin('GET', '/api/admin/newsletters'); assert.ok(r.body.history[0].done && r.body.history[0].sent === donors);
+  const unsub = new URL(dana.text.match(/https?:\/\/\S+unsubscribe\S+/)[0]);
+  r = await pub('GET', '/api/public/unsubscribe' + unsub.search); assert.ok(/unsubscribed/.test(r.body));
+  r = await admin('GET', '/api/admin/newsletters'); assert.equal(r.body.recipients, donors - 1);
+  ok('donor update: test email, sent to every donor with their name, one-click unsubscribe removes them');
   delete process.env.MAIL_TRANSPORT;
 
   // One app, three addresses: srcasolomon.org, admin.srcasolomon.org, field.srcasolomon.org

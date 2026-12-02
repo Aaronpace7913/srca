@@ -334,17 +334,38 @@ label .reqtag{margin-left:6px;vertical-align:1px}
 button.bad{background:var(--bg);border-color:var(--red);color:var(--red)}
 button.bad-ghost{border-color:var(--red);color:var(--red);background:var(--bg)}
 .card.empty{text-align:center;padding:36px}
-.qhead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0 14px}.qhead h1{margin:0}
+.qhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.qhead h1{margin:0;font-size:clamp(24px,2.4vw,30px)}.qhead .qmail{color:var(--mute);font-size:15px}.qhead button{min-width:40px;padding:4px 10px}
 .qlayout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
-.qmain .chat{max-height:min(56vh,520px);margin-bottom:12px;scroll-behavior:smooth}
+.qmain{display:flex;flex-direction:column;height:clamp(420px,calc(100vh - 190px),760px)}
+.qmain .chat{flex:1;min-height:0;max-height:none;margin-bottom:10px;scroll-behavior:smooth}
+.qmain .composer,.qmain .note{flex:none;margin:0}
+.admin-band:has(.qlayout){padding-top:clamp(12px,1.5vw,20px)}
+.qside{max-height:clamp(420px,calc(100vh - 190px),760px);overflow-y:auto}
+@media(max-width:1000px){.qmain{height:auto}.qmain .chat{max-height:55vh}.qside{max-height:none}}
 .chat .older{align-self:center}
 .bubble.auto{background:transparent;box-shadow:none;border:1.5px dashed var(--line);font-size:15px}
-.composer textarea{border:0;padding:6px 4px;resize:vertical;min-height:96px;box-shadow:none}
-.composer-acts{gap:10px;margin-top:6px;align-items:center}.composer-acts #aiNote{flex:1;font-size:14px;min-width:120px}
+.thanks{max-width:560px}.thanks-ic{width:56px;height:56px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:30px;font-weight:700;margin-bottom:10px}
+.thanks-steps{padding-left:22px;line-height:1.6;margin:14px 0 22px}.thanks-steps li{margin-bottom:6px}
+.conv .thread{display:flex;flex-direction:column;gap:10px;background:var(--sand);border-radius:16px;padding:14px;max-height:60vh;overflow-y:auto;margin:14px 0}
+.conv .msg{max-width:85%;padding:10px 14px;border-radius:16px;background:var(--bg);white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.conv .msg.them{align-self:flex-start;border-bottom-left-radius:4px}.conv .msg.me{align-self:flex-end;background:#e3f4f2;border-bottom-right-radius:4px}
+.conv .msg small{display:block;margin-top:6px;color:var(--mute);font-size:12.5px;white-space:normal}
+.composer textarea{border:0;padding:6px 4px;resize:vertical;min-height:72px;box-shadow:none}
+.composer{padding:8px 12px}
+.composer-acts{gap:10px;margin-top:6px;align-items:center}
+/* ---- admin: donor updates ---- */
+.nl-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+.nl-form{background:var(--bg);border:1px solid var(--line)}.nl-form label{margin-top:10px}
+.nl-start{gap:6px;align-items:center;margin-bottom:4px}.nl-start .muted{font-size:14px}
+.nl-acts{gap:8px;margin-top:12px;justify-content:space-between}
+.nl-preview{background:var(--bg);border:1px solid var(--line);position:sticky;top:84px;max-height:calc(100vh - 110px);overflow:auto}
+.nl-subj{font-weight:700;font-size:18px;margin:0 0 10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.nl-body{font-size:15.5px;line-height:1.55}.nl-body ul{padding-left:20px}.nl-foot{font-size:12.5px;border-top:1px solid var(--line);padding-top:8px;margin-top:16px}
+@media(max-width:1000px){.nl-grid{grid-template-columns:1fr}.nl-preview{position:static;max-height:none}}.composer-acts #aiNote{flex:1;font-size:14px;min-width:120px}
 .qside{display:flex;flex-direction:column;gap:0;background:var(--bg);border:1px solid var(--line);border-radius:16px;overflow:hidden;position:sticky;top:84px}
-.qside section{padding:14px 16px;border-bottom:1px solid var(--line)}.qside section:last-child{border-bottom:0}
+.qside section{padding:12px 16px;border-bottom:1px solid var(--line)}.qside section:last-child{border-bottom:0}
 .qs-h{font:700 13px/1.2 'Source Sans 3',sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0 0 8px}
-.qs-h label{font:inherit;color:inherit;margin:0}
+.qs-h label{font:inherit;color:inherit;margin:0}.qside a{overflow-wrap:anywhere}
 .qnote{margin:0 0 6px;font-size:14.5px;background:var(--sand);border-radius:10px;padding:6px 10px}
 @media(max-width:1000px){.qlayout{grid-template-columns:1fr}.qside{position:static}}
 .review-acts{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
@@ -1218,11 +1239,13 @@ V.admin=()=>{if(!U.api)return _adminView();
 /* Private donor conversation. Older hash links are supported by the router. */
 const _convView=V.conversation;
 V.conversation=()=>{if(!U.api)return _convView();const c=U.conv;
-  if(!c)return `<section class="band"><div class="wrap form"><h1>Your conversation</h1><p>${U.token?'Loading…':'Open the private link we emailed you to see your conversation with SR&amp;C.'}</p></div></section>`;
-  return `<section class="band"><div class="wrap form"><h1>Your conversation with SR&amp;C</h1><p class="muted">Private link for ${esc(c.email)} · ${c.owner?esc(c.owner)+' is looking after you':'A team member will reply within 2 business days'}</p>
-  <div class="thread">${c.thread.map(m=>`<div class="msg" style="${m.from==='staff'?'align-self:flex-start':'align-self:flex-end;background:var(--teal);color:#fff'}">${esc(m.text)}<small>${m.from==='staff'?esc(m.by):'You'} · ${m.date}</small></div>`).join('')}</div>
-  <form data-form="donorReply"><label for="dr">Reply</label><textarea id="dr" name="text" rows="3" required></textarea><button style="margin-top:10px">Send reply</button></form></div></section>`};
-const loadConv=async()=>{if(!U.token)return;try{U.conv=await api('GET','/api/public/conversation/'+encodeURIComponent(U.token))}catch(e){fail(e)}render()};
+  if(!c){if(U.token&&!U.convLoading&&!U.convError){U.convLoading=true;loadConv()}
+    return `<section class="band"><div class="wrap form"><h1>Your conversation</h1><p>${U.convError?esc(U.convError):U.token?'Loading your conversation…':'Open the private link we emailed you to see your conversation with SR&amp;C.'}</p>${U.token&&!U.convError?'':'<a class="btn" href="#contact">Send us a message</a>'}</div></section>`}
+  return `<section class="band conv"><div class="wrap form"><p class="eyebrow">Private conversation</p><h1>You and Solomon Rise &amp; Care</h1><p class="muted">For ${esc(c.email)} · ${c.owner?esc(c.owner)+' is looking after you':'A real person replies within 2 business days'}</p>
+  <div class="thread" id="convthread">${c.thread.map(m=>`<div class="msg ${m.from==='staff'?'them':'me'}"><div>${esc(m.text)}</div><small>${m.from==='staff'?esc(m.by||'SR&C'):'You'} · ${m.date}</small></div>`).join('')}</div>
+  <form data-form="donorReply" class="conv-reply"><label for="dr">Write back</label><textarea id="dr" name="text" rows="3" required maxlength="5000"></textarea><button style="margin-top:10px">Send</button></form>
+  <p class="muted" style="font-size:14px">We’ll email you when we reply. Keep this page’s link; it’s your private key to this conversation.</p></div></section>`};
+const loadConv=async()=>{if(!U.token)return;try{U.conv=await api('GET','/api/public/conversation/'+encodeURIComponent(U.token));U.convError=null}catch(e){U.convError=e.status===404?'This link is not valid. Check you copied the whole link from your email.':e.message}U.convLoading=false;if(currentScreen()==='conversation'){render();const t=$('#convthread');if(t)t.scrollTop=t.scrollHeight}};
 
 /* field app: send the queue to the server; saved or already-received reports leave the phone */
 async function apiSync(manual){
@@ -1245,7 +1268,7 @@ async function loadMine(force){if(!U.api||!U.user)return;if(!force&&Date.now()-(
     if(!same&&currentScreen()==='field'&&!U.rp&&!U.tally)render()}catch{}}
 
 document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target,kind=f.dataset.form;
-  const mine=['addStaff','signup','login','mfa','inquiry','donorReply','site','apply','score','password','staffChat','profile'];if(!mine.includes(kind))return;
+  const mine=['addStaff','signup','login','mfa','inquiry','donorReply','site','apply','score','password','staffChat','profile','nlSend'];if(!mine.includes(kind))return;
   ev.preventDefault();ev.stopImmediatePropagation();const fd=new FormData(f);
   if(kind==='staffChat'){
     const button=f.querySelector('button'), status=f.querySelector('[role="status"]');
@@ -1272,6 +1295,12 @@ document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target
     if(kind==='donorReply'){await api('POST','/api/public/conversation/'+encodeURIComponent(U.token),{text:fd.get('text')});toast('Sent');loadConv()}
     if(kind==='addStaff'){const er=f.querySelector('#serr');try{await api('POST','/api/admin/staff',{name:fd.get('name'),email:fd.get('email'),role:fd.get('role'),password:fd.get('password')})}catch(e){er.textContent=e.message;return}
       toast('Added. Give them their username and first password in person.');await loadSignin();render();return}
+    if(kind==='nlSend'){const d=U.nlDraft||{},er=$('#nl-err');er.textContent='';
+      if(!d.subject||!d.body){er.textContent='Add a subject and a message first.';return}
+      if(!U.nlArmed){U.nlArmed=true;render();setTimeout(()=>{if(U.nlArmed){U.nlArmed=false;if(U.tab==='updates')render()}},8000);return}
+      U.nlArmed=false;try{const r=await api('POST','/api/admin/newsletters',{subject:d.subject,body:d.body,expect:(U.nl||{}).recipients});toast(`Sending to ${r.recipients} donors…`);U.nlDraft={subject:'',body:''}}
+      catch(e){er.textContent=e.message;if(e.status===409)await loadNl()}
+      await loadNl();render();watchNl();return}
     if(kind==='profile'){const er=f.querySelector('#perr')||$('#perr');try{const r=await api('PATCH','/api/auth/me',{name:fd.get('name')});U.user=r.staff.name;rememberWho();toast('Name saved');render()}catch(e){if(er)er.textContent=e.message}return}
     if(kind==='password'){const err=f.querySelector('#ferr');if(fd.get('next')!==fd.get('again')){err.textContent='The two new passwords don’t match.';return}
       await api('POST','/api/auth/password',{current:fd.get('current'),next:fd.get('next')});f.reset();err.textContent='';toast('Password changed')}
@@ -1292,6 +1321,7 @@ document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.
     approve:()=>api('POST',`/api/admin/entries/${i}/review`,{decision:'approved'}).then(()=>toast('Approved — now on the public site')),
     reject:()=>api('POST',`/api/admin/entries/${i}/review`,{decision:'rejected'}).then(()=>toast('Marked as rejected. It stays off the public site.')),
     unreview:()=>api('POST',`/api/admin/entries/${i}/review`,{decision:'pending'}).then(()=>toast('Back to waiting for review')),
+    nlTest:async()=>{const d=U.nlDraft||{},er=$('#nl-err');er.textContent='';b.disabled=true;try{const r=await api('POST','/api/admin/newsletters/test',{subject:d.subject,body:d.body});toast('Test sent to '+r.to)}catch(e){er.textContent=e.message}finally{b.disabled=false}},
     closeQ:()=>api('PATCH',`/api/admin/inquiries/${i}`,{status:'Closed'}).then(()=>toast('Conversation closed. If they write again it reopens.')),
     reopenQ:()=>api('PATCH',`/api/admin/inquiries/${i}`,{status:'In conversation'}).then(()=>toast('Reopened')),
     send:()=>{const t=$('#reply').value.trim();return t&&api('POST',`/api/admin/inquiries/${i}/reply`,{text:t}).then(()=>toast('Reply saved and sent'))},
@@ -1311,7 +1341,7 @@ document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.
     release:()=>{const ap=S.apps.find(x=>x.id===i),m=ap.milestones[+b.dataset.i];return api('POST',`/api/admin/applications/${i}/milestones/${m.seq}/release`).then(()=>toast('Report logged and funds released'))},
     csv:()=>{location.href='/api/admin/inquiries.csv'},
     logout:()=>api('POST','/api/auth/logout').then(()=>{U.user=null;U.role=null;U.siteHistory=null;try{localStorage.removeItem(WHO)}catch{};U.step=null;U.signin=null;U.team=null;U.codesShown=null}),
-    tab:()=>b.dataset.tab==='audit'?api('GET','/api/admin/audit').then(r=>{S.audit=r;U.tab='audit';U.open=null;U.openReport=null}):['account','team','settings'].includes(b.dataset.tab)?loadSignin().then(()=>{U.tab='team';U.codesShown=null;U.open=null;U.openReport=null}):['site','content'].includes(b.dataset.tab)?(U.tab='site',U.open=null,U.openReport=null,loadSiteHistory()):null,
+    tab:()=>b.dataset.tab==='updates'?loadNl().then(()=>{U.tab='updates';U.open=null;U.openReport=null}):b.dataset.tab==='audit'?api('GET','/api/admin/audit').then(r=>{S.audit=r;U.tab='audit';U.open=null;U.openReport=null}):['account','team','settings'].includes(b.dataset.tab)?loadSignin().then(()=>{U.tab='team';U.codesShown=null;U.open=null;U.openReport=null}):['site','content'].includes(b.dataset.tab)?(U.tab='site',U.open=null,U.openReport=null,loadSiteHistory()):null,
     'site-history-action':()=>editFromSiteHistory(b.dataset.k,i),
     useBackup:()=>{U.useBackup=!U.useBackup},
     toSignup:()=>{U.step='signup'},toLogin:()=>{U.step=null;clearInterval(watchMail.t)},
@@ -1324,9 +1354,9 @@ document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.
     staffOff:()=>api('PATCH',`/api/admin/staff/${i}`,{active:b.dataset.on==='1'}).then(()=>loadSignin()),
     sync:()=>apiSync(),
   };
-  if(!H[a]||(a==='tab'&&!['audit','account','team','settings','site','content'].includes(b.dataset.tab)))return;
+  if(!H[a]||(a==='tab'&&!['audit','account','team','settings','site','content','updates'].includes(b.dataset.tab)))return;
   ev.preventDefault();ev.stopImmediatePropagation();
-  try{await H[a]();if(!['csv','sync','restore','site-history-action'].includes(a)){if(!['tab','qview','aiDraft','useBackup','toSignup','toLogin','resendMail','codesDone','printCodes','newCodes','forgetPhones','resetMfa','staffOff'].includes(a))await refresh();else render()}}catch(e){fail(e)}
+  try{await H[a]();if(!['csv','sync','restore','site-history-action'].includes(a)){if(!['tab','nlTest','qview','aiDraft','useBackup','toSignup','toLogin','resendMail','codesDone','printCodes','newCodes','forgetPhones','resetMfa','staffOff'].includes(a))await refresh();else render()}}catch(e){fail(e)}
 },true);
 
 document.addEventListener('change',async ev=>{if(!U.api)return;const t=ev.target,a=t.dataset.act;
@@ -1346,6 +1376,8 @@ async function signedIn(st){U.user=st.name;U.role=st.role;U.step=null;U.useBacku
   const inField=currentScreen()==='field';
   if(st.role==='field'){if(!U.back&&!inField)U.back='field'}else await loadAdmin();
   if(U.back&&!inField){const g=U.back;U.back=null;navigate(g)}else U.back=null;render();apiSync();loadMine(true)}
+async function loadNl(){try{U.nl=await api('GET','/api/admin/newsletters')}catch(e){U.nl=null;fail(e)}}
+function watchNl(){clearTimeout(watchNl.t);if(!(U.nl?.history||[]).some(h=>!h.done))return;watchNl.t=setTimeout(async()=>{if(U.tab!=='updates'||currentScreen()!=='admin')return;await loadNl();if(!document.activeElement?.closest('form[data-form="nlSend"]'))render();watchNl()},4000)}
 async function loadSignin(){try{U.signin=await api('GET','/api/auth/backup-codes')}catch(e){U.signin=null}
   if(can('admin'))try{U.team=await api('GET','/api/admin/staff/all')}catch(e){U.team=null}}
 {const bq=new URLSearchParams(location.search).get('back');if(bq==='field')U.back='field'}
