@@ -1,0 +1,231 @@
+const imageFields=new WeakMap();
+const sitePhotoUrl=id=>'/api/public/site-photo/'+encodeURIComponent(id);
+
+function applySiteImages(root,scope,insideMapDetail){
+ for(const image of root.querySelectorAll('img[data-site-image]')){
+  if(!insideMapDetail&&image.closest('[data-map-detail]'))continue;
+  const key=scope+'/images/'+image.dataset.siteImage+'/image';
+  const field={key,original:{src:image.getAttribute('src'),lazy:image.dataset.src,alt:image.alt,position:image.style.objectPosition}};
+  imageFields.set(image,field);
+  setSiteImage(image,field,contentValue(key));
+ }
+}
+function setSiteImage(image,field,value){
+ if(field.fallback)image.removeEventListener('error',field.fallback);
+ const {original}=field;
+ if(!value){
+  if(!field.changed)return;
+  if(image.hasAttribute('src')||!original.lazy){image.src=original.src||original.lazy;delete image.dataset.src}
+  else image.dataset.src=original.lazy;
+  image.alt=original.alt;image.style.objectPosition=original.position;
+  delete image.dataset.imageReplacement;
+  field.changed=false;
+  return;
+ }
+ field.fallback=()=>setSiteImage(image,field,null);
+ image.addEventListener('error',field.fallback,{once:true});
+ field.changed=true;
+ image.dataset.imageReplacement='';
+ image.style.objectPosition=value.x+'% '+value.y+'%';
+ image.alt=original.alt||!image.parentElement.matches('[aria-hidden="true"]')?value.alt:'';
+ if(image.hasAttribute('src')||!original.lazy)image.src=sitePhotoUrl(value.photoId);
+ else image.dataset.src=sitePhotoUrl(value.photoId);
+}
+function syncImageControls(){
+ for(const image of document.querySelectorAll('img[data-site-image]')){
+  if(editor.imageMode&&imageFields.has(image)&&!image.closest('[aria-hidden="true"]'))image.tabIndex=0;
+  else image.removeAttribute('tabindex');
+ }
+ positionImageTools();
+}
+function clearImageSelection(){
+ if(editor.imageTarget)editor.imageTarget.classList.remove('ed-image-active');
+ editor.imageTarget=null;editor.photoCrop=null;
+ $('#site-editor-image-tools').hidden=true;
+ const dialog=$('#site-editor-image');
+ if(dialog.open)dialog.close();
+ queueImagePositions();
+}
+function visibleImageBox(image){
+ if(!image?.isConnected||image.closest('[hidden],[aria-hidden="true"]')||
+    (image.classList.contains('hslide')&&!image.classList.contains('on')))return null;
+ const rect=image.getBoundingClientRect();
+ const box={left:Math.max(0,rect.left),top:Math.max(0,rect.top),right:Math.min(innerWidth,rect.right),bottom:Math.min(innerHeight,rect.bottom)};
+ if(box.right-box.left<4||box.bottom-box.top<4)return null;
+ const clips=value=>/^(auto|scroll|hidden|clip)$/.test(value);
+ for(let container=image.parentElement;container&&container!==document.body;container=container.parentElement){
+  const style=getComputedStyle(container);
+  const clipX=clips(style.overflowX||style.overflow),clipY=clips(style.overflowY||style.overflow);
+  if(!clipX&&!clipY)continue;
+  const bounds=container.getBoundingClientRect();
+  if(clipX){box.left=Math.max(box.left,bounds.left);box.right=Math.min(box.right,bounds.right)}
+  if(clipY){box.top=Math.max(box.top,bounds.top);box.bottom=Math.min(box.bottom,bounds.bottom)}
+  if(box.right-box.left<4||box.bottom-box.top<4)return null;
+ }
+ return {...box,rect};
+}
+function positionImageTools(){
+ const toolbar=$('#site-editor-image-tools'),layer=$('#site-editor-image-outlines');
+ const images=editor.imageMode&&editor.view==='site'?document.querySelectorAll('img[data-site-image]'):[];
+ const outlines=[];
+ let selectedBox;
+ for(const image of images){
+  if(!imageFields.has(image))continue;
+  const box=visibleImageBox(image);
+  if(!box)continue;
+  const selected=editor.imageTarget===image;
+  if(selected)selectedBox=box;
+  const outline=document.createElement('div');
+  outline.className='ed-image-outline'+(selected?' ed-image-outline-selected':'');
+  const radius=getComputedStyle(image.closest('.hshow')||image).borderRadius;
+  Object.assign(outline.style,{left:box.left+'px',top:box.top+'px',width:box.right-box.left+'px',
+   height:box.bottom-box.top+'px',borderRadius:radius});
+  outlines.push(outline);
+ }
+ layer.replaceChildren(...outlines);
+ layer.hidden=!outlines.length;
+ if(!selectedBox){toolbar.hidden=true;return}
+ const {rect}=selectedBox;
+ const centerX=rect.left+rect.width/2,centerY=rect.top+rect.height/2;
+ toolbar.hidden=false;
+ Object.assign(toolbar.style,{left:centerX+'px',top:centerY+'px',maxWidth:'min('+rect.width+'px, calc(100vw - 16px))'});
+ const {left,top,right,bottom}=toolbar.getBoundingClientRect();
+ const covered=[$('#topbar').parentElement,$('#site-editor-dock')].some(element=>{
+  const box=element.getBoundingClientRect();
+  return box.width>0&&box.height>0&&right>box.left&&left<box.right&&bottom>box.top&&top<box.bottom;
+ });
+ toolbar.hidden=covered||left<selectedBox.left||top<selectedBox.top||right>selectedBox.right||bottom>selectedBox.bottom;
+}
+let imagePositionFrame=0;
+function queueImagePositions(){
+ if(imagePositionFrame)return;
+ imagePositionFrame=requestAnimationFrame(()=>{imagePositionFrame=0;positionImageTools()});
+}
+function selectSiteImage(image){
+ if(!imageFields.has(image)||image.closest('[aria-hidden="true"]'))return;
+ clearImageSelection();
+ editor.imageTarget=image;image.classList.add('ed-image-active');
+ const toolbar=$('#site-editor-image-tools');
+ toolbar.innerHTML=`<button type="button" data-editor="image-library" aria-haspopup="dialog">Upload an image</button>`;
+ positionImageTools();
+ if(!toolbar.hidden)toolbar.querySelector('button').focus({preventScroll:true});
+}
+async function loadPhotoLibrary(before){
+ const dialog=$('#site-editor-image');
+ if(!before){
+  editor.photoLibrary=[];
+  dialog.innerHTML=`<header><h2 id="ed-image-title">Image library</h2>
+   <p>Choose a database photo approved for public use.</p></header>
+   <div class="ed-image-body"><p role="status">Loading photos…</p></div>
+   <div class="ed-dialog-actions"><p class="ed-dialog-error" role="alert"></p><div class="row">
+    ${editorButton('image-close','Cancel')}</div></div>`;
+  if(!dialog.open)dialog.showModal();
+ }
+ const result=await editorApi('GET','/photos'+(before?'?before='+encodeURIComponent(before):''));
+ if(!before)editor.canImportWebsitePhotos=result.canImportWebsitePhotos;
+ editor.photoLibrary.push(...result.photos);
+ dialog.querySelector('.ed-image-body').innerHTML=`
+  ${editor.canImportWebsitePhotos?`<p class="ed-library-import">${editorButton('image-import','Add website photos')}</p>`:''}
+  ${editor.photoLibrary.length?`<div class="ed-photo-library">${editor.photoLibrary.map(photo=>`
+   <button type="button" data-editor="image-pick" ${editorKey(photo.id)}><img src="${sitePhotoUrl(photo.id)}" alt="" loading="lazy">
+    <span>${esc(photo.label)}${photo.date?' · '+esc(photo.date):''}</span></button>`).join('')}</div>`:
+   '<p>There are no approved photos with active public consent.</p>'}
+  ${result.next?editorButton('image-more','Load more photos',editorKey(result.next)):''}`;
+}
+async function addWebsitePhotos(){
+ await editorApi('POST','/photos/import-website',{});
+ await loadPhotoLibrary();
+}
+function showPhotoCrop(id){
+ const photo=editor.photoLibrary.find(p=>String(p.id)===id),target=editor.imageTarget;
+ if(!photo||!target?.isConnected)return;
+ const rect=target.getBoundingClientRect(),ratio=rect.width&&rect.height?rect.width/rect.height:1;
+ const current=contentValue(imageFields.get(target).key),reuse=current?.photoId===photo.id;
+ editor.photoCrop={photoId:photo.id,x:reuse?current.x:50,y:reuse?current.y:50};
+ const dialog=$('#site-editor-image');
+ dialog.innerHTML=`<header><h2 id="ed-image-title">Position the crop</h2>
+  <p>The frame keeps the shape of the photo on the page.</p></header>
+  <form data-editor-form="image" class="ed-image-form">
+   <div class="ed-image-body">
+    <div class="ed-crop-frame" style="--crop-ratio:${ratio}">
+     <img class="ed-crop-preview" src="${sitePhotoUrl(photo.id)}" draggable="false" tabindex="0" alt="Crop preview" aria-describedby="ed-crop-help">
+     <div class="ed-crop-hint" aria-hidden="true"><span>Drag to position</span></div>
+    </div>
+    <p id="ed-crop-help" class="sr">Drag the photo or use the arrow keys to position it in the frame.</p>
+    <label>Photo description<input name="alt" required maxlength="240" value="${esc((reuse?current.alt:'Photo from '+photo.label).slice(0,240))}"></label>
+   </div>
+   <div class="ed-dialog-actions"><p class="ed-dialog-error" role="alert"></p><div class="row">
+    <button type="submit" class="sm" data-image-save disabled>Use this crop</button>
+    ${editorButton('image-library','Back to library')}${editorButton('image-close','Cancel')}
+   </div></div>
+  </form>`;
+ const preview=dialog.querySelector('.ed-crop-preview');
+ const ready=()=>{dialog.querySelector('[data-image-save]').disabled=false};
+ preview.addEventListener('load',ready,{once:true});
+ if(preview.complete&&preview.naturalWidth)ready();
+ preview.addEventListener('error',()=>{dialog.querySelector('.ed-dialog-error').textContent='This photo is no longer available.'},{once:true});
+ syncPhotoCrop(preview);
+ preview.focus({preventScroll:true});
+}
+function syncPhotoCrop(preview){
+ const crop=editor.photoCrop;
+ preview.style.objectPosition=crop.x+'% '+crop.y+'%';
+}
+function cropOverflow(image){
+ const scale=Math.max(image.clientWidth/image.naturalWidth,image.clientHeight/image.naturalHeight);
+ return {x:scale*image.naturalWidth-image.clientWidth,y:scale*image.naturalHeight-image.clientHeight};
+}
+function movePhotoCrop(image,x,y){
+ const clamp=value=>Math.max(0,Math.min(100,Math.round(value)));
+ editor.photoCrop.x=clamp(x);editor.photoCrop.y=clamp(y);
+ image.parentElement.classList.add('ed-crop-adjusted');
+ syncPhotoCrop(image);
+}
+async function savePhotoCrop(alt){
+ const target=editor.imageTarget;
+ if(!target?.isConnected||!editor.photoCrop)throw new Error('Select an image on the page again.');
+ const field=imageFields.get(target),key=field.key,value={...editor.photoCrop,alt:alt.trim()};
+ if(!value.alt)throw new Error('Enter a short description for the photo.');
+ editor.draft=await editorApi('PUT','/draft/'+editor.owner,{revision:editor.draft.revision,key,value,
+  baseline:liveContent[key]??null,action:'edit',label:field.original.alt||'Website photo',displayBase:field.original.alt||'Original photo'});
+ for(const image of document.querySelectorAll('img[data-site-image]')){
+  const slot=imageFields.get(image);
+  if(slot?.key===key)setSiteImage(image,slot,value);
+ }
+ editor.message='Photo crop saved to draft';
+ clearImageSelection();
+ renderEditor();
+}
+function installImageEditor(){
+ const dialog=$('#site-editor-image');
+ dialog.addEventListener('keydown',event=>{
+  const image=event.target;
+  if(!image.matches('.ed-crop-preview')||!image.naturalWidth||!editor.photoCrop)return;
+  const offset={ArrowLeft:[5,0],ArrowRight:[-5,0],ArrowUp:[0,5],ArrowDown:[0,-5]}[event.key];
+  if(!offset)return;
+  event.preventDefault();
+  const overflow=cropOverflow(image),{x,y}=editor.photoCrop;
+  const dx=overflow.x>1?offset[0]:0,dy=overflow.y>1?offset[1]:0;
+  if(dx||dy)movePhotoCrop(image,x+dx,y+dy);
+ });
+ let drag=null;
+ dialog.addEventListener('pointerdown',event=>{
+  const image=event.target;
+  if(drag?.image.isConnected||!image.matches('.ed-crop-preview')||!image.naturalWidth||event.button!==0||!editor.photoCrop)return;
+  drag={id:event.pointerId,image,x:event.clientX,y:event.clientY,startX:editor.photoCrop.x,startY:editor.photoCrop.y,
+   overflow:cropOverflow(image)};
+  image.setPointerCapture(event.pointerId);
+ });
+ dialog.addEventListener('pointermove',event=>{
+  if(!drag||drag.id!==event.pointerId||drag.image!==event.target||!editor.photoCrop)return;
+  const {overflow,startX,startY}=drag;
+  const x=overflow.x>1?startX-(event.clientX-drag.x)*100/overflow.x:startX;
+  const y=overflow.y>1?startY-(event.clientY-drag.y)*100/overflow.y:startY;
+  movePhotoCrop(drag.image,x,y);
+ });
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])dialog.addEventListener(event,event=>{if(drag?.id===event.pointerId)drag=null});
+ dialog.addEventListener('close',()=>{drag=null});
+ addEventListener('scroll',queueImagePositions,true);
+ addEventListener('resize',queueImagePositions);
+ document.addEventListener('load',event=>{if(editor.imageMode&&event.target.matches?.('img[data-site-image]'))queueImagePositions()},true);
+}

@@ -2,9 +2,10 @@ const editorPages=['home','about','work','work-education','work-needs','work-job
 const editorPage=page=>editorPages.includes(page)?page:'home';
 const editorColors={ink:'Ink',navy:'Navy',teal:'Teal',green:'Green',red:'Red'};
 const editor={ready:false,view:'site',owner:'mine',draft:{changes:{}},fields:new Map(),selection:null};
-const editorNavigationLocked=()=>editor.view==='site'&&!!editor.picking;
+const editorNavigationLocked=()=>editor.view==='site'&&(!!editor.picking||!!editor.imageMode);
 const inlineFields=new WeakMap();
 const formatLabels={size:'Font size',bold:'Bold',underline:'Underline',color:'Text color'};
+<%- include('site-editor-images') %>
 let liveContent={};
 const originalFooter=$('#foot').innerHTML;
 
@@ -66,6 +67,7 @@ function applySiteContent(page,only=null,onlyScope=page+'/detail'){
  const roots=only?[[only,onlyScope]]:[[$('#main'),page],[$('#pnav'),'navigation'],[$('#foot'),'footer']];
  for(const [root,scope] of roots){
   if(!root)continue;
+  applySiteImages(root,scope,!!only);
   if(editing&&only)for(const key of editor.fields.keys())if(key.startsWith(scope+'/'))editor.fields.delete(key);
   const items=[...root.querySelectorAll('*')].filter(el=>!el.closest(contentExcluded)&&(only||!el.closest('[data-map-detail],[data-map-list]')));
   const pathOf=el=>{
@@ -170,6 +172,7 @@ async function openSiteEditor(){
  render();
 }
 async function openDraft(owner){
+ if(String(owner)===String(editor.info?.staffId))owner='mine';
  const draft=await editorApi('GET','/draft/'+owner);
  editor.owner=owner;editor.draft=draft;editor.review=draft.review;
  liveContent=draft.live.values;
@@ -182,6 +185,7 @@ function showValue(value,key,fallback='Default',choices=[]){
  if(key.startsWith('record/'))return value===null?'No record':Object.entries(value||{}).map(([field,entry])=>
   field[0].toUpperCase()+field.slice(1)+': '+(Array.isArray(entry)?entry.join(', '):entry)).join('\n');
  if(value===null||value===undefined)return fallback||'Default';
+ if(key.endsWith('/image'))return value.alt+' (photo '+value.photoId+', crop '+value.x+'% across, '+value.y+'% down)';
  if(key.endsWith('/order'))return value.map(id=>choices.find(c=>c.id===id)?.label||id).join(' → ');
  if(key.endsWith('/color'))return editorColors[value]||value;
  if(key.endsWith('/size'))return value*10+'%';
@@ -200,13 +204,13 @@ function editorBody(){
  return [...groups].map(([group,rows])=>`<section class="ed-group"><h2>${esc(group)}</h2>${rows.map(row=>`
   <article class="ed-change ed-review-change ${row.conflict?'ed-conflict':''}" aria-label="${esc(row.label)}">
   <div class="ed-change-comparison">
-   <div><b>Before</b><p>${esc(row.missing?'Item is no longer available':showValue(row.conflict?row.current:row.previous??row.current,row.key,row.displayBase,row.choices))}</p></div>
+   <div><b>Before</b><p>${esc(row.missing&&!row.unavailablePhoto?'Item is no longer available':showValue(row.conflict?row.current:row.previous??row.current,row.key,row.displayBase,row.choices))}</p></div>
    <span class="ed-change-arrow" aria-hidden="true">→</span>
-   <div><b>After</b><p>${esc(showValue(row.value,row.key,'Default',row.choices))}</p></div>
+   <div><b>After</b><p>${esc(row.key.endsWith('/image')&&row.value?row.value.alt:showValue(row.value,row.key,'Default',row.choices))}</p></div>
   </div>
   <div class="ed-change-undo">${editorButton('undo',row.conflict?'Keep current version':'Undo change',editorKey(row.key))}</div>
   ${row.conflict?`<div class="ed-conflict-actions row">
-  <p class="muted">${row.missing?'This item was removed after you started editing.':
+  <p class="muted">${row.unavailablePhoto?'The replacement photo is no longer approved for public use.':row.missing?'This item was removed after you started editing.':
    `This changed while you were editing. It originally said: ${esc(showValue(row.base,row.key,row.displayBase,row.choices))}`}</p>
   ${!row.missing?editorButton('rebase','Keep my change',editorKey(row.key)):''}
   ${row.conflict&&!row.missing&&typeof row.value==='string'&&/\/(text|note|blurb|name|role|label|title)$/.test(row.key)?
@@ -227,10 +231,10 @@ function editorTool(action,label,attributes=''){
 }
 function siteHistoryHTML(info,{inAdmin=false}={}){
  const action=(key,label,value)=>inAdmin?adminHistoryButton(key,label,value):editorButton(key,label,editorKey(value));
- return `${info.canPublish?`<h2>Submitted drafts</h2>${info.drafts.map(d=>`<div class="ed-change row">
-  <span>${esc(d.name)} · ${esc(editorDate(d.date))}</span>${inAdmin?
-   `<a class="btn sm ghost" href="/site-editor?view=review&amp;draft=${encodeURIComponent(d.id)}">Review draft</a>`:
-   editorButton('open-draft','Review draft',editorKey(d.id))}</div>`).join('')||'<p>No drafts awaiting review.</p>'}`:''}
+ return `<h2>Drafts</h2>${info.drafts.map(d=>`<div class="ed-change row">
+  <span><strong>${esc(d.title||'Untitled draft')}</strong><br><span class="muted">${esc(d.name)} · ${esc(editorDate(d.date))}</span></span>
+  ${inAdmin?`<a class="btn sm ghost" href="/site-editor?view=review&amp;draft=${encodeURIComponent(d.id)}">Review draft</a>`:
+   editorButton('open-draft','Review draft',editorKey(d.id))}</div>`).join('')||'<p>No saved drafts yet.</p>'}
   ${inAdmin?'':editorButton('mine','Open my draft')}<h2>Published versions</h2>
   ${info.history.map(h=>`<details class="ed-change"><summary><strong>${esc(h.title||'Version '+h.id)}</strong> · ${esc(editorDate(h.date))} · published by ${esc(h.publisher||'Former staff')}</summary>
    <p>Draft by ${esc(h.author||'Former staff')}</p><ul>${Object.entries(h.changes).map(([key,c])=>`<li><b>${esc(c.label)}</b> · ${esc(showValue(c.before,key,c.displayBase,c.choices))} → ${esc(showValue(c.after,key,'Default',c.choices))}</li>`).join('')}</ul>
@@ -246,19 +250,21 @@ function renderEditor(){
  const enteringReview=editor.view==='review'&&editor.renderedView!=='review';
  editor.renderedView=editor.view;
  document.body.classList.toggle('editor-picking',!!editor.picking&&editor.view==='site');
+ document.body.classList.toggle('editor-image-mode',!!editor.imageMode&&editor.view==='site');
+ syncImageControls();
  const mapStage=$('#mapstage');
  if(mapStage)mapStage.inert=editorNavigationLocked();
  const count=Object.keys(editor.draft.changes).length;
- const title=editor.owner==='mine'?'Your draft':`Draft by ${editor.info.drafts.find(d=>String(d.id)===String(editor.owner))?.name||'staff'}`;
+ const title=editor.draft.title||(editor.owner==='mine'?'Your draft':`Draft by ${editor.info.drafts.find(d=>String(d.id)===String(editor.owner))?.name||'staff'}`);
  const onSite=editor.view==='site';
  bar.hidden=!onSite;
  bar.innerHTML=`<div class="ed-bar" role="group" aria-label="Site editing tools">
   <div class="ed-tools">${[
-   editorTool('navigate','Navigate',`aria-pressed="${!editor.picking}"`),
+   editorTool('navigate','Navigate',`aria-pressed="${!editorNavigationLocked()}"`),
    editorTool('select','Select and edit text',`aria-pressed="${!!editor.picking}" aria-controls="site-editor-ui"`),
-   editorTool('image','Edit images (coming soon)','disabled'),
+   editorTool('image','Edit images',`aria-pressed="${!!editor.imageMode}"`),
   ].join('')}</div>
-  <div class="ed-bar-center"><span class="ed-state" role="status">${esc(editor.message||(editor.draft.submitted?'Submitted for review':title))}</span></div>
+  <div class="ed-bar-center"><span class="ed-state" role="status">${esc(editor.message||title)}</span></div>
   <div class="ed-tools ed-tools-end">${editorTool('review',`Review changes (${count})`)}
    ${editorTool('discard','Discard all changes',`aria-haspopup="dialog" ${editor.owner==='mine'?'':'disabled'}`)}</div></div>`;
  if(editor.view!=='site'){
@@ -271,8 +277,8 @@ function renderEditor(){
    `<a class="ed-review-back" href="${screenPath(currentScreen())}" data-editor="site"><span aria-hidden="true">←</span> Continue editing</a>
     <div class="ed-review-heading"><h1>Review changes</h1><p>${esc(title)} · ${count} ${count===1?'change':'changes'}</p></div>
     ${editorBody()||'<p>Changes you save while editing will appear here.</p>'}
-    <div class="row ed-review-actions">${editor.info.canPublish?`<button type="button" data-editor="publish" aria-haspopup="dialog" ${!count||editor.review?.some(r=>r.conflict)?'disabled':''}>Publish changes</button>`:
-     `<button type="button" data-editor="submit" ${!count||editor.draft.submitted||editor.review?.some(r=>r.conflict)?'disabled':''}>Submit for review</button>`}
+    <div class="row ed-review-actions">${editor.info.canPublish?`<button type="button" data-editor="publish" aria-haspopup="dialog" ${!count||editor.review?.some(r=>r.conflict)?'disabled':''}>Publish changes</button>`:''}
+     <button type="button" class="ghost" data-editor="save-named-draft" aria-haspopup="dialog" ${!count?'disabled':''}>Save Draft</button>
      <button type="button" class="ghost" data-editor="cancel-review-discard" aria-haspopup="dialog">${editor.owner==='mine'?'Cancel changes':'Cancel review'}</button></div>`}
    </div></section>`;
   if(enteringReview)window.scrollTo({top:0,left:0,behavior:'instant'});
@@ -596,22 +602,32 @@ function openDiscardDialog(showSummary=true){
  dialog.showModal();
  dialog.querySelector('[autofocus]').focus();
 }
-function openPublishDialog(){
+function openDraftTitleDialog(publishing){
  const dialog=$('#site-editor-publish');
  dialog.innerHTML=`<header><h2 id="ed-publish-title">Name these changes</h2>
-  <p>The title and publish date will appear in your site history.</p></header>
-  <form class="ed-publish-form" data-editor-form="publish"><label for="ed-publish-name">Draft title</label>
-   <input id="ed-publish-name" name="title" required maxlength="120" autofocus>
+  <p>${publishing?'The title and publish date will appear in your site history.':'Your named draft will appear under Drafts in Website editor.'}</p></header>
+  <form class="ed-publish-form" data-editor-form="${publishing?'publish':'save-named-draft'}"><label for="ed-publish-name">Draft title</label>
+   <input id="ed-publish-name" name="title" value="${esc(editor.draft.title||'')}" required maxlength="120" autofocus>
    <div class="ed-dialog-actions"><p class="ed-dialog-error" role="alert"></p><div class="row">
-    <button type="submit">Publish changes</button>
+    <button type="submit">${publishing?'Publish changes':'Save Draft'}</button>
     <button type="button" class="ghost" data-editor="close-publish">Continue review</button>
    </div></div>
   </form>`;
  dialog.showModal();
  dialog.querySelector('[autofocus]').focus();
 }
-async function publishEditorDraft(title){
- await editorApi('POST','/publish/'+editor.owner,{revision:editor.draft.revision,title});
+async function finishEditorDraft(mode,title){
+ const publishing=mode==='publish';
+ const updateMessage=SITE==='admin'?
+  'The admin server needs the latest editor update before you can save a named draft. Your edits are still in your working draft.':
+  'Restart npm start with the latest code before saving a named draft. Your edits are still in your working draft.';
+ if(!publishing&&!editor.info.namedDrafts)throw new Error(updateMessage);
+ const endpoint=publishing?'/publish/'+editor.owner:editor.owner==='mine'?'/submit':'/submit/'+editor.owner;
+ try{await editorApi('POST',endpoint,{revision:editor.draft.revision,title})}
+ catch(error){
+  if(!publishing&&error.status===404&&error.message==='Not found')throw new Error(updateMessage);
+  throw error;
+ }
  $('#site-editor-publish').close();
  location.assign(adminExit()+'?tab=site');
 }
@@ -627,16 +643,22 @@ async function editorAction(button){
   $('#site-editor-discard').close();
   location.assign(adminExit());return;
  }
- if(action==='publish'){openPublishDialog();return}
+ if(action==='publish'||action==='save-named-draft'){openDraftTitleDialog(action==='publish');return}
  if(action==='close-publish'){$('#site-editor-publish').close();return}
  if(action==='inline-save')return saveInline();
  if(action.startsWith('inline-')){applyInlineTool(action,button);return}
- if(action==='review'||action==='navigate'||action==='select')await saveInline();
+ if(action==='image-library')return loadPhotoLibrary();
+ if(action==='image-import')return addWebsitePhotos();
+ if(action==='image-more')return loadPhotoLibrary(key);
+ if(action==='image-pick'){showPhotoCrop(key);return}
+ if(action==='image-close'){$('#site-editor-image').close();return}
+ if(['review','navigate','select','image'].includes(action)){await saveInline();clearImageSelection()}
  editor.message='';
  if(action==='site'){editor.view='site';render();return}
- if(action==='navigate'||action==='select'){
+ if(action==='navigate'||action==='select'||action==='image'){
   editor.picking=action==='select';
-  if(!editor.picking)$('#site-editor-notice').textContent='';
+  editor.imageMode=action==='image';
+  if(!editorNavigationLocked())$('#site-editor-notice').textContent='';
   editor.selection=null;editor.collection=null;editor.browsing=false;
   renderEditor();$('[data-editor="'+action+'"]').focus({preventScroll:true});return;
  }
@@ -655,7 +677,7 @@ async function editorAction(button){
  if(action==='mine'||action==='open-draft'||action==='review'){
   if(action==='mine'||action==='open-draft'){await loadPublic();await openDraft(action==='mine'?'mine':key);editor.view=action==='mine'?'site':'review'}
   else{await loadPublic();await openDraft(editor.owner);editor.view='review'}
-  editor.selection=null;editor.collection=null;editor.browsing=false;editor.picking=false;render();$('#main').focus({preventScroll:true});return;
+  editor.selection=null;editor.collection=null;editor.browsing=false;editor.picking=false;editor.imageMode=false;render();$('#main').focus({preventScroll:true});return;
  }
  if(action==='move'){
   const f=activeField(editor.selection),values=contentValue(f.key,f.original);
@@ -668,10 +690,6 @@ async function editorAction(button){
  if(action==='undo'||action==='rebase'){
   const row=editor.review.find(r=>r.key===key);
   return updateDraft(key,row.value,action,row);
- }
- if(action==='submit'){
-  editor.draft=await editorApi('POST','/submit',{revision:editor.draft.revision});
-  editor.message='Submitted for review';render();return;
  }
  if(action==='restore'){
   if(editor.owner!=='mine')await openDraft('mine');
@@ -717,14 +735,19 @@ if(SITE_EDIT){
  const siteHeader=$('#topbar').parentElement;
  const syncEditorHeader=()=>{
   $('#site-editor-dock').style.setProperty('--editor-header-height',siteHeader.getBoundingClientRect().height+'px');
+  if(editor.imageMode)queueImagePositions();
  };
  syncEditorHeader();
  new ResizeObserver(syncEditorHeader).observe(siteHeader);
  for(const dialog of document.querySelectorAll('.ed-dialog'))dialog.addEventListener('cancel',event=>{if(editor.busy)event.preventDefault()});
+ installImageEditor();
  addEventListener('beforeunload',event=>{if(editor.unsaved||editor.inline&&inlineEdits().length){event.preventDefault();event.returnValue=''}});
  addEventListener('scroll',positionInlineTools,true);
  addEventListener('resize',positionInlineTools);
  document.addEventListener('keydown',event=>{
+  if(editor.imageMode&&event.target.matches?.('img[data-site-image]')&&['Enter',' '].includes(event.key)){
+   event.preventDefault();event.stopImmediatePropagation();selectSiteImage(event.target);return;
+  }
   if(event.target===editor.inline?.field.marker&&!event.isComposing){
    event.stopImmediatePropagation();
    if(event.key==='Enter'){event.preventDefault();runEditor(saveInline)}
@@ -746,7 +769,7 @@ if(SITE_EDIT){
    editor.inline.format.color=event.target.value;syncInlineTools();return;
   }
   const form=event.target.closest('[data-editor-form]');
-  if(form&&form.dataset.editorForm!=='publish'){editor.unsaved=true;editor.dirtyForm=form}
+  if(form&&!form.matches('.ed-publish-form,.ed-image-form')){editor.unsaved=true;editor.dirtyForm=form}
  });
  document.addEventListener('click',event=>{
   const button=event.target.closest('button[data-editor],a[data-editor="site"]');
@@ -754,13 +777,16 @@ if(SITE_EDIT){
    if(button.tagName==='A'&&(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey))return;
    event.preventDefault();
    if(button.matches('[data-editor$="discard"],[data-editor^="inline-"]')||
-      editor.inline&&button.matches('[data-editor="review"],[data-editor="navigate"],[data-editor="select"]')||leaveEditorField())runEditor(()=>editorAction(button));
+      editor.inline&&button.matches('[data-editor="review"],[data-editor="navigate"],[data-editor="select"],[data-editor="image"]')||leaveEditorField())runEditor(()=>editorAction(button));
    return;
   }
   const wheel=event.target.closest('.ed-color-wheel');
   if(wheel&&editor.inline&&!editor.inline.saving){editor.inline.format.color=wheelColor(event,wheel);syncInlineTools();return}
   const inside=event.target.closest('#main,#topbar,#foot');
   if(!inside)return;
+  if(editor.imageMode&&event.target.matches('img[data-site-image]')){
+   event.preventDefault();event.stopImmediatePropagation();selectSiteImage(event.target);return;
+  }
   const picked=editor.picking&&event.target.closest('[data-editor-pick]');
   if(picked){
    if(picked===editor.inline?.field.marker){
@@ -812,10 +838,14 @@ if(SITE_EDIT){
  document.addEventListener('submit',event=>{
   const form=event.target,mode=form.dataset.editorForm;
   event.preventDefault();event.stopImmediatePropagation();
-  if(mode==='publish'){
+  if(mode==='publish'||mode==='save-named-draft'){
    const title=form.elements.title.value.trim();
    if(!title){$('.ed-dialog[open] .ed-dialog-error').textContent='Enter a draft title.';form.elements.title.focus();return}
-   runEditor(()=>publishEditorDraft(title));return;
+   runEditor(()=>finishEditorDraft(mode,title));return;
+  }
+  if(mode==='image'){
+   if(!form.querySelector('[data-image-save]').disabled)runEditor(()=>savePhotoCrop(form.elements.alt.value));
+   return;
   }
   if(!mode){$('.ed-state').textContent='Public forms are inactive in Edit Mode.';return}
   if(mode==='record'){

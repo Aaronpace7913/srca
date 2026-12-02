@@ -2,7 +2,7 @@
 // 1. If the database is empty (no "pillar" table), create the tables and load SR&C's data.
 // 2. If there are no staff accounts yet and INIT_ADMIN_EMAIL / INIT_ADMIN_PASSWORD are set,
 //    create that first admin. Delete those two settings in Beanstalk after the first sign-in.
-// It never touches a database that already has data.
+// Migrations and the approved website photo import also run on existing databases.
 const fs = require('fs');
 const path = require('path');
 const bcrypt = require('bcryptjs');
@@ -15,6 +15,7 @@ module.exports = async function bootstrap() {
     console.log('Empty database: created tables and loaded SR&C data.');
   }
   await require('./migrate')(); // safe, idempotent column updates for existing databases
+  await require('./site-photos').importWebsitePhotos();
   const [{ n }] = await q('SELECT COUNT(*)::int AS n FROM staff_user');
   const email = (process.env.INIT_ADMIN_EMAIL || '').toLowerCase().trim(), pw = process.env.INIT_ADMIN_PASSWORD || '';
   if (n === 0 && email && pw.length >= 12) {

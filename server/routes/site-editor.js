@@ -2,6 +2,7 @@ const router = require('express').Router();
 const { tx, q } = require('../db');
 const { requireRole, wrap } = require('../lib');
 const { equal, published, valid, inspect, reserveRecord } = require('../site-content');
+const { eligiblePhotos, photoId, websiteSlugs, websitePhotoLibrary, importWebsitePhotos } = require('../site-photos');
 
 router.use(requireRole('viewer'), (req, res, next) => {
   res.set('Cache-Control', 'no-store');
@@ -14,7 +15,7 @@ const draftPrefix = 'site-editor-draft:';
 const canPublish = req => ['editor', 'admin'].includes(req.session.staff.role);
 function owner(req, res, next) {
   const own = req.session.staff.id;
-  req.owner = req.params.owner === 'mine' ? own : Number(req.params.owner);
+  req.owner = !req.params.owner || req.params.owner === 'mine' ? own : Number(req.params.owner);
   if (!Number.isSafeInteger(req.owner) || req.owner < 1 || (req.owner !== own && !canPublish(req))) {
     return res.status(403).json({ error: 'You cannot open this draft.' });
   }
@@ -25,7 +26,8 @@ const getDraft = async (query, id, lock = false) => {
   return row ? JSON.parse(row.setting_value) : empty;
 };
 const readable = (req, draft) => req.owner === req.session.staff.id || draft.submitted;
-const reviewRows = checked => checked.map(({ key, change, current, missing, conflict }) => ({ key, ...change, current, missing, conflict }));
+const reviewRows = checked => checked.map(({ key, change, current, missing, conflict, unavailablePhoto }) =>
+  ({ key, ...change, current, missing, conflict, unavailablePhoto }));
 const send = (res, result) => res.status(result.status || 200).json(result.body || result);
 const problem = (status, error, extra = {}) => ({ status, body: { error, ...extra } });
 const stale = () => problem(409, 'This draft changed in another session. Reload the editor to get the latest saved draft.');
@@ -34,21 +36,39 @@ function overlapsRecord(changes, key) {
   return kind === 'record' ? Object.keys(changes).some(other => other.startsWith(id + '/' + field + '/')) :
     Object.hasOwn(changes, 'record/' + kind + '/' + id);
 }
-const saveDraft = (query, id, revision, submitted, changes) => query(`
+const saveDraft = (query, id, draft) => query(`
   INSERT INTO app_setting (setting_key,setting_value) VALUES ($1,$2)
   ON CONFLICT (setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value`,
-  [draftPrefix + id, JSON.stringify({ revision, submitted, changes, updatedAt: new Date().toISOString() })]);
+  [draftPrefix + id, JSON.stringify({ ...draft, updatedAt: new Date().toISOString() })]);
 // One short transaction holds the publication row while checking and writing a release.
 const lockPublication = async query => {
   await query(`INSERT INTO page_content (content_key,live_body) VALUES ('visual-site','{"values":{}}') ON CONFLICT DO NOTHING`);
   return published(query, true);
 };
 
+router.get('/photos', wrap(async (req,res) => {
+  const before = Number(req.query.before);
+  const rows = await q(`SELECT ph.photo_id AS id, to_char(fe.entry_date,'YYYY-MM-DD') AS date,
+    COALESCE((SELECT p.name FROM place p WHERE p.place_id=fe.place_id), fe.place_label, 'Field report') AS label
+    ${eligiblePhotos} AND ($1::integer IS NULL OR ph.photo_id<$1)
+    ORDER BY ph.photo_id DESC LIMIT 37`, [photoId(before) ? before : null]);
+  const fieldPhotos=rows.slice(0,36);
+  const website=photoId(before)?[]:await websitePhotoLibrary(q);
+  res.json({photos:[...website,...fieldPhotos],next:rows.length>fieldPhotos.length?fieldPhotos.at(-1).id:null,
+    canImportWebsitePhotos:!photoId(before)&&canPublish(req)&&website.length<websiteSlugs().length});
+}));
+
+router.post('/photos/import-website', requireRole('editor'), wrap(async (req,res) => {
+  res.json({added:await importWebsitePhotos()});
+}));
+
 router.get('/', wrap(async (req, res) => {
-  const drafts = canPublish(req) ? await q(`SELECT s.staff_id AS id, s.full_name AS name, d.setting_value::jsonb->>'updatedAt' AS date
+  const drafts = await q(`SELECT s.staff_id AS id, s.full_name AS name, d.setting_value::jsonb->>'updatedAt' AS date,
+    d.setting_value::jsonb->>'title' AS title
     FROM staff_user s JOIN app_setting d ON d.setting_key=$1||s.staff_id::text
-    WHERE CASE WHEN starts_with(d.setting_key,$1) THEN d.setting_value::jsonb->>'submitted'='true' ELSE false END
-    ORDER BY date DESC`, [draftPrefix]) : [];
+    WHERE ($2 OR s.staff_id=$3)
+      AND CASE WHEN starts_with(d.setting_key,$1) THEN d.setting_value::jsonb->>'submitted'='true' ELSE false END
+    ORDER BY date DESC`, [draftPrefix, canPublish(req), req.session.staff.id]);
   const history = await q(`SELECT v.version_id AS id, v.published_at AS date, author.full_name AS author,
     publisher.full_name AS publisher, v.body::jsonb->>'title' AS title, v.body::jsonb->'changes' AS changes
     FROM (SELECT * FROM page_version WHERE content_key='visual-site' ORDER BY version_id DESC LIMIT 50) v
@@ -59,7 +79,8 @@ router.get('/', wrap(async (req, res) => {
   const missionHistory = await q(`SELECT v.published_at AS date, s.full_name AS author, v.body AS text
     FROM page_version v LEFT JOIN staff_user s ON s.staff_id=v.published_by
     WHERE v.content_key='mission' ORDER BY v.published_at DESC, v.version_id DESC LIMIT 50`);
-  res.json({ drafts, history, mission: { draft: mission?.draft, history: missionHistory }, staffId: req.session.staff.id, canPublish: canPublish(req) });
+  res.json({ drafts, history, mission: { draft: mission?.draft, history: missionHistory }, staffId: req.session.staff.id,
+    canPublish: canPublish(req), namedDrafts: true });
 }));
 
 router.get('/draft/:owner', owner, wrap(async (req, res) => {
@@ -77,6 +98,7 @@ async function applyDraftEdit(query, live, changes, edit) {
   if (action === 'undo') delete changes[key];
   else {
     const [row] = await inspect(query, { [key]: { value, base: null } }, live);
+    if (row.unavailablePhoto) return problem(409, 'This photo is no longer available for public use.');
     if (row.missing) return problem(409, 'This item is no longer available to edit.');
     const old = changes[key];
     const kind = key.split('/')[0];
@@ -118,8 +140,8 @@ router.put('/draft/:owner', owner, wrap(async (req, res) => send(res, await tx(a
     const error = await applyDraftEdit(query, live, changes, edit);
     if (error) return error;
   }
-  const next = { revision: revision + 1, submitted: Object.keys(changes).length > 0 && draft.submitted, changes };
-  await saveDraft(query, req.owner, next.revision, next.submitted, changes);
+  const next = { ...draft, revision: revision + 1, submitted: Object.keys(changes).length > 0 && draft.submitted, changes };
+  await saveDraft(query, req.owner, next);
   return next;
 }))));
 
@@ -134,8 +156,9 @@ router.post('/records/:kind', wrap(async (req, res) => send(res, await tx(async 
   const id = await reserveRecord(query, kind);
   const key = 'record/' + kind + '/' + id;
   const changes = { ...draft.changes, [key]: { base: null, value, label: value.name || value.title || value.label } };
-  await saveDraft(query, staffId, revision + 1, draft.submitted, changes);
-  return { ...draft, revision: revision + 1, changes };
+  const next = { ...draft, revision: revision + 1, changes };
+  await saveDraft(query, staffId, next);
+  return next;
 }))));
 
 router.post('/discard', wrap(async (req, res) => send(res, await tx(async query => {
@@ -144,18 +167,25 @@ router.post('/discard', wrap(async (req, res) => send(res, await tx(async query 
   const draft = await getDraft(query, id, true);
   if (draft.revision !== req.body.revision) return stale();
   const next = { revision: draft.revision + 1, submitted: false, changes: {} };
-  await saveDraft(query, id, next.revision, next.submitted, next.changes);
+  await saveDraft(query, id, next);
   return next;
 }))));
 
-router.post('/submit', wrap(async (req, res) => send(res, await tx(async query => {
-  const id = req.session.staff.id;
+router.post(['/submit', '/submit/:owner'], owner, wrap(async (req, res) => send(res, await tx(async query => {
+  const id = req.owner;
+  const title = typeof req.body.title === 'string' ? req.body.title.trim() : '';
+  if ((req.params.owner || req.body.title !== undefined) && (!title || title.length > 120)) {
+    return problem(400, 'Enter a title of 1 to 120 characters.');
+  }
   await query('SELECT pg_advisory_xact_lock(73187, $1)', [id]);
   const draft = await getDraft(query, id, true);
+  if (!readable(req, draft)) return problem(404, 'This draft is no longer available.');
   if (draft.revision !== req.body.revision) return stale();
-  if (!Object.keys(draft.changes).length) return problem(400, 'Make a change before submitting.');
-  await saveDraft(query, id, draft.revision + 1, true, draft.changes);
-  return { ...draft, revision: draft.revision + 1, submitted: true };
+  if (!Object.keys(draft.changes).length) return problem(400, 'Make a change before saving the draft.');
+  const next = { ...draft, revision: draft.revision + 1, submitted: true };
+  if (title) next.title = title;
+  await saveDraft(query, id, next);
+  return next;
 }))));
 
 router.post('/publish/:owner', requireRole('editor'), owner, wrap(async (req, res) => send(res, await tx(async query => {
@@ -186,7 +216,7 @@ router.post('/publish/:owner', requireRole('editor'), owner, wrap(async (req, re
     await query('INSERT INTO audit_log (staff_id,action,detail) VALUES ($1,$2,$3)',
       [req.session.staff.id, 'Published site content', String(Object.keys(changes).length) + ' changes']);
   }
-  await saveDraft(query, req.owner, draft.revision + 1, false, {});
+  await saveDraft(query, req.owner, { revision: draft.revision + 1, submitted: false, changes: {} });
   return { count: Object.keys(changes).length, version };
 }))));
 
@@ -210,8 +240,8 @@ router.post('/restore/:id', wrap(async (req, res) => send(res, await tx(async qu
       ...change, label: release.changes[key].label, displayBase: release.changes[key].displayBase, choices: release.changes[key].choices,
     };
   }
-  const next = { revision: draft.revision + 1, submitted: false, changes };
-  await saveDraft(query, id, next.revision, false, changes);
+  const next = { ...draft, revision: draft.revision + 1, changes };
+  await saveDraft(query, id, next);
   return { ...next, skipped };
 }))));
 

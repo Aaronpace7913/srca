@@ -1,5 +1,6 @@
 const { isDeepStrictEqual: equal } = require('node:util');
 const { q } = require('./db');
+const { eligiblePhoto, libraryPhotoId } = require('./site-photos');
 
 const empty = { values: {} };
 async function published(query = q, lock = false) {
@@ -9,7 +10,7 @@ async function published(query = q, lock = false) {
 
 const palette = ['ink', 'navy', 'teal', 'green', 'red'];
 const pages = 'home|about|work(?:-education|-needs|-jobs)?|businesses|map|accountability|involved|contact|projects|privacy';
-const visualKey = new RegExp(`^(?:${pages}|navigation|footer)/(?:[a-z0-9_-]+/)*[a-z0-9_-]+/(text|color|size|bold|underline|order|link)$`);
+const visualKey = new RegExp(`^(?:${pages}|navigation|footer)/(?:[a-z0-9_-]+/)*[a-z0-9_-]+/(text|color|size|bold|underline|order|link|image)$`);
 const navItems = ['home', 'about', 'work-menu', 'businesses', 'map', 'accountability', 'contact', 'involved'];
 const sourceKey = /^(?:mission\/text|place\/[a-z0-9_-]+\/(?:name|blurb|status|startDate|stage)|story\/E-\d+\/note|result\/E-\d+\/[a-zA-Z]+|(?:board|contacts|docs|spend)\/\d+\/(?:name|role|email|title|year|url|label|amount))$/;
 const recordKey = /^record\/(board|contacts|docs|spend)\/([1-9]\d{0,9})$/;
@@ -32,6 +33,9 @@ function valid(key, value) {
   const match = visualKey.exec(key);
   if (match) {
     if (value === null) return true;
+    if (match[1] === 'image') return !!value && typeof value === 'object' && Object.keys(value).length === 4 &&
+      libraryPhotoId(value.photoId) && [value.x,value.y].every(n=>Number.isInteger(n)&&n>=0&&n<=100) &&
+      typeof value.alt === 'string' && !!value.alt.trim() && value.alt.length <= 240;
     if (match[1] === 'color') return typeof value === 'string' && (palette.includes(value) || /^#[0-9a-f]{6}$/i.test(value));
     if (match[1] === 'size') return Number.isInteger(value) && value >= 7 && value <= 20;
     if (match[1] === 'bold' || match[1] === 'underline') return typeof value === 'boolean';
@@ -129,9 +133,10 @@ async function inspect(query, changes, live, lock = false) {
     const visual = visualKey.test(key);
     const record = visual ? null : await source(query, key, lock);
     const current = visual ? (live.values[key] ?? null) : (record?.value ?? null);
-    const missing = !visual && !record;
+    const unavailablePhoto = key.endsWith('/image') && change.value !== null && !await eligiblePhoto(query, change.value.photoId, lock);
+    const missing = (!visual && !record) || unavailablePhoto;
     checked.push({
-      key, change, current, missing, record,
+      key, change, current, missing, record, unavailablePhoto,
       conflict: missing || (!equal(current, change.base) && !equal(current, change.value)),
     });
   }

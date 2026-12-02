@@ -1,5 +1,5 @@
 /* ============ STAFF ADMIN ============ */
-const TABS=[['today','Today'],['inbox','Inquiries'],['review','Field Reports'],['university','University'],['site','Edit website'],['team','Team & account'],['ai','AI Tools'],['audit','Audit Log']];
+const TABS=[['today','Today'],['inbox','Inquiries'],['review','Field Reports'],['university','University'],['site','Website editor'],['team','Team & account'],['ai','AI Tools'],['audit','Audit Log']];
 const TAB_ALIAS={settings:'team',account:'team',content:'site'};
 const ROLE_INFO={admin:['Admin','Can do everything, including staff accounts and exports.'],editor:['Editor','Can approve reports, answer inquiries and publish website changes.'],viewer:['Viewer','Can view staff pages and send website drafts for review.'],field:['Field app only','Can send field reports.']};
 const roleBadge=r=>`<span class="role-pill role-${esc(r||'viewer')}">${esc((ROLE_INFO[r]||[r])[0])}</span>`;
@@ -136,7 +136,7 @@ A.review=()=>{
   <div class="report-grid"><table aria-label="Field reports"><thead><tr>${columns.map(([key,label])=>`<th scope="col" ${f.sort===key?`aria-sort="${f.direction===1?'ascending':'descending'}"`:''}><button id="sort-${key}" data-act="report-sort" data-k="${key}">${label}${f.sort===key?(f.direction===1?' ↑':' ↓'):''}</button></th>`).join('')}<th scope="col">Consent</th></tr></thead>
   <tbody>${rows.map(e=>{const c=S.consents.find(c=>c.entry===e.id);return `<tr data-act="open-report" data-id="${esc(e.id)}">${columns.map(([key,,get])=>`<td>${key==='place'?`<button data-act="open-report" data-id="${esc(e.id)}">${esc(get(e))}</button>`:esc(get(e)||'—')}</td>`).join('')}<td>${!c?'—':c.withdrawn?'Withdrawn':c.child&&!c.guardian?'Guardian needed':'Recorded'}</td></tr>`}).join('')||'<tr><td colspan="7">No reports match these filters.</td></tr>'}</tbody></table></div>`;
 };
-A.site=()=>`<div class="today-head"><h1>Edit website</h1><a class="btn" href="/site-editor">Enter Edit Mode</a></div>
+A.site=()=>`<h1>Website editor</h1><p><a class="btn" href="/site-editor">Enter Edit Mode</a></p>
  ${U.siteHistory?siteHistoryHTML(U.siteHistory,{inAdmin:true}):`<p role="status">${esc(U.siteHistoryError||'Loading drafts and history…')}</p>`}`;
 function adminHistoryButton(action,label,id){
  return `<button type="button" class="sm ghost" data-act="site-history-action" data-k="${action}" data-id="${esc(id)}">${label}</button>`;

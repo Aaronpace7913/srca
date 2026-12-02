@@ -8,6 +8,7 @@ const { q, tx } = require('../db');
 const googleMaps = require('../google-maps');
 const { clean, isEmail, wrap } = require('../lib');
 const { published } = require('../site-content');
+const { eligiblePhotos, photoId, libraryPhotoId, readWebsitePhoto, eligibleWebsitePhotoIds } = require('../site-photos');
 const limits = require('../limits');
 
 // Approved reports in the shape the front end already understands.
@@ -50,6 +51,33 @@ router.get('/photo/:id', wrap(async (req, res) => {
   res.set('Cache-Control', 'public, max-age=86400').type(p.mime_type).send(p.data);
 }));
 
+// Recheck consent for website replacements on every request.
+router.get('/site-photo/:id', wrap(async (req,res) => {
+  res.set('Cache-Control','no-store');
+  const id=Number(req.params.id);
+  const photo=photoId(id)?
+    (await q(`SELECT ph.mime_type, ph.data ${eligiblePhotos} AND ph.photo_id=$1`,[id]))[0]:
+    await readWebsitePhoto(q,req.params.id);
+  if(!photo)return res.status(404).end();
+  res.type(photo.mime_type).send(photo.data);
+}));
+
+async function publicSiteContent(){
+  const content=await published();
+  const images=Object.entries(content.values).filter(([key,value])=>key.endsWith('/image')&&libraryPhotoId(value?.photoId));
+  if(!images.length)return content;
+  const ids=[...new Set(images.map(([,value])=>value.photoId))];
+  const values={...content.values};
+  const fieldIds=ids.filter(photoId);
+  const [fieldRows,websiteIds]=await Promise.all([
+    fieldIds.length?q(`SELECT ph.photo_id ${eligiblePhotos} AND ph.photo_id=ANY($1::int[])`,[fieldIds]):[],
+    eligibleWebsitePhotoIds(q,ids),
+  ]);
+  const approved=new Set([...fieldRows.map(row=>row.photo_id),...websiteIds]);
+  for(const [key,value] of images)if(!approved.has(value.photoId))delete values[key];
+  return {...content,values};
+}
+
 // Words, contacts, documents and problems that staff manage in the admin site.
 router.get('/site', wrap(async (req, res) => {
   const [mission] = await q(`SELECT live_body FROM page_content WHERE content_key='mission'`);
@@ -63,7 +91,7 @@ router.get('/site', wrap(async (req, res) => {
   ]);
   res.json({
     mission: mission?.live_body,
-    content: await published(),
+    content: await publicSiteContent(),
     map: { places, pillars, metrics, googleMaps },
     contacts: await q('SELECT site_contact_id AS id, full_name AS name, role, email, handles AS "for" FROM site_contact ORDER BY site_contact_id'),
     board: await q('SELECT board_member_id AS id, full_name AS name, role FROM board_member ORDER BY board_member_id'),

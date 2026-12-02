@@ -705,6 +705,9 @@ button.google-cluster-item:is(:hover,:focus-visible){z-index:1;filter:none}
 <div id="site-editor-notice" role="status" aria-atomic="true"></div>
 <dialog id="site-editor-discard" class="ed-dialog" aria-labelledby="ed-discard-title"></dialog>
 <dialog id="site-editor-publish" class="ed-dialog" aria-labelledby="ed-publish-title"></dialog>
+<div id="site-editor-image-tools" hidden></div>
+<div id="site-editor-image-outlines" aria-hidden="true" hidden></div>
+<dialog id="site-editor-image" class="ed-dialog" aria-labelledby="ed-image-title"></dialog>
 <div id="shore" aria-hidden="true"><svg viewBox="0 0 2400 90" preserveAspectRatio="none"><path class="w1" d="M0,90 L0,34.0 L20,38.1 L40,41.4 L60,43.5 L80,43.9 L100,42.7 L120,39.9 L140,36.1 L160,31.9 L180,28.1 L200,25.3 L220,24.1 L240,24.5 L260,26.6 L280,29.9 L300,34.0 L320,38.1 L340,41.4 L360,43.5 L380,43.9 L400,42.7 L420,39.9 L440,36.1 L460,31.9 L480,28.1 L500,25.3 L520,24.1 L540,24.5 L560,26.6 L580,29.9 L600,34.0 L620,38.1 L640,41.4 L660,43.5 L680,43.9 L700,42.7 L720,39.9 L740,36.1 L760,31.9 L780,28.1 L800,25.3 L820,24.1 L840,24.5 L860,26.6 L880,29.9 L900,34.0 L920,38.1 L940,41.4 L960,43.5 L980,43.9 L1000,42.7 L1020,39.9 L1040,36.1 L1060,31.9 L1080,28.1 L1100,25.3 L1120,24.1 L1140,24.5 L1160,26.6 L1180,29.9 L1200,34.0 L1220,38.1 L1240,41.4 L1260,43.5 L1280,43.9 L1300,42.7 L1320,39.9 L1340,36.1 L1360,31.9 L1380,28.1 L1400,25.3 L1420,24.1 L1440,24.5 L1460,26.6 L1480,29.9 L1500,34.0 L1520,38.1 L1540,41.4 L1560,43.5 L1580,43.9 L1600,42.7 L1620,39.9 L1640,36.1 L1660,31.9 L1680,28.1 L1700,25.3 L1720,24.1 L1740,24.5 L1760,26.6 L1780,29.9 L1800,34.0 L1820,38.1 L1840,41.4 L1860,43.5 L1880,43.9 L1900,42.7 L1920,39.9 L1940,36.1 L1960,31.9 L1980,28.1 L2000,25.3 L2020,24.1 L2040,24.5 L2060,26.6 L2080,29.9 L2100,34.0 L2120,38.1 L2140,41.4 L2160,43.5 L2180,43.9 L2200,42.7 L2220,39.9 L2240,36.1 L2260,31.9 L2280,28.1 L2300,25.3 L2320,24.1 L2340,24.5 L2360,26.6 L2380,29.9 L2400,34.0 L2400,90 Z" fill="#7FCFCB"/><path class="w2" d="M0,90 L0,56.9 L20,55.1 L40,51.5 L60,46.8 L80,42.5 L100,39.7 L120,39.1 L140,40.9 L160,44.5 L180,49.2 L200,53.5 L220,56.3 L240,56.9 L260,55.1 L280,51.5 L300,46.8 L320,42.5 L340,39.7 L360,39.1 L380,40.9 L400,44.5 L420,49.2 L440,53.5 L460,56.3 L480,56.9 L500,55.1 L520,51.5 L540,46.8 L560,42.5 L580,39.7 L600,39.1 L620,40.9 L640,44.5 L660,49.2 L680,53.5 L700,56.3 L720,56.9 L740,55.1 L760,51.5 L780,46.8 L800,42.5 L820,39.7 L840,39.1 L860,40.9 L880,44.5 L900,49.2 L920,53.5 L940,56.3 L960,56.9 L980,55.1 L1000,51.5 L1020,46.8 L1040,42.5 L1060,39.7 L1080,39.1 L1100,40.9 L1120,44.5 L1140,49.2 L1160,53.5 L1180,56.3 L1200,56.9 L1220,55.1 L1240,51.5 L1260,46.8 L1280,42.5 L1300,39.7 L1320,39.1 L1340,40.9 L1360,44.5 L1380,49.2 L1400,53.5 L1420,56.3 L1440,56.9 L1460,55.1 L1480,51.5 L1500,46.8 L1520,42.5 L1540,39.7 L1560,39.1 L1580,40.9 L1600,44.5 L1620,49.2 L1640,53.5 L1660,56.3 L1680,56.9 L1700,55.1 L1720,51.5 L1740,46.8 L1760,42.5 L1780,39.7 L1800,39.1 L1820,40.9 L1840,44.5 L1860,49.2 L1880,53.5 L1900,56.3 L1920,56.9 L1940,55.1 L1960,51.5 L1980,46.8 L2000,42.5 L2020,39.7 L2040,39.1 L2060,40.9 L2080,44.5 L2100,49.2 L2120,53.5 L2140,56.3 L2160,56.9 L2180,55.1 L2200,51.5 L2220,46.8 L2240,42.5 L2260,39.7 L2280,39.1 L2300,40.9 L2320,44.5 L2340,49.2 L2360,53.5 L2380,56.3 L2400,56.9 L2400,90 Z" fill="#BFE6E3"/><path class="w3" d="M0,90 L0,62.3 L20,60.1 L40,58.1 L60,56.5 L80,55.4 L100,55.0 L120,55.3 L140,56.2 L160,57.7 L180,59.6 L200,61.7 L220,63.9 L240,65.9 L260,67.5 L280,68.6 L300,69.0 L320,68.7 L340,67.8 L360,66.3 L380,64.4 L400,62.3 L420,60.1 L440,58.1 L460,56.5 L480,55.4 L500,55.0 L520,55.3 L540,56.2 L560,57.7 L580,59.6 L600,61.7 L620,63.9 L640,65.9 L660,67.5 L680,68.6 L700,69.0 L720,68.7 L740,67.8 L760,66.3 L780,64.4 L800,62.3 L820,60.1 L840,58.1 L860,56.5 L880,55.4 L900,55.0 L920,55.3 L940,56.2 L960,57.7 L980,59.6 L1000,61.7 L1020,63.9 L1040,65.9 L1060,67.5 L1080,68.6 L1100,69.0 L1120,68.7 L1140,67.8 L1160,66.3 L1180,64.4 L1200,62.3 L1220,60.1 L1240,58.1 L1260,56.5 L1280,55.4 L1300,55.0 L1320,55.3 L1340,56.2 L1360,57.7 L1380,59.6 L1400,61.7 L1420,63.9 L1440,65.9 L1460,67.5 L1480,68.6 L1500,69.0 L1520,68.7 L1540,67.8 L1560,66.3 L1580,64.4 L1600,62.3 L1620,60.1 L1640,58.1 L1660,56.5 L1680,55.4 L1700,55.0 L1720,55.3 L1740,56.2 L1760,57.7 L1780,59.6 L1800,61.7 L1820,63.9 L1840,65.9 L1860,67.5 L1880,68.6 L1900,69.0 L1920,68.7 L1940,67.8 L1960,66.3 L1980,64.4 L2000,62.3 L2020,60.1 L2040,58.1 L2060,56.5 L2080,55.4 L2100,55.0 L2120,55.3 L2140,56.2 L2160,57.7 L2180,59.6 L2200,61.7 L2220,63.9 L2240,65.9 L2260,67.5 L2280,68.6 L2300,69.0 L2320,68.7 L2340,67.8 L2360,66.3 L2380,64.4 L2400,62.3 L2400,90 Z" fill="#FCE7B0"/></svg></div>
 <footer id="foot"><div class="wrap fbar">
   <a href="#home"><img src="/brand/logo/svg/srca-logo-full-color.svg" alt="Solomon Rise &amp; Care home" width="128" height="40"></a>
@@ -839,14 +842,14 @@ const GALLERY={
  jobs:[['crew-building','Laying concrete for a WASH station'],['crew-digging','The crew getting the ground ready'],['crew-blocks','Laying blocks for a WASH station'],['crew-tank-site','The local building crew at a tank site'],['wash-crew-tank','The crew at a finished WASH station'],['crew-wash','A local SR&C crew beside a new bathroom'],
   ['field-officers','SR&C field officers'],['business-class','A small business class'],['cafe','The SR&C women’s team']],
  people:[['team-office','The SR&C office team in Honiara'],['founders','Corey and Janis Lindley with a community on the beach'],['village-visit','Visiting a village'],['office-visit','A meeting at the SR&C office'],['airport-arrival','Arriving in Honiara'],['hibiscus-story','A woman SR&C serves, beside red hibiscus flowers']]};
-const gallery=(k,title='From the field')=>GALLERY[k]?`<h2 style="margin-top:36px">${title}</h2><div class="gallery">${GALLERY[k].map(([f,c])=>`<figure><img src="/img/${f}.jpg" alt="${esc(c)}" loading="lazy" decoding="async" width="360" height="270"><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div>`:'';
+const gallery=(k,title='From the field')=>GALLERY[k]?`<h2 style="margin-top:36px">${title}</h2><div class="gallery">${GALLERY[k].map(([f,c])=>`<figure><img data-site-image="gallery-${k}-${f}" src="/img/${f}.jpg" alt="${esc(c)}" loading="lazy" decoding="async" width="360" height="270"><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div>`:'';
 /* Home hero: a slow slideshow of SR&C's best photos. Only the first photo loads with the page;
    the next one downloads just before it is shown, and none of the others load on Data Saver or 2G. */
 const HERO=[['hero-mother','A young mother holding her baby in a green garden'],['hero-beach','Children on a stony beach with a wooden board, blue sea and sky behind them'],['hero-hibiscus','A woman SR&C serves, smiling beside red hibiscus flowers'],
  ['hero-water','Two girls carrying water home, with bright washing hanging behind them'],['hero-lagoon','Homes and a wooden jetty on a calm lagoon'],
  ['hero-tank','Families and SR&C volunteers with a new water tank']];
 const heroShow=(list=HERO,label='Photos from SR&amp;C’s work')=>`<div class="hshow" data-show aria-roledescription="slideshow" aria-label="${label}">
- ${list.map(([f,a],i)=>`<img class="hslide ${i?'':'on'}" ${i?`data-src="/img/${f}.jpg"`:`src="/img/${f}.jpg" fetchpriority="high"`} alt="${esc(a)}" ${i?'aria-hidden="true"':''} decoding="async" width="768" height="960">`).join('')}
+ ${list.map(([f,a],i)=>`<img class="hslide ${i?'':'on'}" data-site-image="slide-${f}" ${i?`data-src="/img/${f}.jpg"`:`src="/img/${f}.jpg" fetchpriority="high"`} alt="${esc(a)}" ${i?'aria-hidden="true"':''} decoding="async" width="768" height="960">`).join('')}
  <div class="hdots" role="group" aria-label="Choose a photo">${list.map((_,i)=>`<button class="${i?'':'on'}" data-hgo="${i}" aria-label="Photo ${i+1} of ${list.length}"></button>`).join('')}</div></div>`;
 /* Each Our work pillar page opens with its own slideshow, in the same style as the home page. The first photo is the one SR&C chose. */
 const PILLAR_SHOW={
@@ -857,11 +860,11 @@ const PILLAR_SHOW={
 const REEL=[['hibiscus-story','A woman SR&C serves'],['girls-water','Carrying water home'],['tank-delivery','Carrying a new water tank up the hill'],['education','School fees keep children in class'],['home-after','A home after repair'],['crew-blocks','Local crews do the building'],['mother-baby','A young mother and her baby'],
  ['tank-community','Families with their new water tank'],['business-class','A small business class'],['boat-children','Children by the sea'],['woman-washing','Clean water close to home'],['crew-tank-site','The local building crew'],
  ['village-visit','Visiting a village'],['beach-children','Children on the beach'],['education-2','Students and teachers'],['new-home-woman','A new home going up'],['fruit-tree','Climbing a fruit tree'],['wash-station','A finished WASH station'],['boardwalk','The path home'],['field-officers','SR&C field officers']];
-const reelItems=(hide,list=REEL)=>list.map(([f,c],i)=>`<figure class="reel-item" style="--i:${i}"${hide?' aria-hidden="true"':''}><img src="/img/${f}.jpg" alt="${hide?'':esc(c)}" loading="lazy" decoding="async" width="300" height="300"><figcaption>${esc(c)}</figcaption></figure>`).join('');
+const reelItems=(hide,list=REEL)=>list.map(([f,c],i)=>`<figure class="reel-item" style="--i:${i}"${hide?' aria-hidden="true"':''}><img data-site-image="reel-${f}" src="/img/${f}.jpg" alt="${hide?'':esc(c)}" loading="lazy" decoding="async" width="300" height="300"><figcaption>${esc(c)}</figcaption></figure>`).join('');
 /* The photos are listed twice so the reel can loop forever without jumping back to the start. */
 const reel=(list=REEL)=>`<div class="reel" data-reel><div class="reel-track" tabindex="0" aria-label="Photo reel. Swipe or use the arrows.">${reelItems(false,list)}${reelItems(true,list)}</div>
  <button class="reel-btn prev" data-reel-go="-1" aria-label="Previous photo">‹</button><button class="reel-btn next" data-reel-go="1" aria-label="Next photo">›</button></div>`;
-const ph=(key,label,ratio='4/3')=>Object.hasOwn(PHOTOS,key)&&PHOTOS[key]?`<img class="photo-img" src="${PHOTOS[key]}" alt="${esc(ALT[key]||label)}" ${key==='hero'?'fetchpriority="high"':'loading="lazy"'} decoding="async" style="aspect-ratio:${ratio}">`
+const ph=(key,label,ratio='4/3')=>Object.hasOwn(PHOTOS,key)&&PHOTOS[key]?`<img class="photo-img" data-site-image="photo-${esc(key)}" src="${PHOTOS[key]}" alt="${esc(ALT[key]||label)}" ${key==='hero'?'fetchpriority="high"':'loading="lazy"'} decoding="async" style="aspect-ratio:${ratio}">`
   :`<div class="ph" style="aspect-ratio:${ratio}" aria-hidden="true"><img src="/brand/logo/svg/srca-icon-color.svg" alt="" style="width:34%;opacity:.55"></div>`;
 const pageHead=(eyebrow,title,lead)=>`<section class="band alt phead" style="padding:clamp(22px,3vw,36px) max(5vw,18px) 0"><div class="wrap" style="padding-bottom:clamp(14px,2vw,24px)">${eyebrow?`<p class="eyebrow">${eyebrow}</p>`:''}<h1>${title}</h1>${lead?`<p class="lead">${lead}</p>`:''}</div>${waves('#ffffff','small')}</section>`;
 const statLink=(href,metric,label,suf='')=>{const n=total(metric);return `<a href="${href}" data-content-id="${metric.toLowerCase()}"><b data-content-result="${metric}" data-count="${n}" data-suf="${suf}">${fmt(n)}${suf}</b>${label}</a>`};
@@ -926,7 +929,7 @@ function heroGo(sh,i){const sl=[...sh.querySelectorAll('.hslide')],n=sl.length;i
   heroLoad(sl[(i+1)%n]) /* fetch the one after, ready for next time */};
  next.complete&&next.naturalWidth?show():next.addEventListener('load',show,{once:true})}
 document.addEventListener('click',e=>{const d=e.target.closest('[data-hgo]');if(!d)return;const sh=d.closest('[data-show]');sh.dataset.pause=Date.now()+9000;heroGo(sh,+d.dataset.hgo)});
-setInterval(()=>{if(still()||document.hidden||lowData())return;document.querySelectorAll('[data-show]').forEach(sh=>{if(+sh.dataset.pause>Date.now())return;const b=sh.getBoundingClientRect();if(b.bottom<0)return;heroGo(sh,(+sh.dataset.i||0)+1)})},25000); /* each photo stays about 25 seconds */
+setInterval(()=>{if(still()||document.hidden||lowData()||(SITE_EDIT&&editor.imageMode))return;document.querySelectorAll('[data-show]').forEach(sh=>{if(+sh.dataset.pause>Date.now())return;const b=sh.getBoundingClientRect();if(b.bottom<0)return;heroGo(sh,(+sh.dataset.i||0)+1)})},25000); /* each photo stays about 25 seconds */
 function setupHero(){document.querySelectorAll('[data-show]:not([data-ready])').forEach(sh=>{sh.dataset.ready='1';sh.dataset.i=0;
  if(!lowData())setTimeout(()=>heroLoad(sh.querySelectorAll('.hslide')[1]),1500) /* after the page is readable */})}
 /* ============ PUBLIC NAVIGATION ============ */
@@ -989,6 +992,7 @@ function render(){
   const r=currentScreen();
   if(SITE_EDIT&&(!editor.ready||editor.view!=='site')){renderEditor();return}
   if(SITE_EDIT&&editor.inline?.saving)return;
+  if(SITE_EDIT)clearImageSelection();
   // A redraw of the same page must keep the text the editor is currently typing.
   const inlinePreview=SITE_EDIT&&editor.inline?.page===r?{...editor.inline,text:inlineText(editor.inline.field.marker)}:null;
   if(SITE_EDIT&&editor.inline)closeInline({restore:true});
@@ -1038,7 +1042,7 @@ const TITLES={home:'Solomon Rise & Care',admin:'Staff admin',field:'SR&C Field',
 function updateScreen(){render();scrollTo(0,0)}
 function navigate(screen){
   if(SITE_EDIT&&editorNavigationLocked())return;
-  if(SITE_EDIT&&editorPages.includes(screen)){editor.view='site';editor.selection=null;editor.collection=null;editor.picking=false}
+  if(SITE_EDIT&&editorPages.includes(screen)){editor.view='site';editor.selection=null;editor.collection=null;editor.picking=false;editor.imageMode=false}
   const target=screenPath(screen);
   if(/^https?:/.test(target)){location.href=target+(screen==='admin'&&U.back?'?back='+encodeURIComponent(U.back):'');return} /* another of the three sites */
   const path=target+(screen==='conversation'&&U.token?'?c='+encodeURIComponent(U.token):'');
@@ -1069,7 +1073,7 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-ac
    siterm(){const k=b.dataset.k;const r=S.site[k].splice(+b.dataset.i,1)[0];log(`Removed from ${k}: ${Object.values(r)[0]}`);render()},
    accm(){U.accm=b.dataset.k;render();$('[data-act="accm"].on')?.focus({preventScroll:true})},
    focus(){ev.preventDefault();U.focus=i;navigate('map')},
-   tab(){U.tab=b.dataset.tab;U.open=null;U.openReport=null;render()},
+   tab(){U.tab=b.dataset.tab;U.open=null;U.openReport=null;if(currentScreen()==='admin')updateScreen();else render()},
    'open-report'(){U.tab='review';U.openReport=i;render();scrollTo(0,0);$('#main h1')?.focus()},
    'report-list'(){U.openReport=null;render();$('#main h1')?.focus()},
    'report-sort'(){const key=b.dataset.k;reportFilters.direction=reportFilters.sort===key?-reportFilters.direction:1;reportFilters.sort=key;render();document.getElementById('sort-'+key)?.focus()},
@@ -1322,7 +1326,14 @@ document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.
   };
   if(!H[a]||(a==='tab'&&!['audit','account','team','settings','site','content'].includes(b.dataset.tab)))return;
   ev.preventDefault();ev.stopImmediatePropagation();
-  try{await H[a]();if(!['csv','sync','restore','site-history-action'].includes(a)){if(!['tab','qview','aiDraft','useBackup','toSignup','toLogin','resendMail','codesDone','printCodes','newCodes','forgetPhones','resetMfa','staffOff'].includes(a))await refresh();else render()}}catch(e){fail(e)}
+  try{
+   await H[a]();
+   if(a==='tab'&&currentScreen()==='admin')updateScreen();
+   else if(!['csv','sync','restore','site-history-action'].includes(a)){
+    if(!['tab','qview','aiDraft','useBackup','toSignup','toLogin','resendMail','codesDone','printCodes','newCodes','forgetPhones','resetMfa','staffOff'].includes(a))await refresh();
+    else render();
+   }
+  }catch(e){fail(e)}
 },true);
 
 document.addEventListener('change',async ev=>{if(!U.api)return;const t=ev.target,a=t.dataset.act;
