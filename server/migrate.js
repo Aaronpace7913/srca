@@ -69,8 +69,41 @@ const STEPS = [
     WHERE code='wash' AND blurb='WASH stations built at members’ homes: a water tank, toilet, shower and sink. Serving 450+ people with safe water and sanitation.'`,
   `UPDATE place SET blurb='A locally led SR&C team, including experienced community and faith leaders, delivers projects across the islands. Employing Solomon Islanders keeps skills, income and opportunity within local communities.'
     WHERE code='team' AND blurb='Local employees, all members of the Church, including many local priesthood leaders. Local SR&C crews do the building, so this work also creates jobs.'`,
+  // 2026-12: university challenges with full briefs, a 1-2 page document from each team, and a review rubric.
+  `ALTER TABLE university_problem ADD COLUMN IF NOT EXISTS slug TEXT`,
+  `ALTER TABLE university_problem ADD COLUMN IF NOT EXISTS details JSONB`,
+  `ALTER TABLE university_problem ADD COLUMN IF NOT EXISTS featured BOOLEAN NOT NULL DEFAULT FALSE`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS university_problem_slug_key ON university_problem (slug)`,
+  `ALTER TABLE university_application ADD COLUMN IF NOT EXISTS university TEXT`,
+  `ALTER TABLE university_application ADD COLUMN IF NOT EXISTS doc_name TEXT`,
+  `ALTER TABLE university_application ADD COLUMN IF NOT EXISTS doc_mime TEXT`,
+  `ALTER TABLE university_application ADD COLUMN IF NOT EXISTS doc_size INTEGER`,
+  `ALTER TABLE university_application ADD COLUMN IF NOT EXISTS doc_pages INTEGER`,
+  `ALTER TABLE university_application ADD COLUMN IF NOT EXISTS doc_data BYTEA`,
+  `ALTER TABLE university_application ADD COLUMN IF NOT EXISTS review_note TEXT`,
+  `ALTER TABLE university_application ADD COLUMN IF NOT EXISTS reviewed_by INTEGER REFERENCES staff_user(staff_id)`,
+  `ALTER TABLE university_application ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ`,
+  `ALTER TABLE rubric_score DROP CONSTRAINT IF EXISTS rubric_score_criterion_check`,
+  `ALTER TABLE rubric_score ADD CONSTRAINT rubric_score_criterion_check CHECK (criterion IN ('Impact','Feasibility','Team fit','Local fit','Real impact','Sustainability & jobs'))`,
+  // 2026-12: an automatic "we got your message" reply is saved in each conversation.
+  `ALTER TABLE inquiry_message ADD COLUMN IF NOT EXISTS is_auto BOOLEAN NOT NULL DEFAULT FALSE`,
 ];
+
+// Keep the project board's challenges in step with server/challenges.js (matched by slug, or by
+// the old title for the four original problems). Challenges no longer in the file are closed, not deleted,
+// because applications point at them.
+async function syncChallenges() {
+  const list = require('./challenges');
+  for (const c of list) {
+    const args = [c.slug, c.title, c.why, c.pillar, JSON.stringify(c.details), !!c.featured];
+    const [hit] = await q(`UPDATE university_problem SET slug=$1, title=$2, why=$3, pillar_id=(SELECT pillar_id FROM pillar WHERE code=$4), details=$5::jsonb, featured=$6, is_open=TRUE
+      WHERE slug=$1 OR (slug IS NULL AND title=$7) RETURNING problem_id`, [...args, c.oldTitle || c.title]);
+    if (!hit) await q(`INSERT INTO university_problem (slug, title, why, pillar_id, details, featured) VALUES ($1,$2,$3,(SELECT pillar_id FROM pillar WHERE code=$4),$5::jsonb,$6)`, args);
+  }
+  await q(`UPDATE university_problem SET is_open=FALSE WHERE slug IS NULL OR NOT (slug = ANY($1))`, [list.map(c => c.slug)]);
+}
 
 module.exports = async function migrate() {
   for (const sql of STEPS) await q(sql);
+  await syncChallenges();
 };

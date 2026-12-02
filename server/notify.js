@@ -12,6 +12,9 @@ const shell = inner => `<div style="font-family:Arial,sans-serif;font-size:16px;
 <p style="color:#5b6b75;font-size:13px;margin-top:28px">Solomon Rise &amp; Care · Honiara, Solomon Islands · srcasolomon.org</p></div>`;
 const button = (href, label) => `<p style="margin:22px 0"><a href="${esc(href)}" style="display:inline-block;background:#c8323e;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:24px">${label}</a></p>`;
 
+// The automatic reply saved in every new conversation (and sent by email below).
+const autoReplyText = name => `Hi ${String(name || '').split(' ')[0] || 'there'}, thank you for contacting Solomon Rise & Care. Your message reached us, and a real person from our team will reply within 2 business days. You can read our reply and write back here any time.`;
+
 // "We got your message" to the person who used the contact form.
 async function inquiryReceived({ to, name, token }) {
   const first = String(name || '').split(' ')[0] || 'there';
@@ -45,4 +48,4 @@ async function notifyStaff(inquiryId, { subject, text }) {
   }
 }
 
-module.exports = { inquiryReceived, staffReply, notifyStaff, convLink, ready: mail.ready };
+module.exports = { autoReplyText, inquiryReceived, staffReply, notifyStaff, convLink, ready: mail.ready };

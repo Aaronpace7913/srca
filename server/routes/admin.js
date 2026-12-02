@@ -155,7 +155,7 @@ router.get('/inquiries', wrap(async (req, res) => {
       (SELECT COUNT(*) FROM inquiry i2 WHERE i2.contact_id=i.contact_id)::int AS repeat,
       (SELECT json_agg(p.code) FROM inquiry_pillar ip JOIN pillar p USING (pillar_id) WHERE ip.inquiry_id=i.inquiry_id) AS pillars,
       (SELECT json_agg(support_type) FROM inquiry_support s WHERE s.inquiry_id=i.inquiry_id) AS support,
-      (SELECT json_agg(json_build_object('from', CASE WHEN m.staff_id IS NULL THEN 'donor' ELSE 'staff' END, 'by', s2.full_name, 'text', m.body, 'date', to_char(m.created_at,'YYYY-MM-DD'), 'at', to_char(m.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"'), 'emailed', m.emailed_at IS NOT NULL, 'emailError', m.email_error) ORDER BY m.created_at)
+      (SELECT json_agg(json_build_object('from', CASE WHEN m.staff_id IS NULL AND NOT m.is_auto THEN 'donor' ELSE 'staff' END, 'auto', m.is_auto, 'by', s2.full_name, 'text', m.body, 'date', to_char(m.created_at,'YYYY-MM-DD'), 'at', to_char(m.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"'), 'emailed', m.emailed_at IS NOT NULL, 'emailError', m.email_error) ORDER BY m.created_at, m.message_id)
          FROM inquiry_message m LEFT JOIN staff_user s2 ON s2.staff_id=m.staff_id WHERE m.inquiry_id=i.inquiry_id) AS thread,
       (SELECT json_agg(to_char(n.created_at,'YYYY-MM-DD')||': '||n.body ORDER BY n.created_at) FROM inquiry_note n WHERE n.inquiry_id=i.inquiry_id) AS notes
     FROM inquiry i JOIN contact c USING (contact_id) LEFT JOIN staff_user su ON su.staff_id=i.owner_id
@@ -233,7 +233,7 @@ router.post('/inquiries/:id/draft', requireRole('editor'), draftLimit, wrap(asyn
   const id = +String(req.params.id).replace(/\D/g, '');
   const [i] = await q('SELECT i.inquiry_type AS type, c.full_name AS name FROM inquiry i JOIN contact c USING (contact_id) WHERE i.inquiry_id=$1', [id]);
   if (!i) return res.status(404).json({ error: 'Inquiry not found.' });
-  const thread = await q(`SELECT CASE WHEN staff_id IS NULL THEN 'Them' ELSE 'SR&C' END AS who, body FROM inquiry_message WHERE inquiry_id=$1 ORDER BY created_at`, [id]);
+  const thread = await q(`SELECT CASE WHEN staff_id IS NULL THEN 'Them' ELSE 'SR&C' END AS who, body FROM inquiry_message WHERE inquiry_id=$1 AND NOT is_auto ORDER BY created_at, message_id`, [id]);
   const first = (i.name || '').split(' ')[0] || 'there', me = (req.session.staff.name || '').split(' ')[0];
   const fallback = `Hi ${first},\n\nThank you for reaching out to Solomon Rise & Care. [Answer their question here.]\n\nWarm regards,\n${me}\nSolomon Rise & Care`;
   const key = process.env.OPENAI_API_KEY;
@@ -297,25 +297,38 @@ router.get('/consents', wrap(async (req, res) => {
     FROM consent c JOIN field_entry fe USING (entry_id) LEFT JOIN place p ON p.place_id=fe.place_id ORDER BY c.consent_id DESC`));
 }));
 
-// ---------- university applications: score, approve, release milestone funds ----------
+// ---------- university applications: review each 1-2 page response with the rubric ----------
 const MILESTONES = ['Proposal', 'Midpoint progress report', 'Final report and handoff'];
+const { RUBRIC } = require('../challenges');
 router.get('/applications', wrap(async (req, res) => {
-  const rows = await q(`SELECT a.application_id, 'u'||a.problem_id AS problem, a.team_name AS team, a.contact_email AS contact, a.pitch, a.status,
+  const rows = await q(`SELECT a.application_id, 'u'||a.problem_id AS problem, a.team_name AS team, a.university, a.contact_email AS contact, a.pitch, a.status,
+      to_char(a.created_at,'YYYY-MM-DD') AS date, a.doc_name AS "docName", a.doc_size AS "docSize", a.doc_pages AS "docPages", (a.doc_data IS NOT NULL) AS "hasDoc",
+      a.review_note AS note, su.full_name AS reviewer, a.funding_total::float AS funding,
       (SELECT SUM(score)::int FROM rubric_score r WHERE r.application_id=a.application_id) AS score,
+      COALESCE((SELECT json_object_agg(criterion, score) FROM rubric_score r WHERE r.application_id=a.application_id),'{}') AS scores,
       COALESCE((SELECT json_agg(json_build_object('seq',m.seq,'name',m.name,'amt',m.amount::float,'paid',m.funds_released_at IS NOT NULL) ORDER BY m.seq) FROM milestone m WHERE m.application_id=a.application_id),'[]') AS milestones
-    FROM university_application a ORDER BY a.created_at DESC`);
+    FROM university_application a LEFT JOIN staff_user su ON su.staff_id=a.reviewed_by ORDER BY a.created_at DESC`);
   res.json(rows.map(r => ({ ...r, id: 'A-' + r.application_id })));
 }));
+// The team's document, for reviewers. Sent as a download so it never runs in the admin site.
+router.get('/applications/:id/document', wrap(async (req, res) => {
+  const id = +String(req.params.id).replace(/\D/g, '');
+  const [d] = await q('SELECT doc_name, doc_mime, doc_data FROM university_application WHERE application_id=$1', [id]);
+  if (!d || !d.doc_data) return res.status(404).json({ error: 'No document.' });
+  await audit(req, `Opened the document for A-${id}`);
+  res.set('Cache-Control', 'private, no-store').set('X-Content-Type-Options', 'nosniff').type(d.doc_mime).attachment(d.doc_name).send(d.doc_data);
+}));
 router.post('/applications/:id/score', requireRole('editor'), wrap(async (req, res) => {
-  const id = +String(req.params.id).replace(/\D/g, ''), b = req.body || {}, crit = ['Impact', 'Feasibility', 'Team fit', 'Local fit'];
+  const id = +String(req.params.id).replace(/\D/g, ''), b = req.body || {}, crit = RUBRIC.map(r => r[0]);
   const sc = crit.map(k => Math.round(+b[k]));
-  if (sc.some(n => !(n >= 1 && n <= 5))) return res.status(400).json({ error: 'Score each question 1 to 5.' });
+  if (sc.some(n => !(n >= 1 && n <= 5))) return res.status(400).json({ error: 'Score each part of the rubric from 1 to 5.' });
   const total = sc.reduce((a, n) => a + n, 0), amount = Math.max(0, +b.amount || 0), status = total >= 14 ? 'Approved' : 'Declined';
+  if (status === 'Approved' && !amount) return res.status(400).json({ error: 'This scores 14 or more, so it will be approved. Add the funding amount first.' });
   await tx(async t => {
     const [a] = await t(`SELECT status FROM university_application WHERE application_id=$1 FOR UPDATE`, [id]);
     if (!a || a.status !== 'Submitted') throw Object.assign(new Error('This application was already scored.'), { status: 409, expose: true });
     for (let i = 0; i < crit.length; i++) await t('INSERT INTO rubric_score (application_id, criterion, score, reviewer_id) VALUES ($1,$2,$3,$4)', [id, crit[i], sc[i], req.session.staff.id]);
-    await t('UPDATE university_application SET status=$2, funding_total=$3 WHERE application_id=$1', [id, status, status === 'Approved' ? amount : null]);
+    await t('UPDATE university_application SET status=$2, funding_total=$3, review_note=$4, reviewed_by=$5, reviewed_at=now() WHERE application_id=$1', [id, status, status === 'Approved' ? amount : null, clean(b.note, 2000) || null, req.session.staff.id]);
     if (status === 'Approved') for (let i = 0; i < MILESTONES.length; i++)
       await t('INSERT INTO milestone (application_id, seq, name, amount) VALUES ($1,$2,$3,$4)', [id, i + 1, MILESTONES[i], Math.round(amount / MILESTONES.length)]);
   });

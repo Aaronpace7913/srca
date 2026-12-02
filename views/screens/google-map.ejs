@@ -197,7 +197,7 @@ function drawGooglePins(){
   dot.className='google-marker-dot';
   dot.style.background=mapColor(report.pillar);
   const title=mapPlace(report.ref)?.name||report.placeLabel||'Field report';
-  addMarker(googlePosition(report),`${title} · ${report.date}`,dot,null,{anchorTop:'-50%',zIndex:0});
+  addMarker(googlePosition(report),`${title} · ${report.date}`,dot,()=>mapPlace(report.ref)?selectPlace(report.ref,{focus:true}):showMapReport(report),{anchorTop:'-50%',zIndex:0});
  }
  for(const [key,items] of placeGroups()){
   const place=items[0];
