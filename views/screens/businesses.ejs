@@ -9,5 +9,4 @@ V.businesses=()=>pageHead('What’s next','SR&amp;C-owned businesses','Two 6-mon
  <ol class="stages" aria-label="Stage ${st+1} of 4: ${STAGES[st]}">${STAGES.map((s,i)=>`<li class="${i<st?'done':i===st?'now':''}"><span></span>${s}</li>`).join('')}</ol>
  ${pct!=null?`<p class="muted" style="margin-top:10px">Monthly revenue covers <b>${pct}%</b> of costs.</p>`:''}
  <a class="more" style="margin-top:12px" href="#map" data-act="focus" data-id="${p.id}">See on the map →</a></div></article>`}).join('')}</div>
- <p class="src">Sources: SR&amp;C program data; SI trip report, Nov 2026; World Vision HER Project concept note</p>
- ${gallery('jobs','Jobs SR&amp;C has created')}</div></section>`;
+ <p class="src">Sources: SR&amp;C program data; SI trip report, Nov 2026; World Vision HER Project concept note</p></div></section>`;
