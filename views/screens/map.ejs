@@ -1,131 +1,98 @@
-/* ============ IMPACT MAP ============
-   Real coastlines (Natural Earth, public domain). Pins sit where SR&C's own materials place the work:
-   Honiara (home base for every program and both pilots) and Makira Province (HER Project).
-   Several places in one spot fan out when you open them. Approved field reports with GPS add their own pins. */
+/* Impact map. Program and report pins use the public API coordinates. */
 const PCOL={education:'#2E6FB0',needs:'#0E8F94',jobs:'#C8323E'};
-const PICO={education:'<path d="M-5-3.5h4.2a1.8 1.8 0 0 1 1.8 1.8V5a1.4 1.4 0 0 0-1.4-1.4H-5zM5-3.5H.8A1.8 1.8 0 0 0-1-1.7V5a1.4 1.4 0 0 1 1.4-1.4H5z" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>',
- needs:'<path d="M0-5.5C-2-2.6-4-.6-4 1.6a4 4 0 0 0 8 0C4-.6 2-2.6 0-5.5z" fill="#fff"/>',
- jobs:'<path d="M-4.5-1.5h9v6h-9zM-2-1.5v-1.6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.6" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>',
- business:'<path d="M-5-2h10l-1-3h-8zM-4.2-2v6.5h8.4V-2M-1 4.5V1.5h2v3" fill="none" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/>'};
-const MP={lon0:155.2,lat0:-6.35,K:130};
-const xy=(lng,lat)=>[(lng-MP.lon0)*MP.K,(MP.lat0-lat)*MP.K];
-const PROV=[['Choiseul',157.05,-6.75],['Western',157.35,-8.85],['Isabel',159.35,-7.8],['Central',160.25,-8.8],['Guadalcanal',159.95,-9.98],['Malaita',161.55,-8.7],['Makira-Ulawa',162.05,-10.9],['Rennell & Bellona',160.15,-11.95]];
-const HUBS={honiara:{name:'Honiara',sub:'SR&C home base',lat:-9.43,lng:159.95},makira:{name:'Makira Province',sub:'HER Project area',lat:-10.6,lng:161.85}};
-const FULL={x:0,y:0,w:1000,h:740};
-const MAP={vb:{...FULL},filter:'',sel:null,open:null,tour:null,anim:null,ptrs:new Map(),moved:0,first:true};
-const total1=(ref,k)=>approved().filter(e=>e.ref===ref).reduce((s,e)=>s+(+e.m[k]||0),0);
-const mapPlaces=()=>PLACES.filter(p=>!MAP.filter||p.pillar===MAP.filter);
-const placeSummary=p=>p.metrics.filter(m=>total1(p.id,m)&&!['hours','revenue'].includes(m)).map(m=>fmt(total1(p.id,m))+' '+METRIC[m]).join(' · ')||(p.status||'');
-const reportPins=()=>approved().filter(e=>e.type!=='baseline'&&e.lat&&(!MAP.filter||e.pillar===MAP.filter));
+const MAP={data:null,filter:'',sel:null,open:null,tour:null};
+const mapPlace=id=>MAP.data?.places.find(p=>p.id===id);
+const mapPlaces=()=>(MAP.data?.places||[]).filter(p=>!MAP.filter||p.pillar===MAP.filter);
+const mapPillar=code=>MAP.data?.pillars.find(p=>p.code===code)?.name||'';
+const mapColor=code=>PCOL[code]||'#1A5E7A';
+const locationLabel=hub=>hub.replace(/\b\w/g,c=>c.toUpperCase());
+const coordinateKey=p=>`${p.lat},${p.lng}`;
+const groupName=items=>[...new Set(items.map(p=>locationLabel(p.hub)))].join(' / ');
+const reportPins=()=>(MAP.data?.entries||[]).filter(e=>e.type!=='baseline'&&Number.isFinite(e.lat)&&Number.isFinite(e.lng)&&(!MAP.filter||e.pillar===MAP.filter));
+function placeGroups(){
+ const groups=new Map();
+ for(const p of mapPlaces()){
+  const key=coordinateKey(p);
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(p);
+ }
+ return groups;
+}
 V.map=()=>`<section class="band" style="padding-top:clamp(18px,2.5vw,28px);padding-bottom:28px"><div class="wrap" style="max-width:1240px">
  <div class="maphead"><div><p class="eyebrow">Impact map</p><h1 style="font-size:clamp(28px,3.4vw,40px);margin:0">See where we work</h1></div>
- <div class="row"><div class="chips" role="group" aria-label="Filter by focus area" style="margin:0"><button class="chip ${MAP.filter?'':'on'}" data-mf="">All</button>${Object.entries(P).map(([k,v])=>`<button class="chip ${MAP.filter===k?'on':''}" data-mf="${k}"><i style="background:${PCOL[k]}"></i> ${v}</button>`).join('')}</div>
- <button class="sm" data-tour>${MAP.tour?'⏸ Stop tour':'▶ Take the tour'}</button></div></div>
+ <div class="row"><div class="chips" role="group" aria-label="Filter by focus area" style="margin:0"><button class="chip ${MAP.filter?'':'on'}" data-mf="">All</button>${(MAP.data?.pillars||[]).map(({code,name})=>`<button class="chip ${MAP.filter===code?'on':''}" data-mf="${esc(code)}"><i style="background:${mapColor(code)}"></i> ${esc(name)}</button>`).join('')}</div>
+ <button class="sm" data-tour ${mapPlaces().length?'':'disabled'}>${MAP.tour?'⏸ Stop tour':'▶ Take the tour'}</button></div></div>
  <div class="mapbox"><div class="mapstage" id="mapstage">
-  <svg id="mapsvg" viewBox="0 0 1000 740" role="img" aria-label="Interactive map of the Solomon Islands showing SR&C programs and businesses">
-   <defs><linearGradient id="land" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#b8e59c"/><stop offset=".55" stop-color="#7cc47c"/><stop offset="1" stop-color="#559f63"/></linearGradient>
-   <filter id="terrain" x="-5%" y="-5%" width="110%" height="115%"><feMorphology in="SourceAlpha" operator="erode" radius="3" result="e1"/><feGaussianBlur in="e1" stdDeviation="4" result="b1"/><feFlood flood-color="#3d8a55" flood-opacity=".75"/><feComposite in2="b1" operator="in" result="hill"/>
-    <feMorphology in="SourceAlpha" operator="erode" radius="7.5" result="e2"/><feGaussianBlur in="e2" stdDeviation="4.5" result="b2"/><feFlood flood-color="#2a6c43" flood-opacity=".7"/><feComposite in2="b2" operator="in" result="peak"/>
-    <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="hill"/><feMergeNode in="peak"/></feMerge></filter>
-   <filter id="lsh" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0b4f6c" flood-opacity=".3"/></filter>
-   <filter id="psh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="2" stdDeviation="1.6" flood-color="#000" flood-opacity=".35"/></filter>
-   <pattern id="wv" width="70" height="26" patternUnits="userSpaceOnUse"><path d="M0 13q17.5-9 35 0t35 0" stroke="#ffffff2e" stroke-width="1.3" fill="none"/><path d="M8 24q9-4 18 0" stroke="#ffffff1c" stroke-width="1" fill="none"/></pattern>
-   <g id="canoe"><path d="M-16 6 L16 6 L-8 18" fill="none"/><path d="M-1 -1 L-1 -17" stroke="#5b3a21" stroke-width="1.3"/><path d="M-1 -18 Q11 -10 10 0 L-1 0Z" fill="#FFF6DE" stroke="#C8323E" stroke-width="1"/><path d="M-14 1 Q0 6 14 1 L12 4 Q0 8.5 -12 4Z" fill="#8a5a33"/><path d="M-6 3 L-6 10 M5 3 L5 10" stroke="#5b3a21" stroke-width="1"/><path d="M-10 10.5 L9 10.5" stroke="#8a5a33" stroke-width="2.2" stroke-linecap="round"/><path d="M-15 4 l-9 -1 M-15 6 l-10 2" stroke="#ffffffaa" stroke-width="1" stroke-linecap="round"/></g></defs>
-   <rect x="-1500" y="-1500" width="4000" height="4000" fill="url(#wv)"/>
-   <g id="reefs" fill="none" stroke-linejoin="round"><path d="${GEO.main}" stroke="#7fdcd2" stroke-width="16" opacity=".32"/><path d="${GEO.main}" stroke="#bff1e9" stroke-width="9" opacity=".6"/><path class="surf" d="${GEO.main}" stroke="#ffffff" stroke-width="3.2" opacity=".85"/></g>
-   <g filter="url(#lsh)"><path d="${GEO.main}" fill="#f3e2b2" stroke="#f3e2b2" stroke-width="2.4" stroke-linejoin="round"/></g>
-   <path class="land" d="${GEO.main}" filter="url(#terrain)"/>
-   ${motionOK()?`<g class="canoes"><g><animateMotion dur="95s" repeatCount="indefinite" path="M-80,560 C 150,600 380,640 600,800"/><use href="#canoe" class="canoe-s"/></g><g><animateMotion dur="130s" begin="-40s" repeatCount="indefinite" path="M1080,60 C 950,95 820,70 700,-60"/><g transform="scale(-1 1)"><use href="#canoe" class="canoe-s"/></g></g></g>`:''}
-   <g id="provs">${PROV.map(([n,lg,lt])=>{const[x,y]=xy(lg,lt);return `<text class="prov" x="${x}" y="${y}" text-anchor="middle">${n}</text>`}).join('')}</g>
-   <g id="pins"></g>
-  </svg>
-  <svg class="compass" viewBox="-30 -30 60 60" aria-hidden="true"><circle r="27" fill="#ffffffd9"/><path d="M0-22 5 0 0 22-5 0z" fill="#1A5E7A"/><path d="M0-22 5 0H-5z" fill="#C8323E"/><path d="M-22 0 0-4 22 0 0 4z" fill="#1A5E7A" opacity=".45"/><circle r="3" fill="#fff"/></svg>
-  <div class="maphint" id="maphint">Tap a pin · drag to explore · scroll or pinch to zoom</div>
-  <div class="inset" aria-hidden="true"><svg viewBox="0 0 290 230"><path d="${GEO.ins}" fill="#6cbf88" stroke="#d4f0dc" stroke-width=".7"/></svg>Temotu Province</div>
-  <div class="mapctl"><button data-mz="1" aria-label="Zoom in">+</button><button data-mz="-1" aria-label="Zoom out">−</button><button data-mz="0" aria-label="Show all islands" style="font-size:17px">⤢</button></div>
-  <div class="maptip" id="maptip" hidden></div>
+  ${MAP.data?.googleMaps?'<div id="googlemap" class="google-map" aria-label="Interactive map of the Solomon Islands" aria-hidden="true"></div>':''}
+  <div class="map-status" data-map-status role="status">${MAP.data?.googleMaps?'Loading Google Maps…':MAP.data?'Google Maps is unavailable. Choose a place below.':'Map data is unavailable. Reload to try again.'}</div>
  </div><div class="placecard" id="placecard" aria-live="polite">${placeCard()}</div></div>
  <div class="pchips" id="pchips">${placeChips()}</div>
- <p class="src">Pins show where SR&amp;C’s own materials place the work: Honiara (home base for every program) and Makira Province (HER Project). Approved field reports with GPS add pins at the exact village.</p>
+ <p class="src">Program and business pins use their listed locations. Approved field reports add pins at their recorded locations.</p>
 </div></section>`;
-const placeChips=()=>mapPlaces().map(p=>`<button class="pchip ${MAP.sel===p.id?'on':''}" data-mlist="${p.id}"><span class="dot" style="background:${PCOL[p.pillar]}"></span>${esc(p.name)}</button>`).join('');
+const placeChips=()=>mapPlaces().map(p=>`<button class="pchip ${MAP.sel===p.id?'on':''}" data-mlist="${esc(p.id)}"><span class="dot" style="background:${mapColor(p.pillar)}"></span>${esc(p.name)}</button>`).join('');
 function placeCard(){
- if(!MAP.sel)return `<div class="pc-empty"><img src="/brand/logo/svg/srca-icon-color.svg" alt="" width="40"><div><b>${mapPlaces().length} places</b><br><span class="muted">Tap a pin or a name below</span></div></div>`;
- const list=mapPlaces(),p=place(MAP.sel),i=list.findIndex(x=>x.id===p.id),es=approved().filter(e=>e.ref===p.id&&e.type!=='baseline'&&!e.story).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3);
- const ms=p.metrics.filter(m=>total1(p.id,m)&&!['hours','revenue'].includes(m));
+ const list=mapPlaces(),i=list.findIndex(p=>p.id===MAP.sel),p=list[i];
+ if(!p){
+  const group=googleOpenGroup();
+  if(group)return `<button class="pc-x" data-mback aria-label="Close">×</button><div class="pc-in">
+   <h3>${esc(groupName(group))}</h3><p class="muted">Choose a place</p>
+   <div class="map-group-list">${group.map(item=>`<button class="pchip" data-mlist="${esc(item.id)}"><span class="dot" style="background:${mapColor(item.pillar)}"></span>${esc(item.name)}</button>`).join('')}</div></div>`;
+  const title=MAP.data?`${list.length} places`:'Map data unavailable';
+  const hint=MAP.data?(list.length?(googleMapActive()?'Tap a pin or a name below':'Choose a place below'):'No listed places for this focus area'):'Reconnect or reload to see current locations';
+  return `<div class="pc-empty"><img src="/brand/logo/svg/srca-icon-color.svg" alt="" width="40"><div><b>${title}</b><br><span class="muted">${hint}</span></div></div>`;
+ }
+ const reports=MAP.data.entries.filter(e=>e.ref===p.id);
+ const recent=reports.filter(e=>e.type!=='baseline'&&!e.story).slice(0,3);
+ const totals=MAP.data.metrics.map(({code,label})=>({label,value:reports.reduce((sum,e)=>sum+(e.m[code]||0),0)})).filter(m=>m.value);
+ const reportMetrics=e=>MAP.data.metrics.filter(({code})=>e.m[code]!=null).map(({code,label})=>`${fmt(e.m[code])} ${esc(label)}`).join(' · ');
  return `<button class="pc-x" data-mback aria-label="Close">×</button>${ph(p.id,p.name,'16/9')}
- <div class="pc-in"><p style="margin:0 0 4px"><span class="tag" style="background:${PCOL[p.pillar]};color:#fff">${P[p.pillar]}</span>${p.status?`<span class="tag warn">${esc(p.status)}</span>`:''}</p>
- <h3>${esc(p.name)}</h3><p class="muted" style="margin:0 0 6px">📍 ${esc(HUBS[p.hub].name)}</p><p style="font-size:15.5px">${esc(p.blurb)}</p>
- ${ms.length?`<div class="mini">${ms.map(m=>`<div><b>${fmt(total1(p.id,m))}</b><span>${METRIC[m]}</span></div>`).join('')}</div>`:''}
- ${es.length?`<p style="font-weight:700;margin:8px 0 4px">Latest field reports</p>${es.map(e=>`<div class="muted" style="font-size:14px">${e.date} · ${mline(e.m)||esc(e.type)}${(e.photos||[]).map(s=>`<img class="thumb" src="${s}" alt="Photo from this field report (shared with consent)">`).join('')}</div>`).join('')}`:''}
+ <div class="pc-in"><p style="margin:0 0 4px"><span class="tag" style="background:${mapColor(p.pillar)};color:#fff">${esc(mapPillar(p.pillar))}</span>${p.status?`<span class="tag warn">${esc(p.status)}</span>`:''}</p>
+ <h3>${esc(p.name)}</h3><p class="muted" style="margin:0 0 6px">📍 ${esc(locationLabel(p.hub))}</p><p style="font-size:15.5px">${esc(p.blurb)}</p>
+ ${totals.length?`<div class="mini">${totals.map(({label,value})=>`<div><b>${fmt(value)}</b><span>${esc(label)}</span></div>`).join('')}</div>`:''}
+ ${recent.length?`<p style="font-weight:700;margin:8px 0 4px">Latest field reports</p>${recent.map(e=>`<div class="muted" style="font-size:14px">${esc(e.date)} · ${reportMetrics(e)||esc(e.type)}${e.note?`<p class="map-report-note">${esc(e.note)}</p>`:''}${(e.photos||[]).map(s=>`<img class="thumb" src="${esc(s)}" alt="Photo from this field report (shared with consent)">`).join('')}</div>`).join('')}`:''}
  <div class="row" style="margin-top:12px;justify-content:space-between"><button class="sm ghost" data-mstep="-1">‹ Prev</button><span class="muted">${i+1} of ${list.length}</span><button class="sm" data-mstep="1">Next ›</button></div></div>`;
 }
-const pinSVG=(p,sel)=>{const c=PCOL[p.pillar];return `<g class="pinbody"><ellipse cx="0" cy="0" rx="6" ry="2.2" fill="#000" opacity=".25"/>
- <path d="M0 0C-1.6-4.6-12-11.5-12-21A12 12 0 1 1 12-21C12-11.5 1.6-4.6 0 0Z" fill="${c}" stroke="#fff" stroke-width="${sel?2.6:1.8}" filter="url(#psh)"/>
- <circle cx="0" cy="-21" r="8.2" fill="${c}" stroke="#ffffff66" stroke-width="1"/><g transform="translate(0 -21)">${p.kind==='business'?PICO.business:PICO[p.pillar]}</g></g>`};
-function drawMap(){
- const svg=$('#mapsvg');if(!svg)return;const v=MAP.vb;svg.setAttribute('viewBox',`${v.x} ${v.y} ${v.w} ${v.h}`);
- const k=v.w/(svg.clientWidth||900);
- $('#provs').setAttribute('font-size',Math.min(15,12+(1000/v.w)*0.6)*k);const rf=Math.sqrt(v.w/1000);[...document.querySelectorAll('#reefs path')].forEach((p,i)=>p.setAttribute('stroke-width',[16,9,3.2][i]*rf));document.querySelectorAll('.canoe-s').forEach(c=>c.setAttribute('transform',`scale(${(k*1.15).toFixed(3)})`));$('#provs').style.opacity=v.w<260?.3:1;
- let out='';
- /* field-report pins (small dots) */
- out+=reportPins().map(e=>{const[x,y]=xy(e.lng,e.lat);return `<circle cx="${x}" cy="${y}" r="${4.5*k}" fill="${PCOL[e.pillar]}" stroke="#fff" stroke-width="${1.5*k}"><title>${esc(pname(e))} · ${e.date}</title></circle>`}).join('');
- /* hubs */
- Object.entries(HUBS).forEach(([hid,h])=>{const items=mapPlaces().filter(p=>p.hub===hid);if(!items.length)return;const[hx,hy]=xy(h.lng,h.lat);
-  const open=items.length===1||MAP.open===hid||items.some(p=>p.id===MAP.sel);
-  if(!open){const cols=[...new Set(items.map(p=>PCOL[p.pillar]))];
-   out+=`<g class="clu" data-hub="${hid}" transform="translate(${hx} ${hy}) scale(${k})" tabindex="0" role="button" aria-label="${esc(h.name)}: ${items.length} places. Open"><g class="${MAP.first?'drop':''}"><circle r="27" fill="#ffffff55" class="halo"/>
-   ${cols.map((col,i)=>`<circle r="21" fill="none" stroke="${col}" stroke-width="6" stroke-dasharray="${(132/cols.length).toFixed(1)} 200" stroke-dashoffset="${(-132/cols.length*i).toFixed(1)}" transform="rotate(-90)"/>`).join('')}
-   <circle r="17" fill="#fff"/><text text-anchor="middle" dy="5.5" font-size="16" font-weight="800" fill="#1A5E7A">${items.length}</text>
-   <text text-anchor="middle" y="44" font-size="13" font-weight="700" fill="#fff" paint-order="stroke" stroke="#1d5f80" stroke-width="3.5">${esc(h.name)}</text></g></g>`;return}
-  const n=items.length,R=n>1?(n>5?92:70):0;
-  if(n>1)out+=`<g transform="translate(${hx} ${hy}) scale(${k})"><circle r="${R+18}" fill="#ffffff26" stroke="#ffffff70" stroke-dasharray="4 5"/>${items.map((p,i)=>{const a=-Math.PI/2+i*2*Math.PI/n;return `<line x1="0" y1="0" x2="${(Math.cos(a)*R).toFixed(1)}" y2="${(Math.sin(a)*R).toFixed(1)}" stroke="#ffffffb0" stroke-width="1.5"/>`}).join('')}<circle r="5" fill="#fff" stroke="#1d5f80" stroke-width="2"/></g>`;
-  items.forEach((p,i)=>{const a=-Math.PI/2+i*2*Math.PI/n,px=hx+Math.cos(a)*R*k,py=hy+Math.sin(a)*R*k+(n>1?10*k:0),sel=MAP.sel===p.id;
-   out+=`<g class="mpin ${sel?'sel':''}" data-pin="${p.id}" transform="translate(${px.toFixed(2)} ${py.toFixed(2)}) scale(${k*(sel?1.7:1.35)})" tabindex="0" role="button" aria-label="${esc(p.name)}"><g class="${MAP.first?'drop':''}" style="--d:${i*0.06}s">${pinSVG(p,sel)}</g></g>`});
- });
- $('#pins').innerHTML=out;MAP.first=false;
+function refreshUI(){
+ const c=$('#placecard');if(c){c.innerHTML=placeCard();c.classList.toggle('open',!!MAP.sel||!!googleOpenGroup())}
+ const pc=$('#pchips');if(pc)pc.innerHTML=placeChips();
+ const ch=pc?.querySelector('.pchip.on');if(ch)pc.scrollTo({left:ch.offsetLeft-pc.clientWidth/2+ch.offsetWidth/2,behavior:'smooth'});
+ document.querySelectorAll('[data-mf]').forEach(b=>b.classList.toggle('on',b.dataset.mf===MAP.filter));
+ $('[data-tour]')?.toggleAttribute('disabled',!mapPlaces().length);
 }
-const ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
-function flyTo(t,ms=850){cancelAnimationFrame(MAP.anim);const a={...MAP.vb};t={...t,h:t.w*0.74};const t0=performance.now();
- if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)ms=1;
- const step=now=>{const e=ease(Math.min(1,(now-t0)/ms));['x','y','w','h'].forEach(k=>MAP.vb[k]=a[k]+(t[k]-a[k])*e);drawMap();if(e<1)MAP.anim=requestAnimationFrame(step)};MAP.anim=requestAnimationFrame(step)}
-function clampVB(v){v.w=Math.max(120,Math.min(1000,v.w));v.h=v.w*0.74;v.x=Math.max(-150,Math.min(1150-v.w,v.x));v.y=Math.max(-110,Math.min(850-v.h,v.y));return v}
-const centerOn=(x,y,w)=>flyTo(clampVB({x:x-w/2,y:y-w*0.37,w}));
-function zoomAt(px,py,f){const svg=$('#mapsvg'),r=svg.getBoundingClientRect(),v=MAP.vb;const fx=(px-r.left)/r.width,fy=(py-r.top)/r.height;
- const ux=v.x+fx*v.w,uy=v.y+fy*v.h;const w=Math.max(120,Math.min(1000,v.w/f));MAP.vb=clampVB({x:ux-fx*w,y:uy-fy*w*0.74,w});drawMap()}
-function refreshUI(){const c=$('#placecard');if(c){c.innerHTML=placeCard();c.classList.toggle('open',!!MAP.sel)}const pc=$('#pchips');if(pc)pc.innerHTML=placeChips();const ch=document.querySelector(`.pchip[data-mlist="${MAP.sel}"]`);if(ch&&pc)pc.scrollTo({left:ch.offsetLeft-pc.clientWidth/2+ch.offsetWidth/2,behavior:'smooth'})}
-function selectPlace(id){MAP.sel=id;const p=place(id);MAP.open=p.hub;refreshUI();const h=HUBS[p.hub],[x,y]=xy(h.lng,h.lat);centerOn(x+(innerWidth>700?60:0),y,p.hub==='makira'?380:300)}
+function selectPlace(id){
+ const p=mapPlace(id);if(!p)return;
+ if(MAP.filter&&MAP.filter!==p.pillar)MAP.filter='';
+ MAP.sel=id;MAP.open=coordinateKey(p);refreshUI();
+ if(googleMapActive()){drawGooglePins();focusGooglePlace(p);}
+}
 function stopTour(){if(MAP.tour){clearInterval(MAP.tour);MAP.tour=null;const b=document.querySelector('[data-tour]');if(b)b.textContent='▶ Take the tour'}}
 function stepPlace(d){const l=mapPlaces();if(!l.length)return;const i=l.findIndex(p=>p.id===MAP.sel);selectPlace(l[(i+d+l.length)%l.length].id)}
-function closePlace(){MAP.sel=null;MAP.open=null;refreshUI();flyTo(FULL)}
-function initMap(){
- const st=$('#mapstage'),svg=$('#mapsvg');if(!st)return;MAP.first=true;MAP.vb={...FULL};drawMap();refreshUI();
- if(U.focus){const id=U.focus;U.focus=null;setTimeout(()=>selectPlace(id),350)}
- setTimeout(()=>{const h=$('#maphint');if(h)h.style.opacity=0},4500);
- const tip=$('#maptip');
- st.addEventListener('pointerdown',e=>{if(e.target.closest('.placecard,.mapctl'))return;MAP.ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});MAP.moved=0;stopTour();cancelAnimationFrame(MAP.anim)});
- st.addEventListener('pointermove',e=>{
-  const pin=e.target.closest?.('[data-pin],[data-hub]');
-  if(pin&&!MAP.ptrs.size){const r=st.getBoundingClientRect(),b=pin.getBoundingClientRect();tip.hidden=false;tip.textContent=pin.dataset.pin?place(pin.dataset.pin).name:pin.getAttribute('aria-label');tip.style.left=(b.left+b.width/2-r.left)+'px';tip.style.top=(b.top-r.top)+'px'}else tip.hidden=true;
-  if(!MAP.ptrs.has(e.pointerId))return;const prev=MAP.ptrs.get(e.pointerId);const now={x:e.clientX,y:e.clientY};
-  if(MAP.ptrs.size===1){const k=MAP.vb.w/svg.getBoundingClientRect().width;MAP.moved+=Math.abs(now.x-prev.x)+Math.abs(now.y-prev.y);if(MAP.moved>5){st.classList.add('drag');try{if(!st.hasPointerCapture(e.pointerId))st.setPointerCapture(e.pointerId)}catch{}}MAP.vb=clampVB({x:MAP.vb.x-(now.x-prev.x)*k,y:MAP.vb.y-(now.y-prev.y)*k,w:MAP.vb.w});drawMap()}
-  else if(MAP.ptrs.size===2){const [o]=[...MAP.ptrs.entries()].filter(([id])=>id!==e.pointerId);const d0=Math.hypot(prev.x-o[1].x,prev.y-o[1].y),d1=Math.hypot(now.x-o[1].x,now.y-o[1].y);MAP.moved=99;if(d0>0)zoomAt((now.x+o[1].x)/2,(now.y+o[1].y)/2,d1/d0)}
-  MAP.ptrs.set(e.pointerId,now)});
- const up=e=>{MAP.ptrs.delete(e.pointerId);st.classList.remove('drag')};st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);st.addEventListener('pointerleave',()=>{tip.hidden=true});
- st.addEventListener('wheel',e=>{if(e.target.closest('.placecard'))return;e.preventDefault();stopTour();cancelAnimationFrame(MAP.anim);zoomAt(e.clientX,e.clientY,e.deltaY<0?1.2:1/1.2)},{passive:false});
- addEventListener('resize',drawMap);
+function closePlace(){
+ MAP.sel=null;MAP.open=null;refreshUI();
+ if(googleMapActive()){drawGooglePins();resetGoogleView();}
 }
-document.addEventListener('click',e=>{if(!$('#mapstage'))return;const t=e.target.closest('[data-pin],[data-hub],[data-mz],[data-mf],[data-mlist],[data-mback],[data-mstep],[data-tour]');if(!t)return;
- if((t.dataset.pin||t.dataset.hub)&&MAP.moved>5)return;
+function initMap(){
+ const stage=$('#mapstage');if(!stage)return;
+ if(!mapPlace(MAP.sel))MAP.sel=null;
+ if(U.focus&&MAP.data){const id=U.focus;U.focus=null;selectPlace(id);}
+ else refreshUI();
+ initGoogleMap(stage);
+}
+document.addEventListener('click',e=>{
+ if(!$('#mapstage'))return;
+ const t=e.target.closest('[data-mf],[data-mlist],[data-mback],[data-mstep],[data-tour]');if(!t)return;
  if(!t.hasAttribute('data-tour'))stopTour();
- if(t.dataset.pin)selectPlace(t.dataset.pin);
- else if(t.dataset.hub){const h=HUBS[t.dataset.hub],[x,y]=xy(h.lng,h.lat);MAP.open=t.dataset.hub;centerOn(x,y,300)}
- else if(t.dataset.mz!=null){const z=+t.dataset.mz;if(!z)closePlace();else{const v=MAP.vb;centerOn(v.x+v.w/2,v.y+v.h/2,v.w/(z>0?1.6:1/1.6))}}
- else if(t.dataset.mf!=null){MAP.filter=t.dataset.mf;MAP.sel=null;document.querySelectorAll('[data-mf]').forEach(b=>b.classList.toggle('on',b.dataset.mf===MAP.filter));refreshUI();drawMap()}
+ if(t.dataset.mf!=null){MAP.filter=t.dataset.mf;MAP.sel=null;MAP.open=null;refreshUI();if(googleMapActive())drawGooglePins();}
  else if(t.dataset.mlist)selectPlace(t.dataset.mlist);
  else if(t.hasAttribute('data-mback'))closePlace();
  else if(t.dataset.mstep)stepPlace(+t.dataset.mstep);
  else if(t.hasAttribute('data-tour')){if(MAP.tour){stopTour();return}stepPlace(1);MAP.tour=setInterval(()=>stepPlace(1),4200);t.textContent='⏸ Stop tour'}
 });
-document.addEventListener('keydown',e=>{const t=e.target;if((e.key==='Enter'||e.key===' ')&&t.closest?.('[data-pin],[data-hub]')){e.preventDefault();t.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
- if($('#mapstage')&&!/INPUT|TEXTAREA|SELECT/.test(t.tagName)){if(e.key==='Escape'&&MAP.sel)closePlace();if(e.key==='ArrowRight'&&MAP.sel)stepPlace(1);if(e.key==='ArrowLeft'&&MAP.sel)stepPlace(-1)}});
+document.addEventListener('keydown',e=>{
+ const t=e.target;if(!$('#mapstage')||/INPUT|TEXTAREA|SELECT/.test(t.tagName))return;
+ if(e.key==='Escape'&&(MAP.sel||googleOpenGroup()))closePlace();
+ if(t.closest?.('#googlemap'))return;
+ if(e.key==='ArrowRight'&&MAP.sel)stepPlace(1);
+ if(e.key==='ArrowLeft'&&MAP.sel)stepPlace(-1);
+});
+<%- include('google-map') %>

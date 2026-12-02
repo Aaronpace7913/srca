@@ -1,0 +1,140 @@
+/* Google basemap. Show the loading message until Google has usable tiles and markers. */
+let googleLibraries, googleView, googleUnavailable=false;
+const googleMapActive=()=>!!googleView?.ready;
+const googleOpenGroup=()=>googleMapActive()&&placeGroups().get(MAP.open);
+const googlePosition=({lat,lng})=>({lat,lng});
+
+function loadGoogleLibraries(apiKey){
+ if(googleLibraries)return googleLibraries;
+ googleLibraries=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  const url=new URL('https://maps.googleapis.com/maps/api/js');
+  url.search=new URLSearchParams({key:apiKey,v:'weekly',loading:'async',callback:'srcaGoogleMapsReady'});
+  const fail=()=>{googleUnavailable=true;reject(new Error('Google Maps could not load'));};
+  const timeout=setTimeout(fail,12000);
+  window.gm_authFailure=()=>{fail();if(googleView)failGoogleMap(googleView);};
+  window.srcaGoogleMapsReady=async()=>{
+   try{
+    const [maps,markers]=await Promise.all(['maps','marker'].map(name=>window.google.maps.importLibrary(name)));
+    resolve({...maps,...markers});
+   }catch{fail();}finally{clearTimeout(timeout);delete window.srcaGoogleMapsReady;}
+  };
+  script.async=true;
+  script.src=url.href;
+  script.onerror=()=>{clearTimeout(timeout);fail();};
+  document.head.append(script);
+ });
+ return googleLibraries;
+}
+
+function disposeGoogleMap(){
+ if(!googleView)return;
+ clearTimeout(googleView.timeout);
+ googleView.listeners.forEach(listener=>listener.remove());
+ googleView.markers.forEach(marker=>{marker.map=null;});
+ googleView=null;
+}
+
+function showMapUnavailable(stage){
+ const status=stage.querySelector('[data-map-status]');
+ status.textContent='Google Maps could not load. Choose a place below.';
+ status.hidden=false;
+}
+
+function failGoogleMap(view){
+ if(googleView!==view)return;
+ googleUnavailable=true;
+ disposeGoogleMap();
+ view.stage.classList.remove('google-active');
+ view.element.remove();
+ showMapUnavailable(view.stage);
+ refreshUI();
+}
+
+async function initGoogleMap(stage){
+ const config=MAP.data?.googleMaps,element=stage.querySelector('#googlemap');
+ if(!config||!element)return;
+ if(googleUnavailable){showMapUnavailable(stage);return;}
+ const view={stage,element,listeners:[],markers:[],ready:false};
+ googleView=view;
+ try{
+  const libraries=await loadGoogleLibraries(config.apiKey);
+  if(googleView!==view)return;
+  if(googleUnavailable){failGoogleMap(view);return;}
+  Object.assign(view,libraries);
+  view.map=new view.Map(element,{
+   mapId:config.mapId,center:{lat:-9.4,lng:161},zoom:6,
+   renderingType:view.RenderingType.RASTER,gestureHandling:'cooperative',
+   mapTypeControl:false,streetViewControl:false,fullscreenControl:false,zoomControl:true,
+  });
+  view.listeners.push(view.map.addListener('dragstart',stopTour));
+  view.timeout=setTimeout(()=>failGoogleMap(view),12000);
+  const loaded=view.map.addListener('tilesloaded',()=>{
+   loaded.remove();
+   if(googleView!==view)return;
+   if(view.map.getMapCapabilities()?.isAdvancedMarkersAvailable===false){failGoogleMap(view);return;}
+   clearTimeout(view.timeout);
+   try{
+    view.ready=true;
+    drawGooglePins();
+    stage.classList.add('google-active');
+    element.removeAttribute('aria-hidden');
+    stage.querySelector('[data-map-status]').hidden=true;
+    const selected=mapPlace(MAP.sel);
+    if(selected)focusGooglePlace(selected);
+    refreshUI();
+   }catch{failGoogleMap(view);}
+  });
+  view.listeners.push(loaded);
+ }catch{failGoogleMap(view);}
+}
+
+function resetGoogleView(){
+ googleView.map.setCenter({lat:-9.4,lng:161});
+ googleView.map.setZoom(6);
+}
+
+function focusGooglePlace(place){
+ const {map,stage}=googleView;
+ map.setZoom(8);
+ map.setCenter(googlePosition(place));
+ if(innerWidth>700)map.panBy(-Math.min(165,stage.clientWidth/4),0);
+}
+
+function drawGooglePins(){
+ const view=googleView;
+ view.markers.forEach(marker=>{marker.map=null;});
+ view.markers=[];
+ const addMarker=(position,title,graphic,activate,options={})=>{
+  const marker=new view.AdvancedMarkerElement({map:view.map,position,title,gmpClickable:!!activate,...options});
+  marker.append(graphic);
+  if(activate)marker.addEventListener('gmp-click',activate);
+  view.markers.push(marker);
+ };
+ for(const report of reportPins()){
+  const dot=document.createElement('span');
+  dot.className='google-marker-dot';
+  dot.style.background=mapColor(report.pillar);
+  const title=mapPlace(report.ref)?.name||report.placeLabel||'Field report';
+  addMarker(googlePosition(report),`${title} · ${report.date}`,dot,null,{anchorTop:'-50%',zIndex:0});
+ }
+ for(const [key,items] of placeGroups()){
+  const [place]=items;
+  if(items.length===1){
+   const selected=MAP.sel===place.id;
+   const pin=new view.PinElement({background:mapColor(place.pillar),borderColor:'#fff',glyphColor:'#fff',scale:selected?1.2:1});
+   addMarker(googlePosition(place),place.name,pin,()=>{stopTour();selectPlace(place.id);},{zIndex:selected?3:1});
+   continue;
+  }
+  const marker=document.createElement('span'),count=document.createElement('span');
+  marker.className='google-marker-group';
+  count.textContent=items.length;
+  marker.append(count);
+  const colors=[...new Set(items.map(p=>mapColor(p.pillar)))];
+  marker.style.background=`conic-gradient(${colors.map((color,i)=>`${color} ${100*i/colors.length}% ${100*(i+1)/colors.length}%`).join(',')})`;
+  addMarker(googlePosition(place),`${groupName(items)}: ${items.length} places. Open`,marker,()=>{
+   stopTour();MAP.sel=null;MAP.open=key;refreshUI();focusGooglePlace(place);
+   $('#placecard')?.querySelector('[data-mlist]')?.focus({preventScroll:true});
+  },{anchorTop:'-50%',zIndex:2});
+ }
+}
