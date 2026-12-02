@@ -52,16 +52,20 @@ function placeList(items){
  return sections.filter(section=>section.places.length).map(groupList).join('');
 }
 const mapReportMetrics=e=>MAP.data.metrics.filter(({code})=>e.m[code]!=null).map(({code,label})=>`${contentNumber(code,e.m[code])} ${esc(label)}`).join(' · ');
-const mapReportCard=e=>`<article class="map-report" data-content-id="${esc(e.id.toLowerCase())}" data-removable="report-${esc(e.id.toLowerCase())}" data-removable-label="Field report">
+const mapReportCard=(e,interactive=false)=>{
+ const canLocate=interactive&&MAP.data?.googleMaps&&Number.isFinite(e.lat)&&Number.isFinite(e.lng);
+ return `<article class="map-report" ${canLocate?`data-locate-report="${esc(e.id)}"`:''} data-content-id="${esc(e.id.toLowerCase())}" data-removable="report-${esc(e.id.toLowerCase())}" data-removable-label="Field report">
   <header class="map-report-header"><span>${esc(e.placeLabel&&!mapPlace(e.ref)?e.placeLabel:'Field report')}</span><time data-content-protected datetime="${esc(e.date)}">${esc(e.date)}</time></header>
+  ${canLocate?'<button type="button" class="sm ghost map-report-locate">Show on map</button>':''}
   <p class="map-report-results"><b>Reported results</b><span>${mapReportMetrics(e)||esc(e.type)}</span></p>
   ${!e.story&&e.note?`<p class="map-report-note">${esc(e.note)}</p>`:''}
   ${(e.photos||[]).length?`<div class="map-report-photos">${e.photos.map((s,pi)=>`<img data-site-image="report-${esc(e.id.toLowerCase())}-${pi}" src="${esc(s)}" alt="Photo from this field report (shared with consent)" loading="lazy" decoding="async">`).join('')}</div>`:''}
  </article>`;
+};
 /* Latest field reports: one at a time, with buttons to click through the most recent ones. */
-const mapReportShow=reports=>reports.length===1?mapReportCard(reports[0]):`<div class="rshow" data-rshow data-i="0" role="group" aria-roledescription="carousel" aria-label="Latest field reports">
+const mapReportShow=reports=>reports.length===1?mapReportCard(reports[0],true):`<div class="rshow" data-rshow data-i="0" role="group" aria-roledescription="carousel" aria-label="Latest field reports">
   <div class="rshow-nav"><button type="button" class="sm ghost" data-rstep="-1" aria-label="Newer report">‹</button><span class="muted" aria-live="polite" data-rpos>1 of ${reports.length}</span><button type="button" class="sm ghost" data-rstep="1" aria-label="Older report">›</button></div>
-  ${reports.map((e,i)=>`<div class="rslide" ${i?'hidden':''} aria-roledescription="slide" aria-label="Report ${i+1} of ${reports.length}">${mapReportCard(e)}</div>`).join('')}</div>`;
+  ${reports.map((e,i)=>`<div class="rslide" ${i?'hidden':''} aria-roledescription="slide" aria-label="Report ${i+1} of ${reports.length}">${mapReportCard(e,true)}</div>`).join('')}</div>`;
 function placeCard(p){
  const reports=MAP.data.entries.filter(e=>e.ref===p.id);
  const recent=reports.filter(e=>e.type!=='baseline'&&(!e.story||e.photos?.length)).slice(0,10);
@@ -200,6 +204,15 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('click',e=>{
  if(!$('#mapstage'))return;
+ const card=e.target.closest('[data-locate-report]');
+ if(card&&!(e.target.closest('a,button,input,select,textarea,[contenteditable]')&&!e.target.closest('.map-report-locate'))){
+  const report=MAP.data?.entries.find(item=>item.id===card.dataset.locateReport);
+  if(report&&googleMapActive()){
+   selectGooglePlace(report,{});
+   showMapReport(report);
+  }
+  return;
+ }
  const t=e.target.closest('[data-mlist],[data-mback],[data-mstep],[data-map-toggle]');if(!t)return;
  if(t.dataset.mlist)selectPlace(t.dataset.mlist,{focus:true,source:t});
  else if(t.hasAttribute('data-mback'))backToPlaces();
