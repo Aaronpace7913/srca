@@ -71,7 +71,8 @@ router.post('/photos/import-website', requireRole('editor'), wrap(async (req,res
   res.json({added:await importWebsitePhotos()});
 }));
 
-router.get('/', wrap(async (req, res) => {
+router.get('/', wrap(async (req, res) => res.json(await editorInfo(req))));
+async function editorInfo(req) {
   const drafts = await q(`SELECT s.staff_id AS id, s.full_name AS name, d.setting_value::jsonb->>'updatedAt' AS date,
     d.setting_value::jsonb->>'title' AS title
     FROM staff_user s JOIN app_setting d ON d.setting_key=$1||s.staff_id::text
@@ -88,16 +89,19 @@ router.get('/', wrap(async (req, res) => {
   const missionHistory = await q(`SELECT v.published_at AS date, s.full_name AS author, v.body AS text
     FROM page_version v LEFT JOIN staff_user s ON s.staff_id=v.published_by
     WHERE v.content_key='mission' ORDER BY v.published_at DESC, v.version_id DESC LIMIT 50`);
-  res.json({ drafts, history, mission: { draft: mission?.draft, history: missionHistory }, staffId: req.session.staff.id,
-    canPublish: canPublish(req), namedDrafts: true });
-}));
+  return { drafts, history, mission: { draft: mission?.draft, history: missionHistory }, staffId: req.session.staff.id,
+    canPublish: canPublish(req), namedDrafts: true };
+}
 
 router.get('/draft/:owner', owner, wrap(async (req, res) => {
   const draft = await getDraft(q, req.owner);
   if (!readable(req, draft)) return send(res, problem(404, 'This draft is no longer available.'));
-  const live = await published();
-  res.json({ ...draft, live, review: reviewRows(await inspect(q, draft.changes, live)) });
+  res.json(await draftWithLive(draft));
 }));
+async function draftWithLive(draft) {
+  const live = await published();
+  return { ...draft, live, review: reviewRows(await inspect(q, draft.changes, live)) };
+}
 
 // Apply one edit to the in-memory draft after checking that its key, value, and action are valid.
 // The database write happens later in the same transaction, so a half-finished draft cannot be saved.
@@ -305,3 +309,16 @@ router.post('/restore/:id', wrap(async (req, res) => send(res, await tx(async qu
 }))));
 
 module.exports = router;
+
+// What Edit Mode asks for when it opens (GET / and GET /draft/mine), so the editor page can carry
+// it and open without waiting on a slow connection. Same checks as the routes: signed in with MFA
+// and at least the viewer role. Only the person's own draft; reviewing someone else's still uses the API.
+const RANK = { field: -1, viewer: 0, editor: 1, admin: 2 }; // same order as lib.js requireRole
+async function editorFirstLoad(req) {
+  const s = req.session && req.session.staff;
+  if (!s || !req.session.mfaPassed || !(RANK[s.role] >= RANK.viewer)) return null;
+  const [info, draft] = await Promise.all([editorInfo(req), getDraft(q, s.id).then(draftWithLive)]);
+  return { info, draft };
+}
+module.exports.editorFirstLoad = editorFirstLoad;
+

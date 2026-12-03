@@ -68,17 +68,7 @@ const FICO={...ICON,
  count:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4v16M9 4v16M13 4v16M17 4v16M3 18 19 6"/></svg>',
  list:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
  pin:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>'};
-/* Three kinds of report, so each one is clearly different (SR&C requirement: project visits and
-   people served, business metrics, stories). "Work on a project" covers a visit and the people helped. */
-const KINDS=[
- ['project','visit','Work on a project','A visit or work done: water stations, homes, school fees or food. Count the people you helped.','Wok long projek','Visit o wok: wata, haos, skul fee o kaikai. Kaontem pipol iu helpem'],
- ['business','business','Business numbers','For an SR&C business: workers, hours and money made this month','Namba blong bisnis','Wokman, aoa an selen long mans'],
- ['story','story','A person’s story','What changed for someone, in their own words','Stori blong wanfala','Wanem nao cheinj fo hem']];
-/* How a report's type (as saved on the server) is shown to people. */
-const kindLabel=k=>{const x=KINDS.find(z=>z[0]===k);if(x)return U.lang==='pij'?x[4]:x[2];
- return ({visit:'Project visit',served:'Project · people helped',built:'Built or repaired',report:'Report',baseline:'Starting figures'}[k]||k)};
-const kindOf=t=>['visit','served','built','report'].includes(t)?'project':t; /* saved type → the kind the app asks about */
-const actLabel=kindLabel; /* used by the admin review list */
+/* KINDS, kindLabel, kindOf and actLabel live in index.ejs: Staff admin uses them too, and the admin site loads without this file. */
 /* Plain names for every number the app can record */
 const COUNTERS={served:'Total people helped',children:'Children helped with school fees',homes:'Homes finished (fixed or built)',wash:'Water stations finished',washPeople:'People who now have clean water',food:'Widows and single mothers given food',employees:'People who worked',hours:'Total hours worked',revenue:'Money made this month (SBD)'};
 /* One short line under each number, so it's clear what to count. */

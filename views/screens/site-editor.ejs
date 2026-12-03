@@ -190,11 +190,12 @@ const editorApi=async(method,path='',body)=>{
 // Load the current live content and this person's saved draft before enabling any editing tools.
 async function openSiteEditor(){
  try{
-  editor.info=await editorApi('GET');
+  const first=EDITOR_DATA;EDITOR_DATA=null; /* the page carries the editor's first data (see server/routes/screens.js) */
+  editor.info=first?first.info:await editorApi('GET');
   const params=new URLSearchParams(location.search);
   const view=params.get('view');
   const owner=view==='review'&&/^\d+$/.test(params.get('draft')||'')?params.get('draft'):'mine';
-  await Promise.all([loadPublic(),openDraft(owner)]);
+  await Promise.all([loadPublic(),first&&owner==='mine'?openDraft(owner,first.draft):openDraft(owner)]);
   if(view==='history'||view==='review')editor.view=view;
   const skipped=Number(params.get('restoreSkipped'));
   if(view==='review'&&Number.isSafeInteger(skipped)&&skipped>0)editor.message=restoreSkippedNotice(skipped);
@@ -203,9 +204,9 @@ async function openSiteEditor(){
  }catch(error){editor.error=error.status===401?'Sign in to the staff admin site to open Edit Mode.':error.message}
  render();
 }
-async function openDraft(owner){
+async function openDraft(owner,given){
  if(String(owner)===String(editor.info?.staffId))owner='mine';
- const draft=await editorApi('GET','/draft/'+owner);
+ const draft=given||await editorApi('GET','/draft/'+owner);
  editor.owner=owner;editor.draft=draft;editor.review=draft.review;
  liveContent=draft.live.values;
 }
