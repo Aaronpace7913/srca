@@ -1,3 +1,7 @@
+/* ============ WEBSITE EDITOR ============
+   This file turns the normal public website into an editing screen. We reuse the real pages so the
+   preview stays accurate. Clicking text, an image, or a list item records a small draft change; it
+   does not touch the live website until someone with permission publishes the whole draft. */
 const editorPages=['home','about','work','work-education','work-needs','work-jobs','businesses','map','accountability','contact','involved','projects','privacy'];
 const editorPage=page=>editorPages.includes(page)?page:'home';
 const editorColors={ink:'Ink',navy:'Navy',teal:'Teal',green:'Green',red:'Red'};
@@ -15,6 +19,7 @@ function contentValue(key,fallback=null){
 }
 const contentNumber=(metric,value,suffix='')=>`<span data-content-result="${esc(metric)}">${fmt(value)}${suffix}</span>`;
 const publicPlaces=()=>U.api&&MAP.data?MAP.data.places:PLACES;
+// Merge draft values over the public API data. This changes the preview only, not the database.
 function previewSources(){
  const {entries,site}=editor.source, places=site.map.places.map(p=>({...p}));
  const rows=entries.map(e=>({...e,m:{...e.m}}));
@@ -52,6 +57,7 @@ function contentPath(element,root){
 }
 const contentExcluded='svg,script,style,option,textarea,.ed-remove,.ed-reorder,[aria-hidden="true"],[data-content-ignore],.hp,.mapstage,.map-panel-toggle,.map-steps';
 const reorderGroups='.wrap,.grid,.rows,.tabs,.timeline,.pnav,.work-nav-menu,.statrow,.values,.facts,.paths,.ticks,[data-content-order]';
+// Walk the rendered page and apply text, formatting, removal, and ordering changes from the draft.
 function applyTextFormat(element,{size,bold,underline,color}){
  element.style.fontSize=Number.isInteger(size)&&size>=7&&size<=20?size/10+'em':'';
  element.style.fontWeight=typeof bold==='boolean'?(bold?'bold':'normal'):'';
@@ -161,6 +167,7 @@ const editorApi=async(method,path='',body)=>{
  if(!response.ok)throw Object.assign(new Error(result.error||'The editor request failed.'),result,{status:response.status});
  return result;
 };
+// Load the current live content and this person's saved draft before enabling any editing tools.
 async function openSiteEditor(){
  try{
   editor.info=await editorApi('GET');
@@ -306,6 +313,8 @@ function renderEditor(){
    </details>
   </aside>`;
 }
+// Normal links are paused while a person is choosing an item or image. Otherwise a click meant for
+// the editor could unexpectedly leave the page and lose the selection they were working on.
 function blockEditorNavigation(event){
  event.preventDefault();
  event.stopImmediatePropagation();
@@ -427,6 +436,8 @@ function colorContrast(element,color){
  const large=size>=24||(size>=18.67&&Number(style.fontWeight)>=700);
  return (colors[0]+.05)/(colors[1]+.05)>=(large?3:4.5);
 }
+// One draft change always carries the original value and the new value. The server uses the
+// original value to catch conflicts if somebody else published a change in the meantime.
 async function updateDraft(key,value,action='edit',row=null){
  const field=activeField(key)||[...editor.fields.values()].find(f=>f.colorKey===key);
  if(action==='edit'&&value&&key.endsWith('/color')&&field?.element&&!colorContrast(field.element,value)){
@@ -539,6 +550,7 @@ function restoreInlinePreview(preview){
  marker.textContent=preview.text;
  syncInlineTools();
 }
+// Save the temporary contenteditable preview as a real draft edit.
 async function saveInline(){
  if(!editor.inline)return;
  const inline=editor.inline,edits=inlineEdits(),{field,initial}=inline;
@@ -623,6 +635,7 @@ function openDraftTitleDialog(publishing){
  dialog.showModal();
  dialog.querySelector('[autofocus]').focus();
 }
+// Submit sends a draft to review; publish makes an approved draft live; discard removes the draft.
 async function finishEditorDraft(mode,title){
  const publishing=mode==='publish';
  const updateMessage=SITE==='admin'?
@@ -725,6 +738,8 @@ async function editorAction(button){
   await updateDraft('mission/text',value);
  }
 }
+// Keep one error boundary around editor actions so a failed request gives a message and restores
+// the controls instead of leaving the entire editing screen stuck.
 async function runEditor(work){
  if(editor.busy)return;
  editor.busy=true;

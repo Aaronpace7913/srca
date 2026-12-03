@@ -1,3 +1,9 @@
+// Website editor API.
+//
+// We keep edits in a draft instead of changing the live website right away. A viewer can make a
+// draft and send it for review, while an editor or admin can publish it. Each saved change includes
+// the value the author originally saw (the "base" value). That lets us detect when two people edit
+// the same content and stop one person from silently overwriting the other person's work.
 const router = require('express').Router();
 const { tx, q } = require('../db');
 const { requireRole, wrap } = require('../lib');
@@ -13,6 +19,8 @@ const empty = { revision: 0, submitted: false, changes: {} };
 // Keep drafts private in the existing application store. Local startup does not run DDL.
 const draftPrefix = 'site-editor-draft:';
 const canPublish = req => ['editor', 'admin'].includes(req.session.staff.role);
+// Convert "mine" in the URL to the signed-in person's numeric ID. A numeric ID is only allowed
+// when we are reviewing another person's submitted draft.
 function owner(req, res, next) {
   const own = req.session.staff.id;
   req.owner = !req.params.owner || req.params.owner === 'mine' ? own : Number(req.params.owner);
@@ -90,6 +98,8 @@ router.get('/draft/:owner', owner, wrap(async (req, res) => {
   res.json({ ...draft, live, review: reviewRows(await inspect(q, draft.changes, live)) });
 }));
 
+// Apply one edit to the in-memory draft after checking that its key, value, and action are valid.
+// The database write happens later in the same transaction, so a half-finished draft cannot be saved.
 async function applyDraftEdit(query, live, changes, edit) {
   const { key, value, label, baseline, action } = edit || {};
   if (typeof key !== 'string' || !['edit', 'undo', 'rebase'].includes(action) || !valid(key, action === 'undo' ? changes[key]?.value : value)) {
@@ -145,6 +155,8 @@ router.put('/draft/:owner', owner, wrap(async (req, res) => send(res, await tx(a
   return next;
 }))));
 
+// Lists such as board members and documents need a real database ID before the browser can edit
+// them. Reserving the ID here also makes two people adding a row at the same time safe.
 router.post('/records/:kind', wrap(async (req, res) => send(res, await tx(async query => {
   const staffId = req.session.staff.id;
   const kind = req.params.kind;
@@ -171,6 +183,7 @@ router.post('/discard', wrap(async (req, res) => send(res, await tx(async query 
   return next;
 }))));
 
+// Submitting does not publish anything. It only marks the draft ready for an editor to review.
 router.post(['/submit', '/submit/:owner'], owner, wrap(async (req, res) => send(res, await tx(async query => {
   const id = req.owner;
   const title = typeof req.body.title === 'string' ? req.body.title.trim() : '';
@@ -188,6 +201,8 @@ router.post(['/submit', '/submit/:owner'], owner, wrap(async (req, res) => send(
   return next;
 }))));
 
+// Publishing locks the live version, checks every base value again, writes the changes, and stores
+// a release record. Doing all of that in one transaction means the release is all-or-nothing.
 router.post('/publish/:owner', requireRole('editor'), owner, wrap(async (req, res) => send(res, await tx(async query => {
   const title = typeof req.body.title === 'string' ? req.body.title.trim() : '';
   if (!title || title.length > 120) return problem(400, 'Enter a title of 1 to 120 characters.');
@@ -221,6 +236,8 @@ router.post('/publish/:owner', requireRole('editor'), owner, wrap(async (req, re
 }))));
 
 // Walk back newer releases, so the oldest change to each field supplies its value at the selected version.
+// To restore an old release, we work backward through newer releases and rebuild the values that
+// existed before them. Those restored values become a new draft, so they still get reviewed.
 function restoreValues(newerReleases) {
   const requested = {};
   for (const release of newerReleases) {

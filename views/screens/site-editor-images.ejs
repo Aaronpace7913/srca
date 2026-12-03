@@ -1,6 +1,9 @@
+/* Image editing is kept separate from text editing because images also need a library picker,
+   crop position, alt text, removal state, and duplicate copies kept in sync across the page. */
 const imageFields=new WeakMap();
 const sitePhotoUrl=id=>'/api/public/site-photo/'+encodeURIComponent(id);
 
+// Find every editable image in the rendered page and connect it to its draft keys.
 function applySiteImages(root,scope,insideMapDetail){
  for(const image of root.querySelectorAll('img[data-site-image]')){
   if(!insideMapDetail&&image.closest('[data-map-detail]'))continue;
@@ -14,6 +17,7 @@ function applySiteImages(root,scope,insideMapDetail){
 /* Deleting: a photo, story or field report can be taken off the public site. Nothing is erased: the
    change is a "hidden" setting in the draft, shown faded while editing, and can be undone or restored
    from the version history like any other edit. */
+// Removing an item is reversible in a draft, so we hide/mark it instead of deleting page data.
 function markRemoved(element,removed){
  if(!element)return;
  if(SITE_EDIT&&editor.ready){element.classList.toggle('ed-removed',removed);return}
@@ -37,6 +41,7 @@ function applySiteRemovals(root,scope,insideMapDetail){
 }
 /* Main photo slideshows (home and pillar pages): staff choose the order of the photos. The first
    photo in the order is the one visitors see first. */
+// Reordering the home-page hero is stored as IDs rather than raw HTML, which keeps the draft small.
 function applyHeroOrder(root,scope){
  for(const show of root.querySelectorAll('[data-show]')){
   const slides=[...show.querySelectorAll(':scope>img.hslide')];if(slides.length<2)continue;
@@ -76,6 +81,7 @@ function fixReportShows(root){
   const nav=show.querySelector('.rshow-nav');if(nav)nav.hidden=slides.length<2;
  }
 }
+// Swap the preview source, alt text, and crop position without changing the live image record.
 function setSiteImage(image,field,value){
  if(field.fallback)image.removeEventListener('error',field.fallback);
  const {original}=field;
@@ -182,6 +188,7 @@ function selectSiteImage(image){
  positionImageTools();
  if(!toolbar.hidden)toolbar.querySelector('button').focus({preventScroll:true});
 }
+// The picker loads only photos that already passed the project's consent/publication rules.
 async function loadPhotoLibrary(before){
  const dialog=$('#site-editor-image');
  if(!before){
@@ -253,6 +260,7 @@ function movePhotoCrop(image,x,y){
  image.parentElement.classList.add('ed-crop-adjusted');
  syncPhotoCrop(image);
 }
+// Save crop coordinates as percentages so the same focus point works at different screen sizes.
 async function savePhotoCrop(alt){
  const target=editor.imageTarget;
  if(!target?.isConnected||!editor.photoCrop)throw new Error('Select an image on the page again.');
