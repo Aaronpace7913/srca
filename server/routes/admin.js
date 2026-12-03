@@ -59,7 +59,8 @@ router.post('/chat', chatLimit, wrap(async (req, res) => {
 }));
 
 
-router.get('/staff', wrap(async (req, res) => res.json(await q('SELECT staff_id AS id, full_name AS name, role FROM staff_user WHERE is_active ORDER BY full_name'))));
+const staffList = () => q('SELECT staff_id AS id, full_name AS name, role FROM staff_user WHERE is_active ORDER BY full_name');
+router.get('/staff', wrap(async (req, res) => res.json(await staffList())));
 
 // ---------- staff accounts (admins only) ----------
 // Admins can add people (including field-only accounts), change roles, turn accounts off,
@@ -101,9 +102,10 @@ router.post('/staff/:id/reset-mfa', requireRole('admin'), wrap(async (req, res) 
 }));
 
 // ---------- field reports ----------
-router.get('/entries', wrap(async (req, res) => {
+router.get('/entries', wrap(async (req, res) => res.json(await entryList(req.query.status))));
+async function entryList(wanted) {
   // ?status=recent gives the last 30 reports already reviewed, so a reviewer can change a decision.
-  const status = ['pending', 'approved', 'rejected', 'recent', 'all'].includes(req.query.status) ? req.query.status : 'pending';
+  const status = ['pending', 'approved', 'rejected', 'recent', 'all'].includes(wanted) ? wanted : 'pending';
   const rows = await q(`
     SELECT fe.entry_id, fe.client_id, p.code AS ref, COALESCE(pl.code, epl.code) AS pillar, fe.place_label, fe.activities, fe.updated_at IS NOT NULL AS edited, fe.entry_type AS type, to_char(fe.entry_date,'YYYY-MM-DD') AS date,
       fe.latitude::float AS lat, fe.longitude::float AS lng, fe.note, COALESCE(su.full_name, fe.recorded_label) AS by, fe.review_status AS status, COALESCE(fe.post_to_stories, fe.review_status='approved') AS post_to_stories, fe.story_photo_id,
@@ -122,11 +124,11 @@ router.get('/entries', wrap(async (req, res) => {
     FROM field_entry_conflict c LEFT JOIN staff_user su ON su.staff_id=c.staff_id WHERE c.resolved_at IS NULL AND c.entry_id = ANY($1::int[]) ORDER BY c.created_at`, [ids]) : [];
   const byEntry = {};
   for (const c of cf) (byEntry[c.entry_id] ||= []).push({ id: c.conflict_id, by: c.by + ' (sent ' + c.at + ')', m: c.data.m || {}, note: c.data.note || '', date: c.data.date });
-  res.json(rows.map(r => ({ conflict: byEntry[r.entry_id] ? [{ id: 'current', by: (r.by || 'Field staff') + ' (version on file)', m: Object.fromEntries(Object.entries(r.m || {}).map(([k, v]) => [k, +v])), note: r.note || '', date: r.date }, ...byEntry[r.entry_id]] : undefined,
+  return (rows.map(r => ({ conflict: byEntry[r.entry_id] ? [{ id: 'current', by: (r.by || 'Field staff') + ' (version on file)', m: Object.fromEntries(Object.entries(r.m || {}).map(([k, v]) => [k, +v])), note: r.note || '', date: r.date }, ...byEntry[r.entry_id]] : undefined,
     id: 'E-' + r.entry_id, cid: r.client_id, ref: r.ref, placeLabel: r.place_label, activities: r.activities || [], edited: r.edited, pillar: r.pillar, type: r.type, date: r.date, lat: r.lat, lng: r.lng,
     note: r.note, by: r.by, status: r.status, story: r.type === 'story', postToStories: r.post_to_stories, mapPhotoIds: r.map_photo_ids || [], storyPhotoId: r.story_photo_id, consentBy: r.given_by, child: r.is_child, guardian: r.guardian_name, people: r.people || [], approx: r.location_approx,
     m: Object.fromEntries(Object.entries(r.m || {}).map(([k, v]) => [k, +v])), photos: (r.photo_ids || []).map(id => `/api/admin/photo/${id}`) })));
-}));
+}
 
 // Business reports are monthly snapshots. Keep the latest synced report for each location.
 router.get('/metrics', wrap(async (req, res) => {
@@ -257,7 +259,8 @@ router.post('/consent/:entryId/withdraw', requireRole('editor'), wrap(async (req
 }));
 
 // ---------- inquiries (lite CRM) ----------
-router.get('/inquiries', wrap(async (req, res) => {
+router.get('/inquiries', wrap(async (req, res) => res.json(await inquiryList())));
+async function inquiryList() {
   const rows = await q(`
     SELECT i.inquiry_id, i.inquiry_type AS type, c.full_name AS name, c.email, c.phone, COALESCE(c.organization,'') AS org, c.country,
       i.giving_range AS giving, i.university_program AS university, i.source_page AS source, i.status, i.owner_id, su.full_name AS owner, to_char(i.claimed_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"') AS claimed,
@@ -270,8 +273,8 @@ router.get('/inquiries', wrap(async (req, res) => {
       (SELECT json_agg(to_char(n.created_at,'YYYY-MM-DD')||': '||n.body ORDER BY n.created_at) FROM inquiry_note n WHERE n.inquiry_id=i.inquiry_id) AS notes
     FROM inquiry i JOIN contact c USING (contact_id) LEFT JOIN staff_user su ON su.staff_id=i.owner_id
     ORDER BY i.created_at DESC`);
-  res.json(rows.map(r => ({ ...r, id: 'Q-' + r.inquiry_id, pillars: r.pillars || [], support: r.support || [], thread: r.thread || [], notes: r.notes || [], repeat: r.repeat > 1 ? r.repeat : 0 })));
-}));
+  return rows.map(r => ({ ...r, id: 'Q-' + r.inquiry_id, pillars: r.pillars || [], support: r.support || [], thread: r.thread || [], notes: r.notes || [], repeat: r.repeat > 1 ? r.repeat : 0 }));
+}
 
 const STATUSES = ['New', 'Contacted', 'In conversation', 'Partner/Donor', 'Closed'];
 const INQ_TYPES = ['donor', 'funder', 'university', 'business', 'volunteer/mentor', 'other'];
@@ -396,20 +399,23 @@ router.get('/inquiries.csv', requireRole('admin'), wrap(async (req, res) => {
 router.get('/content/:key', wrap(async (req, res) => {
   const key = clean(req.params.key, 50);
   if (key !== 'mission') return res.status(404).json({ error: 'Content archive not found.' });
+  res.json(await contentArchive(key));
+}));
+async function contentArchive(key) {
   const [c] = await q('SELECT live_body, draft_body FROM page_content WHERE content_key=$1', [key]);
   const history = await q(`SELECT to_char(v.published_at,'YYYY-MM-DD HH24:MI') AS when, COALESCE(s.full_name,'') AS by, v.body AS text
     FROM page_version v LEFT JOIN staff_user s ON s.staff_id=v.published_by WHERE v.content_key=$1 ORDER BY v.published_at DESC LIMIT 20`, [key]);
-  res.json({ live: c?.live_body || '', draft: c?.draft_body ?? null, history });
-}));
+  return { live: c?.live_body || '', draft: c?.draft_body ?? null, history };
+}
 
 // ---------- consent list ----------
-router.get('/consents', wrap(async (req, res) => {
-  res.json(await q(`SELECT 'E-'||c.entry_id AS id, 'E-'||c.entry_id AS entry, c.given_by AS who, to_char(c.given_on,'YYYY-MM-DD') AS date, c.is_child AS child,
+const consentList = () => q(`SELECT 'E-'||c.entry_id AS id, 'E-'||c.entry_id AS entry, c.given_by AS who, to_char(c.given_on,'YYYY-MM-DD') AS date, c.is_child AS child,
       COALESCE(c.guardian_name,'') AS guardian, c.withdrawn_at IS NOT NULL AS withdrawn, COALESCE(p.name, fe.place_label) AS place
-    FROM consent c JOIN field_entry fe USING (entry_id) LEFT JOIN place p ON p.place_id=fe.place_id ORDER BY c.consent_id DESC`));
-}));
+    FROM consent c JOIN field_entry fe USING (entry_id) LEFT JOIN place p ON p.place_id=fe.place_id ORDER BY c.consent_id DESC`);
+router.get('/consents', wrap(async (req, res) => res.json(await consentList())));
 
-router.use(require('./university'));
+const university = require('./university');
+router.use(university);
 
 // ---------- donor updates (newsletter) ----------
 // Who gets it: everyone who contacted SR&C as a donor or foundation, or was marked Partner/Donor,
@@ -477,3 +483,18 @@ router.get('/audit', requireRole('editor'), wrap(async (req, res) => {
 }));
 
 module.exports = router;
+
+// Everything Staff admin's first screen needs, in one go. The admin page carries this inside itself
+// (see routes/screens.js), so staff on a slow connection don't wait for seven separate requests.
+// The same checks as the API routes apply: signed in with MFA, and at least the viewer role.
+const RANK = { field: -1, viewer: 0, editor: 1, admin: 2 }; // same order as lib.js requireRole
+async function adminFirstLoad(req) {
+  const s = req.session && req.session.staff;
+  if (!s || !req.session.mfaPassed || !(RANK[s.role] >= RANK.viewer)) return null;
+  const [reports, inquiries, staff, consents, applications, mission] = await Promise.all([
+    entryList('all'), inquiryList(), staffList(), consentList(), university.applicationList(req), contentArchive('mission'),
+  ]);
+  return { reports, inquiries, staff, consents, applications, mission };
+}
+module.exports.adminFirstLoad = adminFirstLoad;
+

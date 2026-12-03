@@ -56,8 +56,10 @@ router.use('/applications', (req, res, next) => {
   res.set('Cache-Control', 'private, no-store');
   next();
 });
-router.get('/applications', wrap(async (req, res) => {
-  const rows = await q(`SELECT 'A-'||a.application_id AS id, 'u'||a.problem_id AS problem, p.title,
+router.get('/applications', wrap(async (req, res) => res.json(await applicationList(req))));
+// Admins see every application; a reviewer sees only the ones assigned to them that are still open.
+async function applicationList(req) {
+  return q(`SELECT 'A-'||a.application_id AS id, 'u'||a.problem_id AS problem, p.title,
     a.team_name AS team, a.university, a.contact_email AS contact, a.pitch, a.status,
     a.created_at::date::text AS date, a.doc_name AS "docName", a.doc_size AS "docSize",
     a.doc_pages AS "docPages", (a.doc_data IS NOT NULL) AS "hasDoc",
@@ -76,8 +78,7 @@ router.get('/applications', wrap(async (req, res) => {
     FROM university_application a JOIN university_problem p USING (problem_id)
     LEFT JOIN staff_user su ON su.staff_id=a.reviewed_by
     WHERE $1 OR (a.assigned_reviewer_id=$2 AND a.status='Submitted') ORDER BY a.created_at DESC`, [admin(req), staff(req).id]);
-  res.json(rows);
-}));
+}
 
 async function application(t, req, lock = false) {
   const [row] = await t(`SELECT * FROM university_application WHERE application_id=$1
@@ -211,3 +212,4 @@ router.post('/applications/:id/milestones/:seq/:action', requireRole('admin'), w
 }));
 
 module.exports = router;
+module.exports.applicationList = applicationList;
