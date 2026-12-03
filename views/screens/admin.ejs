@@ -1,5 +1,5 @@
 /* ============ STAFF ADMIN ============ */
-const TABS=[['today','Today'],['inbox','Inquiries'],['review','Field Reports'],['university','University'],['site','Website editor'],['updates','Donor updates'],['team','Team & account'],['audit','Audit Log']];
+const TABS=[['today','Today'],['inbox','Inquiries'],['review','Field Reports'],['metrics','Metrics'],['university','University'],['site','Website editor'],['updates','Donor updates'],['team','Team & account'],['audit','Audit Log']];
 const TAB_ALIAS={settings:'team',account:'team',content:'site',ai:'updates'};
 const ROLE_INFO={admin:['Admin',''],editor:['Editor','Can approve reports, answer inquiries and publish website changes.'],viewer:['Viewer','Can view staff pages and send website drafts for review.'],field:['Field app only','Can send field reports.']};
 const roleBadge=r=>`<span class="role-pill role-${esc(r||'viewer')}">${esc((ROLE_INFO[r]||[r])[0])}</span>`;
@@ -22,6 +22,23 @@ V.admin=()=>{
    <button class="ghost sm signout" data-act="logout">Sign out</button></div><div class="admin-body">${A[U.tab]()}</div></div></section>`;
 };
 const A={};
+const metricNumber=new Intl.NumberFormat('en',{maximumFractionDigits:2});
+const businessMetrics=({month,businesses})=>{
+ const label=new Intl.DateTimeFormat('en',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month+'-01T00:00:00Z'));
+ const columns=[['employees','Reported workers'],['hours','Hours worked'],['revenue','Revenue (SBD)']];
+ const format=value=>value==null?'—':metricNumber.format(value);
+ const total=key=>businesses.some(b=>b[key]!=null)?businesses.reduce((sum,b)=>sum+(b[key]??0),0):null;
+ return `<p class="lead-sm">${esc(label)} · Latest synced business report per location, including reports awaiting review.</p>
+  ${businesses.length?`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">
+    ${columns.map(([key,title])=>`<div class="card"><h2 class="as-h3">${title}</h2><strong>${format(total(key))}</strong></div>`).join('')}</div>
+   <div style="overflow-x:auto;margin-top:16px"><table style="width:100%;text-align:left"><caption>Business reports by location</caption>
+   <thead><tr><th scope="col">Location</th>${columns.map(([,title])=>`<th scope="col">${title}</th>`).join('')}<th scope="col">Report date</th><th scope="col">Review status</th></tr></thead>
+   <tbody>${businesses.map(b=>`<tr><th scope="row">${esc(b.name)}</th>${columns.map(([key])=>`<td>${format(b[key])}</td>`).join('')}<td>${esc(b.date)}</td><td>${b.status==='pending'?'Awaiting review':'Approved'}</td></tr>`).join('')}</tbody></table></div>`
+   :'<p>No business reports have synced this month.</p>'}`;
+};
+A.metrics=()=>`<h1 tabindex="-1">Metrics</h1><div data-business-metrics>
+ ${U.metrics?businessMetrics(U.metrics):'<p>Business metrics are available when connected to the server.</p>'}</div>`;
+
 /* "Today" = what needs a person, grouped so it's easy to see what to do first. Each row has its action. */
 function todo(){const T=[];const dis=can('editor')?'':'disabled';
   S.entries.filter(e=>e.conflict).forEach(e=>T.push({g:'reports',c:'var(--red)',t:`Two versions of ${e.id} (${esc(pname(e))}) — pick one`,b:`<button class="sm" data-act="open-report" data-id="${esc(e.id)}">Choose</button>`}));
