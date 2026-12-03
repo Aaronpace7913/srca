@@ -180,6 +180,11 @@ pre{white-space:pre-wrap;background:var(--sand);padding:14px;border-radius:12px;
 .report-grid tbody tr:nth-child(even){background:var(--sand)}
 .report-grid th button,.report-grid td button{background:transparent;color:var(--teal);border:0;padding:3px;text-align:left}
 .report-grid td button{text-decoration:underline}
+.audit-window{height:clamp(16rem,50vh,28rem);overflow:auto;scrollbar-gutter:stable}
+.audit-window table{min-width:100%}
+.backup-controls{margin-top:16px}
+.backup-row{justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.backup-row p,#backup-status{margin:0}
 .dashboard-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
 .dashboard-bar{display:grid;grid-template-columns:8em minmax(48px,1fr) 2em;align-items:center;width:100%;gap:8px;margin-top:6px;background:transparent;color:var(--ink);border:1px solid var(--line);text-align:left}
 .dashboard-bar:hover{background:var(--sand)}
@@ -1200,6 +1205,7 @@ function render(){
   disposeGoogleMap();
   if(!V[r]&&!STAFF_CODE){location.reload();return} /* this screen's code was left out of this page: load the full page */
   $('#main').innerHTML=V[r]();
+  if(r==='admin'&&U.tab==='audit'){paintBackups();watchBackups()}
   if(mode==='public')$('#foot').innerHTML=originalFooter;
   document.querySelectorAll('a[href]').forEach(link=>{
     const href=link.getAttribute('href');
@@ -1695,10 +1701,48 @@ async function loadAdminTabData(tab){
   U.budget=await api('GET','/api/admin/budget/'+(U.budget?.month||U.metrics.month));
  }
  if(tab==='updates')await loadNl();
- if(tab==='audit'&&can('editor'))S.audit=await api('GET','/api/admin/audit');
+ if(tab==='audit'&&can('editor'))await Promise.all([
+   api('GET','/api/admin/audit').then(rows=>{S.audit=rows}),loadBackups(),
+ ]);
  if(tab==='team'||tab==='account')await loadSignin();
  if(tab==='site')await loadSiteHistory();
 }
+async function loadBackups(){
+ try{U.backups=await api('GET','/api/admin/backups');U.backupError=''}
+ catch(e){U.backupError=e.message}
+ paintBackups();
+}
+function watchBackups(){
+ clearTimeout(watchBackups.timer);
+ if(U.backups?.manual?.status!=='creating')return;
+ watchBackups.timer=setTimeout(async()=>{
+  if(currentScreen()!=='admin'||U.tab!=='audit'||!can('editor'))return;
+  await loadBackups();
+  watchBackups();
+ },8000);
+}
+document.addEventListener('click',async e=>{
+ const button=e.target.closest('[data-act="manualBackup"]');
+ if(!button||button.disabled||!U.api||!can('admin')||U.backupBusy)return;
+ if(!window.confirm('Create a manual backup of the production database?'))return;
+ U.backupBusy=true;
+ U.backupError='';
+ paintBackups();
+ try{
+  U.backups=await api('POST','/api/admin/backups',{});
+  try{
+   S.audit=await api('GET','/api/admin/audit');
+   if(currentScreen()==='admin'&&U.tab==='audit')render();
+  }catch(e){fail(e)}
+ }catch(e){
+  toast(e.message);
+  await loadBackups();
+ }finally{
+  U.backupBusy=false;
+  paintBackups();
+  watchBackups();
+ }
+});
 async function loadNl(){try{U.nl=await api('GET','/api/admin/newsletters')}catch(e){U.nl=null;fail(e)}}
 function watchNl(){clearTimeout(watchNl.t);if(!(U.nl?.history||[]).some(h=>!h.done))return;watchNl.t=setTimeout(async()=>{if(U.tab!=='updates'||currentScreen()!=='admin')return;await loadNl();if(!document.activeElement?.closest('form[data-form="nlSend"]'))render();watchNl()},4000)}
 async function loadSignin(){try{U.signin=await api('GET','/api/auth/backup-codes')}catch(e){U.signin=null}

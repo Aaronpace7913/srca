@@ -5,6 +5,7 @@ const { q, tx } = require('../db');
 const bcrypt = require('bcryptjs');
 const { requireStaff, requireRole, audit, clean, wrap } = require('../lib');
 const notify = require('../notify');
+const backups = require('../backups');
 
 router.use(requireRole('viewer')); // field-only accounts can send reports but can't open Staff admin
 
@@ -474,6 +475,43 @@ router.post('/newsletters', requireRole('admin'), sendLimit, wrap(async (req, re
 router.get('/audit', requireRole('editor'), wrap(async (req, res) => {
   res.json(await q(`SELECT to_char(a.created_at,'YYYY-MM-DD HH24:MI') AS when, COALESCE(s.full_name,'Website') AS who, a.action || CASE WHEN a.detail<>'' THEN ' — '||a.detail ELSE '' END AS what
     FROM audit_log a LEFT JOIN staff_user s USING (staff_id) ORDER BY a.created_at DESC LIMIT 200`));
+}));
+
+router.get('/backups', requireRole('editor'), wrap(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    res.json(await backups.status());
+  } catch (err) {
+    console.error('Could not read RDS snapshots:', err.name);
+    res.status(503).json({ error: 'AWS backup status is unavailable.' });
+  }
+}));
+
+router.post('/backups', requireRole('admin'), wrap(async (req, res) => {
+  if (!req.is('application/json')) return res.status(415).json({ error: 'Expected a JSON request.' });
+  let status;
+  try {
+    status = await backups.status();
+  } catch (err) {
+    console.error('Could not read RDS snapshots:', err.name);
+    return res.status(503).json({ error: 'AWS backup status is unavailable.' });
+  }
+  if (!status.configured) return res.status(503).json({ error: 'AWS backups are not configured for this site.' });
+  const id = backups.manualId();
+  if (status.manual?.status === 'creating' || status.manual?.id === id) {
+    return res.status(409).json({ error: 'A manual backup was already requested. Check its status below.' });
+  }
+  await audit(req, 'Requested manual database backup', id);
+  try {
+    const manual = await backups.create(id);
+    res.status(202).json({ ...status, manual });
+  } catch (err) {
+    if (err.name === 'DBSnapshotAlreadyExistsFault') {
+      return res.status(409).json({ error: 'A manual backup was already requested. Check its status below.' });
+    }
+    console.error('Could not request RDS snapshot:', err.name);
+    res.status(503).json({ error: 'AWS did not confirm the backup request. Check its status before retrying.' });
+  }
 }));
 
 module.exports = router;

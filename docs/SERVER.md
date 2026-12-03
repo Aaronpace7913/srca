@@ -65,6 +65,17 @@ Express renders the EJS shell and its screen partials for each website route, in
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` | connection details for the original RDS database |
 | `DB_SECRET_ARN` | ARN of the RDS-managed secret; the instance role reads its password at runtime |
 
+The **Audit Log & Backups** tab reads completed automated RDS snapshots directly from AWS.
+For the current production environment, set `RDS_BACKUP_REGION=us-west-2` and
+`RDS_BACKUP_DB_INSTANCE=intex-g05-db` in Elastic Beanstalk. Give the environment's
+EC2 instance profile permission to describe RDS snapshots and create snapshots for
+that database with names starting with `srca-manual-`. Leave these settings unset
+in local development. The app uses the instance profile through the AWS SDK.
+
+Only admins can request a manual snapshot. The audit log records the request, and
+the tab shows when AWS makes the snapshot available. Manual snapshots are managed
+separately from automated snapshots and can be reviewed in the RDS console.
+
 If the `DB_*` settings are present, they take priority over `DATABASE_URL` and the legacy
 `RDS_HOSTNAME` / `RDS_PORT` / `RDS_DB_NAME` / `RDS_USERNAME` / `RDS_PASSWORD` configuration.
 

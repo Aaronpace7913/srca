@@ -1,5 +1,5 @@
 /* ============ STAFF ADMIN ============ */
-const TABS=[['today','Today'],['inbox','Inquiries'],['review','Field Reports'],['metrics','Metrics'],['university','Student Proposals'],['site','Website editor'],['updates','Donor updates'],['team','Team & account'],['audit','Audit Log']];
+const TABS=[['today','Today'],['inbox','Inquiries'],['review','Field Reports'],['metrics','Metrics'],['university','Student Proposals'],['site','Website editor'],['updates','Donor updates'],['team','Team & account'],['audit','Audit Log &amp; Backups']];
 const TAB_ALIAS={settings:'team',account:'team',content:'site',ai:'updates'};
 const ROLE_INFO={admin:['Admin',''],editor:['Editor','Can approve reports, answer inquiries and publish website changes.'],viewer:['Viewer','Can view staff pages and send website drafts for review.'],field:['Field app only','Can send field reports.']};
 const roleBadge=r=>`<span class="role-pill role-${esc(r||'viewer')}">${esc((ROLE_INFO[r]||[r])[0])}</span>`;
@@ -298,12 +298,28 @@ document.addEventListener('input',e=>{if(!e.target.closest('form[data-form="nlSe
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act="nlStart"]');if(!b)return;e.preventDefault();const d=U.nlDraft||(U.nlDraft={});
  if(d.body&&!confirmReplace())return;d.body=nlStarter(+b.dataset.days);d.subject=d.subject||`What your support did in the last ${b.dataset.days} days`;U.nlArmed=false;render()});
 const confirmReplace=()=>{if(U.nlReplaceArmed){U.nlReplaceArmed=false;return true}U.nlReplaceArmed=true;toast('This replaces your message. Tap the button again to replace it.');setTimeout(()=>U.nlReplaceArmed=false,5000);return false};
+const backupDate=new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'});
+function paintBackups(){
+ const data=U.backups,manual=data?.manual;
+ const date=$('#backup-date'),status=$('#backup-status'),button=$('[data-act="manualBackup"]');
+ if(!date||!status)return;
+ date.textContent=data?.lastBackup?backupDate.format(new Date(data.lastBackup)):
+  U.backupError?'Unavailable':!U.api?'Unavailable in demo mode':!data?'Checking AWS…':
+  !data.configured?'AWS backups are not configured':'No completed automated backup found';
+ status.textContent=U.backupError||(U.backupBusy?'Requesting manual backup…':
+  manual?.status==='creating'?'Manual backup in progress.':
+  manual?.status==='available'?'Manual backup available.':manual?'Manual backup status: '+manual.status+'.':'');
+ if(button){button.disabled=!data?.configured||!!U.backupError||!!U.backupBusy||manual?.status==='creating'}
+}
 A.audit=()=>{const qq=(U.auditQ||'').toLowerCase(),rows=S.audit.filter(a=>!qq||(a.who+' '+a.what+' '+a.when).toLowerCase().includes(qq));
- return `<h1>Audit log</h1><p class="lead-sm">Every sign-in, approval, reply, export and account change, newest first. Entries can’t be edited.</p>
+ return `<h1>Audit Log &amp; Backups</h1><p class="lead-sm">Every sign-in, approval, reply, export and account change, newest first. Entries can’t be edited.</p>
  <div class="admin-filters"><label for="audit-q">Search<input id="audit-q" type="search" value="${esc(U.auditQ||'')}" placeholder="A name, Q-12, E-40, approved…" data-act="auditQ"></label></div>
  <p class="muted">${rows.length} of ${S.audit.length} entries</p>
- <div class="report-grid"><table aria-label="Audit log"><thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th></tr></thead><tbody>${rows.slice(0,200).map(a=>`<tr><td style="white-space:nowrap">${esc(a.when)}</td><td>${esc(a.who)}</td><td>${esc(a.what)}</td></tr>`).join('')||'<tr><td colspan="3">Nothing matches.</td></tr>'}</tbody></table></div>`};
-document.addEventListener('input',e=>{if(e.target.dataset.act!=='auditQ')return;U.auditQ=e.target.value;const pos=e.target.selectionStart;render();const i=$('#audit-q');if(i){i.focus();i.setSelectionRange(pos,pos)}});
+ <div class="report-grid audit-window" role="region" aria-label="Audit log entries" tabindex="0"><table aria-label="Audit log"><thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th></tr></thead><tbody>${rows.slice(0,200).map(a=>`<tr><td style="white-space:nowrap">${esc(a.when)}</td><td>${esc(a.who)}</td><td>${esc(a.what)}</td></tr>`).join('')||'<tr><td colspan="3">Nothing matches.</td></tr>'}</tbody></table></div>
+ ${can('editor')?`<section class="backup-controls" aria-label="Database backups"><div class="row backup-row"><p><b>Last successful daily backup</b> <span id="backup-date"></span></p>
+ ${can('admin')?'<button type="button" data-act="manualBackup" disabled>Create manual backup</button>':''}</div>
+ <p id="backup-status" class="muted" role="status"></p></section>`:''}`};
+document.addEventListener('input',e=>{if(e.target.dataset.act!=='auditQ')return;U.auditQ=e.target.value;render();$('#audit-q')?.focus()});
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act="uview"]');if(!b)return;e.preventDefault();U.uview=b.dataset.k;render()});
 /* Demo-mode (sample data) versions of the inquiry buttons; the live site's handlers are in index.ejs. */
