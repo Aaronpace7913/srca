@@ -317,7 +317,7 @@ A.audit=()=>{const qq=(U.auditQ||'').toLowerCase(),rows=S.audit.filter(a=>!qq||(
  <p class="muted">${rows.length} of ${S.audit.length} entries</p>
  <div class="report-grid audit-window" role="region" aria-label="Audit log entries" tabindex="0"><table aria-label="Audit log"><thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th></tr></thead><tbody>${rows.slice(0,200).map(a=>`<tr><td style="white-space:nowrap">${esc(a.when)}</td><td>${esc(a.who)}</td><td>${esc(a.what)}</td></tr>`).join('')||'<tr><td colspan="3">Nothing matches.</td></tr>'}</tbody></table></div>
  ${can('editor')?`<section class="backup-controls" aria-label="Database backups"><div class="row backup-row"><p><b>Last successful daily backup</b> <span id="backup-date"></span></p>
- ${can('admin')?'<button type="button" data-act="manualBackup" disabled>Create manual backup</button>':''}</div>
+ ${can('admin')?'<button type="button" data-act="manualBackup" disabled>Backup now</button>':''}</div>
  <p id="backup-status" class="muted" role="status"></p></section>`:''}`};
 document.addEventListener('input',e=>{if(e.target.dataset.act!=='auditQ')return;U.auditQ=e.target.value;render();$('#audit-q')?.focus()});
 
