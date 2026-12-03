@@ -14,22 +14,6 @@ const proposalUrl = id => screenPath('admin') + '?tab=university' + (id ? '&prop
 const proposalFromUrl = () => new URLSearchParams(location.search).get('proposal');
 const proposalDecisionWarning = 'This decision can’t be undone.';
 
-function opportunityForm(o = {}) {
-  const fields = [
-    ['title','Title','text',200], ['why','Problem','textarea',2000], ['eligibility','Who can apply','textarea',2000],
-    ['work','Expected work','textarea',2000], ['funding','Available funding','text',2000],
-    ['requiredMilestones','Required milestones','textarea',2000], ['deadline','Application deadline (end of day UTC)','date'],
-  ];
-  return `<details class="card"><summary>${o.id ? esc(o.title) + (o.open ? ' · Published' : ' · Closed') : 'Add opportunity'}</summary>
-    ${universityAction('/opportunities', `
-      ${o.id ? `<input type="hidden" name="id" value="${esc(o.id)}">` : ''}
-      <label>Pillar <select name="pillar" required>${Object.entries(P).map(([key, label]) =>
-        `<option value="${key}" ${key === o.pillar ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></label>
-      ${universityFields(fields, {...o.details, ...o})}
-      <label><input type="checkbox" name="open" ${o.open ? 'checked' : ''}> Publish and accept applications through the deadline</label>
-    `, 'Save opportunity')}</details>`;
-}
-
 function awardDecision(a) {
   const path = `/applications/${a.id}/decision`;
   const note = universityFields([['note','Decision comments','textarea',2000]]);
@@ -155,16 +139,15 @@ A.university = () => {
       <h1>${a?.status === 'Submitted' ? 'Review Proposal' : 'Student Proposal'}</h1>
       ${a ? universityApplication(a) : '<p class="muted">This proposal is unavailable or you do not have access.</p>'}`;
   }
-  const view = can('admin') ? U.uview || 'review' : 'review';
-  const tabs = can('admin') ? [['review','Pending Proposals'],['funded','Awards'],['declined','Declined'],['opps','Opportunities']] : [['review','Pending Proposals']];
+  const tabs = can('admin') ? [['review','Pending Proposals'],['funded','Awards'],['declined','Declined']] : [['review','Pending Proposals']];
+  const view = tabs.some(([key]) => key === U.uview) ? U.uview : 'review';
   const status = {review:'Submitted',funded:'Approved',declined:'Declined'};
   const apps = S.apps.filter(a => a.status === status[view]);
   return `<h1 id="student-proposals-title" tabindex="-1">Student Proposals</h1>
     <div class="row" style="gap:6px;margin:10px 0 14px">${tabs.map(([key, label]) =>
       `<button class="qchip ${key === view ? 'on' : ''}" data-act="uview" data-k="${key}">${label}
-        ${key === 'opps' ? '' : '<b>' + S.apps.filter(a => a.status === status[key]).length + '</b>'}</button>`).join('')}</div>
-    ${view === 'opps' && can('admin') ? opportunityForm() + (U.opportunities || []).map(opportunityForm).join('')
-      : proposalsTable(apps,view==='review')}`;
+        <b>${S.apps.filter(a => a.status === status[key]).length}</b></button>`).join('')}</div>
+    ${proposalsTable(apps,view==='review')}`;
 };
 
 document.addEventListener('click', e => {

@@ -633,9 +633,82 @@ const ok = m => console.log('  ✓', m);
   assert.equal((await pub('GET', '/api/public/entries')).body.find(e => e.id === baselineReport.id).m.children, 977);
 
   h = await viaHost('admin.srcasolomon.org', '/site-editor');
+  const previewLink = await viaHost('srcasolomon.org', '/site-editor?page=projects');
+  assert.equal(previewLink.location, 'https://admin.srcasolomon.org/site-editor?page=projects');
+  const { PUBLIC_PATHS } = require('../hosts');
+  assert.ok(h.body.includes('const editorPages='+JSON.stringify(PUBLIC_PATHS)));
+  const { valid } = require('../site-content');
+  for (const page of PUBLIC_PATHS) assert.ok(valid(page+'/section-0/h1-0/text-0/text', 'Heading'), page);
+  assert.ok(valid('projects/challenge-u1/section-0/h1-0/text-0/text', 'Challenge heading'));
   assert.equal(h.status, 200); assert.match(h.body, /const SITE_EDIT=true/);
   for (const script of h.body.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(script[1]);
   ok('site editor guards drafts, resolves concurrent changes, versions releases, and corrects source results');
+
+  let problemDraft = (await admin('GET', editor + '/draft/mine')).body;
+  const newProblems = ['jobs','needs','education'].map(pillar=>({
+    title: 'Editor challenge ' + pillar, why: 'Short board description.', pillar, deadline: '2099-12-31',
+    featured: pillar === 'jobs', details: {
+      eligibility:'University teams',work:'Build a prototype',funding:'Up to USD 500',requiredMilestones:'Prototype and handoff',
+      person:'The project team',problem:'Records are hard to collect',constraints:['Works offline'],prizes:['Mentoring'],
+    },
+  }));
+  r = await admin('POST', editor + '/records/problems', {
+    revision:problemDraft.revision, value:{...newProblems[0], deadline:'2099-02-30'},
+  });
+  assert.deepEqual([r.status,r.body.field],[400,'deadline']);
+  r = await admin('POST', editor + '/records/problems', {
+    revision:problemDraft.revision, value:{...newProblems[0], title:'   '},
+  });
+  assert.deepEqual([r.status,r.body.field],[400,'title']);
+  for (const [field,blank] of [['person',' '],['problem',''],['constraints',[]]]) {
+    r = await admin('POST', editor + '/records/problems', {
+      revision:problemDraft.revision,value:{...newProblems[0],details:{...newProblems[0].details,[field]:blank}},
+    });
+    assert.deepEqual([r.status,r.body.field],[400,field]);
+  }
+  for(const value of newProblems){
+    r = await admin('POST', editor + '/records/problems', {revision:problemDraft.revision,value});
+    assert.equal(r.status, 200);
+    problemDraft = r.body;
+  }
+  assert.equal(Object.keys(problemDraft.changes).filter(key=>key.startsWith('record/problems/')).length, 3);
+  const matchingProblems = problems => problems.filter(p=>newProblems.some(created=>p.title===created.title));
+  assert.deepEqual(matchingProblems((await pub('GET','/api/public/site')).body.problems), []);
+  r = await admin('POST', editor + '/publish/mine', {revision:problemDraft.revision,title:'Publish three challenges'});
+  assert.deepEqual([r.status,r.body.count],[200,3]);
+  await require('../migrate')();
+  const liveProblems = matchingProblems((await pub('GET','/api/public/site')).body.problems);
+  const { COVER, JUDGED } = require('../challenges');
+  assert.equal(liveProblems.length,3);
+  for(const expected of newProblems){
+    const {id,...value} = liveProblems.find(p=>p.title===expected.title);
+    assert.match(id,/^u\d+$/);
+    assert.deepEqual(value,{...expected,details:{...expected.details,cover:COVER,judged:JUDGED}});
+  }
+  ok('editor draft problems stay private until published and retain their full brief across startup sync');
+
+  const seededProblem = (await pub('GET','/api/public/site')).body.problems.find(p=>p.title==='Keep every WASH station working for years');
+  const seededId = Number(seededProblem.id.slice(1));
+  await query(`INSERT INTO university_application (problem_id,team_name,contact_email,pitch)
+    VALUES ($1,'Existing team','existing@example.edu','Proposal to preserve')`, [seededId]);
+  let removalDraft = (await admin('GET',editor+'/draft/mine')).body;
+  const removalKey = 'record/problems/'+seededId;
+  r = await admin('PUT',editor+'/draft/mine',{
+    revision:removalDraft.revision,key:removalKey,value:null,action:'remove-problem',label:seededProblem.title,
+  });
+  assert.equal(r.status,200);
+  removalDraft = r.body;
+  assert.equal(removalDraft.changes[removalKey].base.title,seededProblem.title);
+  assert.ok((await pub('GET','/api/public/site')).body.problems.some(p=>p.id===seededProblem.id));
+  r = await admin('POST',editor+'/publish/mine',{revision:removalDraft.revision,title:'Close a project board challenge'});
+  assert.deepEqual([r.status,r.body.count],[200,1]);
+  await require('../migrate')();
+  assert.ok(!(await pub('GET','/api/public/site')).body.problems.some(p=>p.id===seededProblem.id));
+  const [closedProblem] = await query(`SELECT is_open, EXISTS (
+    SELECT 1 FROM university_application a WHERE a.problem_id=up.problem_id) AS has_application
+    FROM university_problem up WHERE problem_id=$1`, [seededId]);
+  assert.deepEqual(closedProblem,{is_open:false,has_application:true});
+  ok('published problem removal survives startup sync and preserves existing proposals');
 
     // No SESSION_SECRET is set in these tests: the app made its own and stored it once.
   const secrets = await require('../db').q(`SELECT setting_value FROM app_setting WHERE setting_key='session_secret'`);

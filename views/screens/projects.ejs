@@ -33,11 +33,13 @@ function confirmChallengeSubmission(id){
 }
 const challengeRow=u=>{
   const id=esc(u.id), expanded=openChallenges.has(u.id);
-  return `<article class="ch-row" data-content-id="${id}">
+  return `<article class="ch-row" data-content-id="${id}" data-content-ignore>
     <h3><button type="button" class="ch-toggle" id="challenge-title-${id}" data-challenge-toggle="${id}"
       aria-expanded="${expanded}" aria-controls="challenge-body-${id}">
       <span>${esc(u.title)}</span><span class="ch-chevron" aria-hidden="true"></span>
     </button></h3>
+    ${SITE_EDIT&&editor.ready&&editor.owner==='mine'? `<button type="button" class="ch-remove" data-content-ignore
+      data-editor="remove-problem" data-editor-key="${id}" aria-label="Remove ${esc(u.title)}" title="Remove problem">×</button>` : ''}
     <div class="ch-collapse" id="challenge-body-${id}" ${expanded?'':'inert'}>
       <div class="ch-collapse-inner"><div class="ch-description">
         <p>${esc(u.why)}</p>
@@ -46,7 +48,7 @@ const challengeRow=u=>{
     </div>
   </article>`;
 };
-const challengePage=u=>{const d=chDetails(u);return pageHead('University project board',esc(u.title),esc(u.why))+`<section class="band"><div class="wrap ch-page">
+const challengePage=u=>{const d=chDetails(u);return pageHead('University project board',esc(u.title),esc(u.why),{lockContent:true})+`<section class="band" data-content-ignore><div class="wrap ch-page">
  <div class="ch-brief"><div class="row"><button class="sm ghost" data-act="prob-back">← All challenges</button>
  ${submittedChallenges.has(u.id)?'':'<a href="#application-title" data-challenge-jump>Jump to application ↓</a>'}</div>
  ${u.deadline ? `<p>Applications close at the end of ${esc(u.deadline)} UTC.</p>` : ''}
@@ -69,7 +71,7 @@ const challengePage=u=>{const d=chDetails(u);return pageHead('University project
  <a href="/privacy">Privacy policy</a>
  <div class="hp" aria-hidden="true"><label for="ap-w">Leave empty</label><input id="ap-w" name="website" tabindex="-1" autocomplete="off"></div>
  <p id="ferr" role="alert" style="color:var(--red);font-weight:600;margin:8px 0 0"></p><button style="margin-top:12px;width:100%">Send our response</button>
- <p class="muted" style="font-size:14px;margin:10px 0 0">Reviewers score each response on the four questions above (1–5 each). Strong teams are invited to keep building with SR&amp;C’s support.</p></form>`}
+ <p class="muted" style="font-size:14px;margin:10px 0 0">SR&amp;C reviewers assess each proposal using a shared rubric.</p></form>`}
  </section>
  </div></section>`};
 const reportInvitation = () => /^#report=([a-f0-9]{64})$/.exec(location.hash)?.[1];
@@ -88,6 +90,9 @@ V.projects=()=>{
   <section aria-labelledby="challenge-group-${pillar}">
     <h2 id="challenge-group-${pillar}">${esc(P[pillar])}</h2>
     ${S.problems.filter(problem=>problem.pillar===pillar).map(challengeRow).join('')||'<p class="muted">No open challenges in this focus area.</p>'}
+    ${SITE_EDIT&&editor.ready&&editor.owner==='mine'? `<button type="button" class="ed-create-problem" data-content-ignore
+      data-editor="create-problem" data-editor-key="${pillar}" aria-haspopup="dialog"
+      aria-label="Add new problem in ${esc(P[pillar])}"><span aria-hidden="true">+</span> Add new problem</button>` : ''}
   </section>`).join('')}</div>
 </div></section>`};
 document.addEventListener('click',e=>{

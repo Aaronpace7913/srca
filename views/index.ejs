@@ -595,8 +595,8 @@ details.more summary::before{content:"+ "}details.more[open] summary::before{con
 .proposal-back{display:inline-block;margin-bottom:16px}
 .proposal-empty>p{max-width:none;margin:0}
 .proposal-grid .proposal-delete-cell{width:56px;text-align:end}
-.proposal-grid td .proposal-delete{width:32px;min-height:32px;padding:0;text-align:center;text-decoration:none;color:var(--red);border:1px solid var(--line);background:var(--bg);font-size:20px}
-.proposal-grid td .proposal-delete:hover{border-color:var(--red);background:var(--blush)}
+.proposal-grid td .proposal-delete,.ch-remove{width:32px;min-height:32px;padding:0;text-align:center;text-decoration:none;color:var(--red);border:1px solid var(--line);background:var(--bg);font-size:20px}
+.proposal-grid td .proposal-delete:hover,.ch-remove:hover{border-color:var(--red);background:var(--blush)}
 .app-ch{margin:10px 0 4px}.app-pitch{margin:0 0 10px;font-size:16px}
 .rubric{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .rubric .as-h4,.app .as-h4{font-size:17px;margin:0 0 8px}
@@ -792,6 +792,7 @@ button.google-cluster-item:is(:hover,:focus-visible){z-index:1;filter:none}
 <div id="site-editor-notice" role="status" aria-atomic="true"></div>
 <dialog id="site-editor-discard" class="ed-dialog" aria-labelledby="ed-discard-title"></dialog>
 <dialog id="site-editor-publish" class="ed-dialog" aria-labelledby="ed-publish-title"></dialog>
+<dialog id="site-editor-problem" class="ed-dialog" aria-labelledby="ed-problem-title"></dialog>
 <div id="site-editor-image-tools" hidden></div>
 <div id="site-editor-image-outlines" aria-hidden="true" hidden></div>
 <dialog id="site-editor-image" class="ed-dialog" aria-labelledby="ed-image-title"></dialog>
@@ -1023,7 +1024,7 @@ const reel=(list=REEL)=>`<div class="reel" data-reel data-content-id="reel"><div
  <button class="reel-btn prev" data-reel-go="-1" aria-label="Previous photo">‹</button><button class="reel-btn next" data-reel-go="1" aria-label="Next photo">›</button></div>`;
 const ph=(key,label,ratio='4/3')=>Object.hasOwn(PHOTOS,key)&&PHOTOS[key]?`<img class="photo-img" data-site-image="photo-${esc(key)}" src="${PHOTOS[key]}" alt="${esc(ALT[key]||label)}" ${key==='hero'?'fetchpriority="high"':'loading="lazy"'} decoding="async" style="aspect-ratio:${ratio}">`
   :`<div class="ph" style="aspect-ratio:${ratio}" aria-hidden="true"><img src="/brand/logo/svg/srca-icon-color.svg" alt="" style="width:34%;opacity:.55"></div>`;
-const pageHead=(eyebrow,title,lead)=>`<section class="band alt phead" style="padding:clamp(22px,3vw,36px) max(5vw,18px) 0"><div class="wrap" style="padding-bottom:clamp(14px,2vw,24px)">${eyebrow?`<p class="eyebrow">${eyebrow}</p>`:''}<h1>${title}</h1>${lead?`<p class="lead">${lead}</p>`:''}</div>${waves('#ffffff','small')}</section>`;
+const pageHead=(eyebrow,title,lead,{lockContent=false}={})=>`<section class="band alt phead"${lockContent?' data-content-ignore':''} style="padding:clamp(22px,3vw,36px) max(5vw,18px) 0"><div class="wrap" style="padding-bottom:clamp(14px,2vw,24px)">${eyebrow?`<p class="eyebrow">${eyebrow}</p>`:''}<h1>${title}</h1>${lead?`<p class="lead">${lead}</p>`:''}</div>${waves('#ffffff','small')}</section>`;
 const statLink=(href,metric,label,suf='')=>{const n=total(metric);return `<a href="${href}" data-content-id="${metric.toLowerCase()}"><b data-content-result="${metric}" data-count="${n}" data-suf="${suf}">${fmt(n)}${suf}</b>${label}</a>`};
 const SRC='<p class="src">Source: SR&amp;C program data, November 2026</p>';
 const V={};
@@ -1195,9 +1196,11 @@ function render(){
   disposeGoogleMap();
   $('#main').innerHTML=V[r]();
   if(mode==='public')$('#foot').innerHTML=originalFooter;
-  document.querySelectorAll('a[href^="#"]').forEach(link=>{
-    const screen=link.getAttribute('href').slice(1);
-    if(Object.hasOwn(V,screen)){
+  document.querySelectorAll('a[href]').forEach(link=>{
+    const href=link.getAttribute('href');
+    const legacy=href.startsWith('#')?href.slice(1):null;
+    const screen=publicPageFromLink(href)||(legacy&&Object.hasOwn(V,legacy)?legacy:null);
+    if(screen){
       link.dataset.screenLink=screen;
       link.href=screenPath(screen);
     }
@@ -1238,6 +1241,7 @@ function renderAdminTab(){
 }
 function navigate(screen){
   if(SITE_EDIT&&editorNavigationLocked())return;
+  if(screen==='projects'&&currentScreen()!=='projects')U.prob=null;
   if(SITE_EDIT&&editorPages.includes(screen)){editor.view='site';editor.selection=null;editor.collection=null;editor.picking=false;editor.imageMode=false}
   const target=screenPath(screen);
   if(/^https?:/.test(target)){location.href=target+(screen==='admin'&&U.back?'?back='+encodeURIComponent(U.back):'');return} /* another of the three sites */
@@ -1347,12 +1351,10 @@ async function loadAdmin(){
   const [reports,inq,staff]=await Promise.all([api('GET','/api/admin/entries?status=all'),api('GET','/api/admin/inquiries'),api('GET','/api/admin/staff')]);
   U.reports=reports;
   /* Everything Staff admin shows comes from the database, so the live site never shows the demo's sample data. */
-  const [cons,apps,mission,opportunities]=await Promise.all([
+  const [cons,apps,mission]=await Promise.all([
     api('GET','/api/admin/consents'),api('GET','/api/admin/applications'),api('GET','/api/admin/content/mission'),
-    can('admin') ? api('GET','/api/admin/opportunities') : [],
   ]);
   S.consents=cons;S.apps=apps;S.page.mission={live:mission.live||S.page.mission.live,draft:mission.draft,history:mission.history};
-  U.opportunities=opportunities;
   S.overrides=S.overrides||[];
   S.entries=S.entries.filter(e=>e.status==='approved').concat(reports.filter(e=>e.status==='pending'));
   S.inquiries=inq.map(q=>({...q,owner:q.owner||''}));
@@ -1541,7 +1543,6 @@ document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target
         }
         let path=f.dataset.path;
         const body=Object.fromEntries(fd);
-        if(path==='/opportunities')body.open=fd.has('open');
         if(path.endsWith('/decision')&&body.decision==='Approved'){
           body.amount=f.querySelector('[name="amount"]').value;
           body.milestones=[...f.querySelectorAll('[data-award-milestone]:not([disabled])')].map(group=>
@@ -1625,7 +1626,7 @@ document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.
     accept:()=>{const x=S.inquiries.find(z=>z.id===i),t=triage(x);return api('PATCH',`/api/admin/inquiries/${i}`,{type:t.type,...(STAFF_IDS[t.owner]?{owner:STAFF_IDS[t.owner]}:{}),...(t.spam?{status:'Closed',spam:true}:{})}).then(()=>toast('AI suggestion used'))},
     withdraw:()=>api('POST',`/api/admin/consent/${i}/withdraw`).then(()=>toast('Consent withdrawn — removed from the public site')),
     csv:()=>{location.href='/api/admin/inquiries.csv'},
-    logout:()=>api('POST','/api/auth/logout').then(()=>{U.user=null;U.role=null;U.siteHistory=null;U.metrics=null;U.budget=null;S.apps=[];U.opportunities=[];U.uview=null;U.editProposalReview=null;try{localStorage.removeItem(WHO)}catch{};U.step=null;U.signin=null;U.team=null;U.codesShown=null}),
+    logout:()=>api('POST','/api/auth/logout').then(()=>{U.user=null;U.role=null;U.siteHistory=null;U.metrics=null;U.budget=null;S.apps=[];U.uview=null;U.editProposalReview=null;try{localStorage.removeItem(WHO)}catch{};U.step=null;U.signin=null;U.team=null;U.codesShown=null}),
     tab:async()=>{
       const key=b.dataset.tab;
       const tab=U.role==='field'?key:(TAB_ALIAS[key]||key);

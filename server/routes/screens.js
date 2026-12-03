@@ -2,8 +2,7 @@ const router = require('express').Router();
 const { siteOf, urls, meta, PUBLIC_PATHS } = require('../hosts');
 
 const screens = [
-  'about', 'work', 'work-education', 'work-needs', 'work-jobs', 'businesses',
-  'map', 'accountability', 'contact', 'involved', 'projects', 'privacy',
+  ...PUBLIC_PATHS.filter(screen => screen !== 'home'),
   'conversation', 'thanks', 'admin', 'field', 'checklist',
 ];
 
@@ -18,16 +17,16 @@ function page(screen) {
       if (screen === 'home') screen = site; // the root of admin. / field. is that app
       else return res.redirect(301, urls.public + (screen === 'home' ? '/' : '/' + screen) + q);
     }
-    res.render('index', { screen, site, siteUrls: site ? urls : null, ...meta(screen, site) });
+    res.render('index', { screen, site, siteUrls: site ? urls : null, publicPages: PUBLIC_PATHS, ...meta(screen, site) });
   };
 }
 
 router.get(['/', '/index.html', '/home'], (req, res, next) => page('home')(req, res, next));
 router.get('/site-editor', (req, res) => {
   const site = siteOf(req);
-  if (site === 'public' || site === 'field') return res.redirect(urls.admin + '/site-editor');
+  if (site === 'public' || site === 'field') return res.redirect(urls.admin + req.originalUrl);
   res.set('Cache-Control', 'no-store');
-  res.render('index', { screen: 'admin', site, siteUrls: site ? urls : null, ...meta('admin', site), siteEditor: true });
+  res.render('index', { screen: 'admin', site, siteUrls: site ? urls : null, publicPages: PUBLIC_PATHS, ...meta('admin', site), siteEditor: true });
 });
 for (const screen of screens) router.get('/' + screen, (req, res, next) => page(screen)(req, res, next));
 
