@@ -123,19 +123,20 @@ function selectMapPin({kind,record},fromCluster=false){
 }
 const isMapPinSelected=({kind,record})=>record.id===(kind==='place'?MAP.sel:MAP.report);
 
-function toggleGoogleCluster(view,group,marker){
+function toggleGoogleCluster(view,group,services,marker){
  const alreadyOpen=view.cluster?.group===group;
  closeGoogleCluster(view);
  if(alreadyOpen)return;
- const {items}=group,position=googlePosition(group.position);
+ const position=googlePosition(group.position);
  const overlay=new view.OverlayView();
  const root=document.createElement('div');
  root.className='google-cluster-spread';
  root.setAttribute('role','group');
  root.setAttribute('aria-label','Projects and reports at this location');
- const radius=Math.max(60,26/Math.sin(Math.PI/items.length));
- for(const [i,item] of items.entries()){
-  const angle=2*Math.PI*i/items.length-Math.PI/2;
+ const radius=services.length===1?60:Math.max(60,26/Math.sin(Math.PI/services.length));
+ const serviceButtons=[];
+ for(const [i,item] of services.entries()){
+  const angle=2*Math.PI*i/services.length-Math.PI/2;
   const {record}=item,title=mapPinTitle(item);
   const button=document.createElement('button'),pin=googlePin(view,record.pillar,{scale:.8});
   const label=document.createElement('span'),name=document.createElement('span'),focus=document.createElement('span');
@@ -157,9 +158,20 @@ function toggleGoogleCluster(view,group,marker){
   label.append(focus,name);
   button.append(pin,label);
   button.addEventListener('click',()=>selectMapPin(item,true));
+  serviceButtons.push(button);
   root.append(button);
  }
- view.cluster={group,marker,overlay,root};
+ const reports=group.items.filter(({kind})=>kind==='report').map(({record})=>record);
+ if(reports.length){
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='sm google-cluster-reports';
+  button.style.top=`${radius+28}px`;
+  button.textContent=`View ${reports.length} field ${reports.length===1?'report':'reports'}`;
+  button.addEventListener('click',()=>showMapReport(reports[0],{reportIds:reports.map(report=>report.id)}));
+  root.append(button);
+ }
+ view.cluster={group,marker,overlay,services,serviceButtons};
  marker.setAttribute('aria-expanded','true');
  overlay.onAdd=()=>{
   view.OverlayView.preventMapHitsFrom(root);
@@ -191,8 +203,8 @@ document.addEventListener('keydown',event=>{
 function refreshGooglePinSelection(){
  const view=googleView;
  view.pinSelectionUpdates.forEach(update=>update());
- view.cluster?.group.items.forEach((item,index)=>{
-  view.cluster.root.children[index].setAttribute('aria-pressed',String(isMapPinSelected(item)));
+ view.cluster?.services.forEach((item,index)=>{
+  view.cluster.serviceButtons[index].setAttribute('aria-pressed',String(isMapPinSelected(item)));
  });
 }
 
@@ -220,9 +232,10 @@ function drawGooglePins(){
    });
    continue;
   }
-  const count=mapGroupCount(items),pillar=items.every(({record})=>record.pillar===position.pillar)?position.pillar:null;
+  const services=mapGroupServices(items),count=services.length;
+  const pillar=items.every(({record})=>record.pillar===position.pillar)?position.pillar:null;
   const pin=googlePin(view,pillar,{glyphText:String(count),scale:1.25});
-  const clusterMarker=addMarker(googlePosition(position),`${count} ${count===1?'service':'services'} at this location`,pin,()=>toggleGoogleCluster(view,group,clusterMarker),{zIndex:2});
+  const clusterMarker=addMarker(googlePosition(position),`${count} ${count===1?'service':'services'} at this location`,pin,()=>toggleGoogleCluster(view,group,services,clusterMarker),{zIndex:2});
   clusterMarker.setAttribute('aria-expanded','false');
   view.pinSelectionUpdates.push(()=>{
    pin.scale=items.some(isMapPinSelected)?1.45:1.25;
