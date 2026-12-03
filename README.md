@@ -1,6 +1,8 @@
 # Solomon Rise & Care (SR&C)
 
-BYU INTEX Fall 2026 project for Solomon Rise & Care Association, a nonprofit in the Solomon Islands focused on education, clean water and shelter, and job creation.
+## 1. App Summary
+
+This BYU INTEX Fall 2026 project supports Solomon Rise & Care Association, a nonprofit in the Solomon Islands focused on education, clean water and shelter, and job creation.
 
 | Site | What it does |
 | --- | --- |
@@ -8,9 +10,34 @@ BYU INTEX Fall 2026 project for Solomon Rise & Care Association, a nonprofit in 
 | [Staff admin](https://admin.srcasolomon.org/) | Staff review field reports, handle inquiries and applications, edit public content, and manage accounts according to their roles. |
 | [Field app](https://field.srcasolomon.org/) | Staff record activities, counts, location, and optional media. Reports saved offline sync when the device reconnects and the user is signed in. |
 
-One Node.js and Express app serves all three sites. EJS renders the interface, Knex connects to PostgreSQL, and `express-session` stores staff sessions in PostgreSQL through `connect-pg-simple`.
+### Behavioral requirements
 
-## Run locally
+| Requirement | Status | Where to find it |
+| --- | --- | --- |
+| Browse programs, impact results, and project locations | Implemented | Public site → Our work and Projects Map |
+| Submit inquiries and respond to donors | Implemented | Public site → Contact. Staff admin → Inquiries. Donors can follow a private conversation link. |
+| Record activity, counts, location, and media in the field | Implemented | Field app. Install from Safari on iPhone or Chrome on Android using the home-screen or install option. |
+| Save reports offline and sync when connected | Implemented | Field app. Unsynced reports stay on the device and sync after reconnecting while signed in. |
+| Review reports and choose what to publish | Implemented | Staff admin → Field Reports. Approvers can select up to three map photos and a separate optional Success Story cover. |
+| Maintain public content with drafts and releases | Implemented | Staff admin → Site Content |
+| Submit and review university applications | Implemented | Public site → Get involved. Staff admin → University. |
+
+## 2. ERD
+
+[![SRCA PostgreSQL entity relationship diagram](docs/srca-erd.png)](docs/srca-erd.png)
+
+The diagram shows the project’s database design. See [schema.sql](db/schema.sql) and [migrate.js](server/migrate.js) for the current table definitions and later changes.
+
+## 3. Tech Stack
+
+- **Frontend:** EJS, HTML, CSS, and JavaScript. The field app uses a service worker and browser storage for offline use.
+- **Backend and database:** Node.js, Express, Knex, and PostgreSQL.
+- **Authentication:** bcrypt password hashing, MFA, and PostgreSQL-backed sessions using `express-session`.
+- **Integrations:** Google Maps, Amazon SES or SMTP, and OpenAI for staff AI tools.
+- **Hosting and version control:** AWS Elastic Beanstalk, RDS, CodePipeline, and GitHub.
+- **Development:** The initial prototype was generated with Claude from the INTEX requirements, the SR&C deck, and the team’s FigJam board. The team reviews, tests, and extends the implementation.
+
+## 4. Run locally
 
 Use Node.js 20.12 or newer, npm, and a separate PostgreSQL development database. Create an empty database named `srca_dev` and replace the example credentials below with your local credentials. Run these commands from the repository root in macOS Terminal or another POSIX shell.
 
@@ -27,7 +54,25 @@ Open [localhost:8080](http://localhost:8080) for the public site, [/admin](http:
 
 The default local startup mode without `SRCA_LOCAL_DATABASE=1` expects AWS database settings and can connect to live RDS. Use the development mode above for routine work. See [server setup](docs/SERVER.md) for details on authorized RDS access and optional integrations.
 
-## Test
+## 5. Authentication
+
+Staff sign in with a password and complete two-step verification using an authenticator app or, where configured, email. The server checks staff roles for protected actions and refreshes role and account status on API requests. Field-only accounts can submit reports and view their own reports. Access to staff administration depends on the assigned role.
+
+Public visitors can browse without signing in. Donors access their individual conversations through private links.
+
+## 6. Deploy
+
+Changes merged to `main` feed the `srca-production-deploy` AWS CodePipeline pipeline in `us-west-2`. Check that the pipeline succeeded for the expected commit, then check the live site and the feature you changed. [The health endpoint](https://srcasolomon.org/api/health) checks that the app is responding.
+
+Production runs on Elastic Beanstalk with RDS PostgreSQL. Google Maps uses `GOOGLE_MAPS_API_KEY` and `GOOGLE_MAPS_MAP_ID`. Email supports Amazon SES or SMTP, and staff AI tools use the server-side `OPENAI_API_KEY`. Keep credentials in environment settings or AWS Secrets Manager. Use [`.env.example`](.env.example) as a reference for AWS-connected development.
+
+## 7. Verify
+
+- Open the public site and confirm the Projects Map and published results load.
+- Sign in to staff admin with MFA and check that a field-only account cannot open staff admin data.
+- On a test device, save a field report offline, reconnect, and confirm it syncs once.
+- Approve a test report on a development database. Confirm that the map shows the selected photos and that the Success Story uses its chosen cover when published.
+- Submit a test inquiry and verify it appears in the staff inbox.
 
 Create a separate, disposable PostgreSQL database named `srca_test` and point `DATABASE_URL` to it when running the API suite.
 
@@ -36,34 +81,3 @@ DATABASE_URL='postgresql://YOUR_LOCAL_USER:YOUR_LOCAL_PASSWORD@localhost:5432/sr
 ```
 
 **The test suite resets its target database.** Use a database you can safely discard and keep production database settings out of the test shell.
-
-## Field reporting and publication
-
-- To install the field app, open it online first. On iPhone, use Safari’s **Share → Add to Home Screen**. On Android, use Chrome’s **Install app** or **Add to Home screen** option.
-- Staff reports stay in review until approved. A reviewer can choose up to three photos for the map and separately choose whether to post a story and which photo to use as its cover. Review names, notes, photos, and coordinates before publishing.
-- Staff sign-in uses MFA, and API permissions reflect the account’s current role and active status. Protect devices used for offline reporting because unsynced reports are stored on the device.
-
-## Deployment and configuration
-
-Changes merged to `main` feed the `srca-production-deploy` AWS CodePipeline pipeline in `us-west-2`. Check that the pipeline succeeded for the expected commit, then check the live site and the feature you changed. [The health endpoint](https://srcasolomon.org/api/health) checks that the app is responding.
-
-Production runs on Elastic Beanstalk with RDS PostgreSQL. Google Maps uses `GOOGLE_MAPS_API_KEY` and `GOOGLE_MAPS_MAP_ID`. Email supports Amazon SES or SMTP, and staff AI tools use the server-side `OPENAI_API_KEY`. Keep credentials in environment settings or AWS Secrets Manager. Use [`.env.example`](.env.example) as a reference for AWS-connected development.
-
-## Repository layout
-
-| Path | Contents |
-| --- | --- |
-| [`index.js`](index.js) | Express entry point, routing, sessions, and middleware |
-| [`views/`](views/) | EJS layout and screen partials |
-| [`server/`](server/) | API routes, database access, migrations, and tests |
-| [`db/`](db/) | PostgreSQL schema and baseline seed data |
-| [`public/`](public/) | Images, fonts, brand assets, icons, and service worker |
-| [`infra/`](infra/) | AWS provisioning and maintenance scripts |
-
-## Contributing
-
-Create a feature branch, test your change, and open a pull request into `main` for teammate review.
-
-## AI disclosure
-
-The initial prototype was generated with Claude from the INTEX requirements, the SR&C deck, and the team’s FigJam board. The team reviews, tests, and extends the implementation.
