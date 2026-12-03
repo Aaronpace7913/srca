@@ -17,9 +17,9 @@ V.admin=()=>{
   if(!A[U.tab])U.tab='today';
   const c=counts(),ri=ROLE_INFO[U.role]||['',''];
   return `${U.api?'':`<div class="demo-note"><b>Demo with sample data.</b> Changes here stay in this browser only. The real Staff admin, with SR&amp;C’s database, is at <a href="https://srcasolomon.org/#admin">srcasolomon.org</a>.</div>`}<section class="band admin-band"><div class="wrap side"><div class="admin-side">
-   <div class="who"><div class="avatar" aria-hidden="true">${esc(String(U.user||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase())}</div><div><b>${esc(U.user||'')}</b><br>${roleBadge(U.role)}</div>${ri[1]?`<p class="who-can">${esc(ri[1])}</p>`:''}</div>
-   <nav aria-label="Admin">${TABS.map(([k,v])=>`<button data-act="tab" data-tab="${k}" class="${U.tab===k?'on':''}" ${U.tab===k?'aria-current="page"':''}>${v}${c[k]?`<span class="count">${c[k]}</span>`:''}</button>`).join('')}</nav>
-   <button class="ghost sm signout" data-act="logout">Sign out</button></div><div class="admin-body">${A[U.tab]()}</div></div></section>`;
+   <div class="who" data-tour="account"><div class="avatar" aria-hidden="true">${esc(String(U.user||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase())}</div><div><b>${esc(U.user||'')}</b><br>${roleBadge(U.role)}</div>${ri[1]?`<p class="who-can">${esc(ri[1])}</p>`:''}</div>
+   <nav aria-label="Admin" data-tour="navigation">${TABS.map(([k,v])=>`<button data-act="tab" data-tab="${k}" data-tour-item="${k}" class="${U.tab===k?'on':''}" ${U.tab===k?'aria-current="page"':''}>${v}${c[k]?`<span class="count">${c[k]}</span>`:''}</button>`).join('')}</nav>
+   <div class="admin-tools"><button class="ghost sm" type="button" data-tour-start>Take a tour</button><button class="ghost sm signout" data-act="logout">Sign out</button></div></div><div class="admin-body" data-tour="workspace">${A[U.tab]()}</div></div></section>`;
 };
 const A={};
 const metricNumber=new Intl.NumberFormat('en',{maximumFractionDigits:2});
