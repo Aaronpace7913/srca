@@ -1678,8 +1678,8 @@ async function apiSync(manual){
   const here=currentScreen()==='field';let sent=0,fix=0,conflicts=0;
   try{const todo=S.queue.filter(x=>!x.synced);
     if(todo.length){const r=await api('POST','/api/field/entries',{entries:todo.slice(0,20).map(({problem,problemDetail,photos,synced,...q})=>({...q,photosPending:(photos||[]).length,photoStart:q.photoStart||0}))});
-      const done=new Set([...r.saved,...r.duplicates]),bad=new Set(r.rejected);sent=r.saved.length;fix=r.rejected.length;conflicts=(r.conflicts||[]).length;
-      S.queue.forEach(x=>{if(done.has(x.cid)){x.synced=true;x.voice=null;x.problem=false;x.problemDetail=''}else if(bad.has(x.cid)){x.problem=true;x.problemDetail=r.problems?.[x.cid]||''}});
+      const done=new Set([...r.saved,...r.duplicates]),bad=new Set(r.rejected),retry=new Set(r.retry||[]);sent=r.saved.length;fix=r.rejected.length;conflicts=(r.conflicts||[]).length;
+      S.queue.forEach(x=>{if(done.has(x.cid)){x.synced=true;x.voice=null;x.problem=false;x.problemDetail=''}else if(bad.has(x.cid)){x.problem=true;x.problemDetail=r.problems?.[x.cid]||''}else if(retry.has(x.cid)){x.problem=false;x.problemDetail=''}});
       S.queue=S.queue.filter(x=>!(x.synced&&!(x.photos||[]).length));S.lastSync=Date.now();save()}
     for(const x of S.queue.filter(x=>x.synced)){
       while((x.photos||[]).length){if(!online())throw new Error('offline');const start=x.photoStart||0;
@@ -1687,7 +1687,7 @@ async function apiSync(manual){
         x.photos.shift();x.photoStart=start+1;save();if(here&&!U.rp&&!U.tally){const st=$('#fstatus');if(st)st.outerHTML=statusCard()}}
       S.queue=S.queue.filter(q=>q!==x);save()}
     if(!S.queue.length&&sent&&U.ftab==='wait')U.ftab='sent'; /* show where the report went */
-    if((here||manual)&&(sent||fix||manual))toast((sent?`${sent} report${sent===1?'':'s'} sent to the office ✓`:'Everything is sent')+(conflicts?` · ${conflicts} changed by someone else too: a manager will choose`:'')+(fix?` · ${fix} need${fix===1?'s':''} fixing`:''));
+    if((here||manual)&&(sent||fix||manual))toast((sent?`${sent} report${sent===1?'':'s'} sent to the office ✓`:S.queue.length?'Reports still on this phone':'Everything is sent')+(conflicts?` · ${conflicts} changed by someone else too: a manager will choose`:'')+(fix?` · ${fix} need${fix===1?'s':''} fixing`:''));
     await loadMine(true);if(currentScreen()==='admin')await loadAdmin();
   }catch(e){if(e.status===401){U.user=null;U.role=null}else if(here||manual)toast('Not all sent yet. It is safe on this phone and will keep trying.')}
   U.syncing=false;

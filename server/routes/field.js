@@ -25,7 +25,7 @@ router.get('/places', requireStaff, wrap(async (req, res) => {
 
 router.post('/entries', requireStaff, wrap(async (req, res) => {
   const items = Array.isArray(req.body.entries) ? req.body.entries.slice(0, 50) : [];
-  const saved = [], duplicates = [], rejected = [], problems = {}, conflicts = [];
+  const saved = [], duplicates = [], rejected = [], retry = [], problems = {}, conflicts = [];
   for (const e of items) {
     if (!UUID.test(String(e.cid)) || !TYPES.includes(e.type) || !/^\d{4}-\d{2}-\d{2}$/.test(String(e.date))) { rejected.push(e.cid); continue; }
     if (e.photos != null && (!Array.isArray(e.photos) || e.photos.length > MAX_PHOTOS)) {
@@ -57,9 +57,14 @@ router.post('/entries', requireStaff, wrap(async (req, res) => {
         const transcript = await transcribeStory(e.voice);
         const note = clean(e.note, 4000);
         e.note = clean(transcript + (note ? '\n\nNote: ' + note : ''), 4000);
-      } catch {
-        rejected.push(e.cid);
-        problems[e.cid] = 'Could not transcribe the recording. Try sending again, record again, or remove the recording and type the story.';
+      } catch (error) {
+        if (error.recordingProblem) {
+          rejected.push(e.cid);
+          problems[e.cid] = 'Could not read the recording. Record again, or remove the recording and type the story.';
+        } else {
+          retry.push(e.cid);
+          console.warn('Field story transcription unavailable', error.code || error.name);
+        }
         continue;
       }
     }
@@ -90,28 +95,33 @@ router.post('/entries', requireStaff, wrap(async (req, res) => {
   const edits = items.filter(e => e.edit && saved.includes(e.cid)).length;
   if (saved.length) await audit(req, 'Field reports synced', `${saved.length - edits} new, ${edits} edited, ${duplicates.length} already had`);
   if (conflicts.length) await audit(req, 'Field report edit conflict', `${conflicts.length} report(s) were changed by two people; both versions kept for review`);
-  res.json({ saved, duplicates, rejected, problems, conflicts });
+  res.json({ saved, duplicates, rejected, retry, problems, conflicts });
 }));
 
 async function transcribeStory(voice) {
-  const audio = /^data:(audio|video)\/(webm|mp4|ogg|wav|mpeg|x-m4a|m4a)(?:;codecs=[^;,]+)?;base64,([A-Za-z0-9+/]+={0,2})$/i.exec(String(voice));
-  if (!audio) throw new Error('Invalid recording');
-  const [, kind, format, data] = audio;
-  const extension = { mpeg: 'mp3', 'x-m4a': 'm4a' }[format.toLowerCase()] || format.toLowerCase();
+  const audio = /^data:([^;,]*)(?:;[^;,]*)*;base64,([A-Za-z0-9+/]+={0,2})$/i.exec(String(voice));
+  const bytes = audio ? Buffer.from(audio[2], 'base64') : Buffer.alloc(0);
+  const type = audio?.[1].toLowerCase();
+  const knownFormats = /^(?:audio|video)\/(webm|mp4|ogg|wav|mpeg|x-m4a|m4a)$/;
+  // Some iPhone recordings arrive with a generic MIME type. Identify MP4 from its file header.
+  const isMp4 = bytes.length >= 12 && bytes.toString('ascii', 4, 8) === 'ftyp';
+  const format = isMp4 ? 'mp4' : knownFormats.exec(type)?.[1];
+  const recordingError = () => Object.assign(new Error('Unreadable recording'), { recordingProblem: true });
+  if (!bytes.length || !format) throw recordingError();
+  const extension = { mpeg: 'mp3', 'x-m4a': 'm4a' }[format] || format;
   const key = process.env.OPENAI_API_KEY;
-  if (!key) throw new Error('Transcription not configured');
+  if (!key) throw Object.assign(new Error('Transcription not configured'), { code: 'missing_api_key' });
   const body = new FormData();
   body.set('model', process.env.OPENAI_TRANSCRIPTION_MODEL || 'gpt-transcribe');
-  body.set('file', new Blob([Buffer.from(data, 'base64')], { type: kind + '/' + format }), 'story.' + extension);
+  body.set('file', new Blob([bytes], { type: isMp4 ? 'audio/mp4' : type }), 'story.' + extension);
   const response = await fetch('https://api.openai.com/v1/audio/transcriptions', {
     method: 'POST', headers: { Authorization: 'Bearer ' + key }, body, signal: AbortSignal.timeout(20000),
   });
   if (!response.ok) {
-    console.warn('OpenAI story transcription failed with status', response.status);
-    throw new Error('Transcription request failed');
+    throw Object.assign(new Error('Transcription request failed'), { code: 'http_' + response.status });
   }
   const transcript = clean((await response.json()).text, 4000);
-  if (!transcript) throw new Error('Empty transcript');
+  if (!transcript) throw recordingError();
   return transcript;
 }
 
