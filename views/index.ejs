@@ -752,7 +752,10 @@ button.google-cluster-item:is(:hover,:focus-visible){z-index:1;filter:none}
 .staff-tour-actions{display:flex;align-items:center;gap:8px;justify-content:space-between}
 .staff-tour-actions .tour-next{margin-left:auto}
 .staff-tour-card button{min-height:42px}
-.tour-highlight{position:relative!important;z-index:1001!important;outline:3px solid var(--gold)!important;outline-offset:3px!important;box-shadow:0 0 0 9999px rgb(10 22 27/.66)!important;border-radius:10px}
+.admin-side.tour-highlight-context{z-index:1001!important}
+.admin-side.tour-highlight{position:relative!important;z-index:1001!important}
+.tour-highlight:not(.admin-side){position:relative!important;z-index:1002!important;outline:3px solid var(--gold)!important;outline-offset:3px!important;box-shadow:0 0 0 9999px rgb(10 22 27/.66)!important;border-radius:10px}
+.admin-side.tour-highlight{outline:3px solid var(--gold)!important;outline-offset:3px!important;box-shadow:0 0 0 9999px rgb(10 22 27/.66)!important;border-radius:10px}
 .admin-tools{display:grid;gap:8px;margin-top:10px}
 @media(max-width:560px){.staff-tour-card{left:12px;right:12px;bottom:12px;width:auto;padding:20px}.staff-tour-card h2{font-size:22px}}
 @media(prefers-reduced-motion:reduce){.staff-tour-card{scroll-behavior:auto}}
@@ -866,14 +869,16 @@ const STAFF_TOUR=[
 function staffTourKey(){return 'srca-admin-tour-v1-'+String(U.staffId||U.user||'staff').toLowerCase()}
 function closeStaffTour(markComplete=true){
   document.querySelectorAll('.tour-highlight').forEach(el=>el.classList.remove('tour-highlight'));
+  document.querySelectorAll('.tour-highlight-context').forEach(el=>el.classList.remove('tour-highlight-context'));
   document.getElementById('staff-tour')?.remove();document.querySelector('.staff-tour-backdrop')?.remove();
   if(markComplete&&U.tourKey)try{localStorage.setItem(U.tourKey,'done')}catch{}
   U.tourKey=null;U.tourIndex=null
 }
 function renderStaffTour(){
   document.querySelectorAll('.tour-highlight').forEach(el=>el.classList.remove('tour-highlight'));
+  document.querySelectorAll('.tour-highlight-context').forEach(el=>el.classList.remove('tour-highlight-context'));
   const step=U.tourSteps[U.tourIndex],target=document.querySelector(step.target);
-  if(target){target.classList.add('tour-highlight');target.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+  if(target){const context=target.closest('.admin-side');if(context&&context!==target)context.classList.add('tour-highlight-context');target.classList.add('tour-highlight');target.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
   document.getElementById('staff-tour')?.remove();
   const card=document.createElement('section');card.id='staff-tour';card.className='staff-tour-card';card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-labelledby','staff-tour-title');card.setAttribute('aria-describedby','staff-tour-copy');card.tabIndex=-1;
   const copy=typeof step.copy==='function'?step.copy():step.copy;
