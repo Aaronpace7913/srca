@@ -19,7 +19,7 @@ V.admin=()=>{
   return `${U.api?'':`<div class="demo-note"><b>Demo with sample data.</b> Changes here stay in this browser only. The real Staff admin, with SR&amp;C’s database, is at <a href="https://srcasolomon.org/#admin">srcasolomon.org</a>.</div>`}<section class="band admin-band"><div class="wrap side"><div class="admin-side">
    <div class="who" data-tour="account"><div class="avatar" aria-hidden="true">${esc(String(U.user||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase())}</div><div><b>${esc(U.user||'')}</b><br>${roleBadge(U.role)}</div>${ri[1]?`<p class="who-can">${esc(ri[1])}</p>`:''}</div>
    <nav aria-label="Admin" data-tour="navigation">${TABS.map(([k,v])=>`<button data-act="tab" data-tab="${k}" data-tour-item="${k}" class="${U.tab===k?'on':''}" ${U.tab===k?'aria-current="page"':''}>${v}${c[k]?`<span class="count">${c[k]}</span>`:''}</button>`).join('')}</nav>
-   <div class="admin-tools"><button class="ghost sm" type="button" data-tour-start>Take a tour</button><button class="ghost sm signout" data-act="logout">Sign out</button></div></div><div class="admin-body" data-tour="workspace">${A[U.tab]()}</div></div></section>`;
+   <div class="admin-tools"><button class="ghost sm signout" data-act="logout">Sign out</button></div></div><div class="admin-body" data-tour="workspace">${A[U.tab]()}</div></div></section>`;
 };
 const A={};
 const metricNumber=new Intl.NumberFormat('en',{maximumFractionDigits:2});
@@ -240,7 +240,7 @@ async function editFromSiteHistory(action,id){
 A.team=()=>{const si=U.signin,team=U.team,ri=ROLE_INFO[U.role]||['',''];
  return `<h1>Team &amp; account</h1>
  ${U.codesShown?backupList(U.codesShown):''}
- <div class="acct-grid"><section class="card acct-me"><h2 class="as-h3">My account</h2>
+ <div class="acct-grid"><section class="card acct-me"><div class="today-head"><h2 class="as-h3" style="margin:0">My account</h2><button class="ghost sm" type="button" data-tour-start>Take a tour</button></div>
   <div class="who" style="margin:0 0 12px"><div class="avatar" aria-hidden="true">${esc(String(U.user||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase())}</div><div><b>${esc(U.user||'')}</b><br>${roleBadge(U.role)}</div></div>
   ${U.role!=='admin'?`<p class="muted" style="margin-top:0">${esc(ri[1])} Ask an admin if you need more access.</p>`:''}
   ${U.api?`<form data-form="profile" class="row" style="gap:8px;align-items:flex-end;flex-wrap:nowrap"><div style="flex:1;min-width:0"><label for="me-n">Name shown to donors and staff</label><input id="me-n" name="name" value="${esc(U.user||'')}" required maxlength="120" autocomplete="name"></div><button class="ghost">Save</button></form><p id="perr" role="alert" style="color:var(--red);font-weight:600;margin:6px 0 0"></p>`:''}</section>
