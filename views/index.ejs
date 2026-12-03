@@ -557,21 +557,36 @@ details.more summary::before{content:"+ "}details.more[open] summary::before{con
 .story-card.placeholder h3{margin:10px 0 6px}.story-card.placeholder p{margin:0;color:var(--mute)}
 .stories:has(> .placeholder:only-child){grid-template-columns:1fr}
 /* ---- university challenges ---- */
-.ch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px}
-.ch-card{background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px}
-.ch-card h2{margin:4px 0 0}.ch-card p{margin:0 0 6px;color:var(--mute)}.ch-card button{margin-top:auto;align-self:flex-start}
-.ch-card.featured{grid-column:1/-1;background:linear-gradient(135deg,var(--sand),var(--blush));border-color:transparent}
-.ch-card.featured h2{font-size:clamp(24px,2.6vw,30px)}.ch-card.featured p{color:var(--ink);font-size:18px;max-width:60ch}
-.ch-top{display:flex;flex-wrap:wrap;gap:4px}
-.ch-page{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(24px,4vw,48px);align-items:start}
+.ch-groups{display:grid;gap:32px}
+.ch-groups h2{margin:0 0 12px}
+.ch-row{background:var(--bg);border:1px solid var(--line);border-radius:14px;margin-top:8px}
+.ch-row h3{margin:0}
+.ch-toggle{width:100%;display:flex;justify-content:space-between;gap:16px;text-align:left;padding:14px 20px;border:0;border-radius:inherit;background:transparent;color:var(--ink);font-size:1.125rem;line-height:1.4}
+.ch-toggle:hover,.ch-toggle[aria-expanded=true]{background:var(--sand);color:var(--ink)}
+.ch-chevron{width:10px;height:10px;flex:none;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+.ch-toggle[aria-expanded=true] .ch-chevron{transform:translateY(2px) rotate(225deg)}
+.ch-collapse{display:grid;grid-template-rows:0fr}
+.ch-row:has(.ch-toggle[aria-expanded=true]) .ch-collapse{grid-template-rows:1fr}
+.ch-collapse-inner{min-height:0;overflow:hidden}
+.ch-description{padding:12px 20px 18px}
+.ch-description p{margin:0 0 12px;color:var(--mute)}
+@media(prefers-reduced-motion:no-preference){
+ .ch-collapse{transition:grid-template-rows .24s ease}
+ .ch-chevron{transition:transform .24s ease}
+}
+.ch-page{max-width:800px}
 .ch-brief h2{font-size:clamp(21px,2.2vw,25px);margin:26px 0 8px}
-.ch-cover{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:10px}
-.ch-cover div{background:var(--sand);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
-.ch-cover b{color:var(--navy)}.ch-cover span{color:var(--mute);font-size:15px}
+.ch-cover{padding-inline-start:24px}
+.ch-cover li+li{margin-top:10px}
+.ch-cover strong{color:var(--navy)}.ch-cover span{color:var(--mute)}
 .ch-judged{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
 .ch-prize{margin-top:18px;border:2px solid var(--gold);border-radius:18px;padding:18px 22px}.ch-prize ul{margin:4px 0 0;padding-left:20px;line-height:1.6}
-.ch-form{position:sticky;top:90px}
-@media(max-width:900px){.ch-page{grid-template-columns:1fr}.ch-form{position:static}}
+.ch-form{margin-top:clamp(24px,4vw,48px)}
+.ch-form>h2{margin-top:0;scroll-margin-top:100px}
+.ch-form>p:last-of-type{margin-bottom:0}
+.ch-confirmation{width:min(30rem,calc(100% - 32px));margin:auto;padding:clamp(20px,4vw,32px);border:1px solid var(--line);border-radius:20px;background:var(--bg);color:var(--ink);box-shadow:var(--shadow)}
+.ch-confirmation h2{margin-top:0}
+.ch-confirmation::backdrop{background:rgba(30,30,30,.58)}
 /* ---- admin: university review ---- */
 .app{margin:12px 0;background:var(--bg);border:1px solid var(--line)}
 .app-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
@@ -1398,12 +1413,13 @@ document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target
       return;
     }
     if(kind==='apply'){const file=fd.get('doc'),err=f.querySelector('#ferr'),btn=f.querySelector('button');
+      if(btn.disabled)return;
       if(!file||!file.size){err.textContent='Please attach your 1–2 page response.';return}
       if(file.size>4*1024*1024){err.textContent='Please keep the file under 4 MB.';return}
       if(!/\.(pdf|docx)$/i.test(file.name)){err.textContent='Please attach a PDF or Word (.docx) file.';return}
       btn.disabled=true;btn.textContent='Sending…';
       try{await api('POST','/api/public/applications',{problem:f.dataset.id,team:fd.get('team'),university:fd.get('university'),contact:fd.get('contact'),pitch:fd.get('pitch'),consent:fd.has('consent'),website:fd.get('website'),doc:{name:file.name,data:await readFile(file)}});
-        f.reset();err.textContent='';toast('Response received. Thank you!');f.innerHTML='<div class="mailnote"><span aria-hidden="true">✅</span><div><b>We got your response.</b><p style="margin:4px 0 0">SR&amp;C reviewers will score it and email your team.</p></div></div>'}
+        confirmChallengeSubmission(f.dataset.id)}
       catch(e){err.textContent=e.message;btn.disabled=false;btn.textContent='Send our response'}return}
   }catch(e){const err=f.querySelector('#ferr')||f.querySelector('[role=alert]');if(err)err.textContent=e.message;else fail(e)}
 },true);

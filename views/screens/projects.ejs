@@ -2,19 +2,63 @@
 /* Rubric reviewers use, scored from 1 to 5 per criterion. */
 const RUBRIC=[['Real impact','Real impact on a real person','Names a specific person and shows how their life is better.'],['Local fit','Fit with local conditions','Works with cheap phones, spotty data and power, local language and cost.'],['Sustainability & jobs','Sustainability and jobs','Pays its own way and creates local jobs or income.'],['Feasibility','Feasibility for SR&C to support','SR&C or Orchard Charities could realistically help launch it.']];
 const chDetails=u=>u.details||{};
-const challengeCard=u=>{const d=chDetails(u);return `<article class="ch-card${u.featured?' featured':''}" data-content-id="${esc(u.id)}"><div class="ch-top"><span class="tag">${esc(P[u.pillar]||'')}</span>${u.featured?'<span class="tag ok">Featured</span>':''}${(u.deadline||d.deadline)?`<span class="tag warn">${esc(u.deadline||d.deadline)}</span>`:''}</div>
- <h2 class="as-h3">${esc(u.title)}</h2><p>${esc(u.why)}</p><button class="${u.featured?'':'ghost '}sm" data-act="prob-open" data-id="${esc(u.id)}">Read the challenge &amp; respond →</button></article>`};
+const openChallenges=new Set();
+const submittedChallenges=new Set();
+const applicationConfirmation=()=>`<h2 id="application-title" class="as-h3" tabindex="-1">Proposal submitted</h2>
+  <p>SR&amp;C reviewers will score it and email your team.</p>
+  <dialog class="ch-confirmation" aria-labelledby="ch-confirmation-title" aria-describedby="ch-confirmation-message">
+    <h2 id="ch-confirmation-title">We got your response.</h2>
+    <p id="ch-confirmation-message">Thank you for submitting your proposal. SR&amp;C reviewers will score it and email your team.</p>
+    <form method="dialog" class="row">
+      <button type="button" data-act="prob-back" autofocus>Back to all challenges</button>
+      <button class="ghost">Close</button>
+    </form>
+  </dialog>`;
+
+function confirmChallengeSubmission(id){
+  submittedChallenges.add(id);
+  if(currentScreen()!=='projects'||U.prob!==id)return;
+  const application=$('#challenge-application');
+  if(!application)return;
+  application.innerHTML=applicationConfirmation();
+  const dialog=application.querySelector('dialog');
+  if(!dialog.showModal){
+    application.querySelector('#application-title').focus();
+    return;
+  }
+  dialog.addEventListener('close',()=>{
+    if(dialog.isConnected)application.querySelector('#application-title').focus();
+  },{once:true});
+  dialog.showModal();
+}
+const challengeRow=u=>{
+  const id=esc(u.id), expanded=openChallenges.has(u.id);
+  return `<article class="ch-row" data-content-id="${id}">
+    <h3><button type="button" class="ch-toggle" id="challenge-title-${id}" data-challenge-toggle="${id}"
+      aria-expanded="${expanded}" aria-controls="challenge-body-${id}">
+      <span>${esc(u.title)}</span><span class="ch-chevron" aria-hidden="true"></span>
+    </button></h3>
+    <div class="ch-collapse" id="challenge-body-${id}" ${expanded?'':'inert'}>
+      <div class="ch-collapse-inner"><div class="ch-description">
+        <p>${esc(u.why)}</p>
+        <button type="button" class="${u.featured?'':'ghost '}sm" data-act="prob-open" data-id="${id}">Read More &amp; Respond →</button>
+      </div></div>
+    </div>
+  </article>`;
+};
 const challengePage=u=>{const d=chDetails(u);return pageHead('University project board',esc(u.title),esc(u.why))+`<section class="band"><div class="wrap ch-page">
- <div class="ch-brief"><button class="sm ghost" data-act="prob-back">← All challenges</button>
+ <div class="ch-brief"><div class="row"><button class="sm ghost" data-act="prob-back">← All challenges</button>
+ ${submittedChallenges.has(u.id)?'':'<a href="#application-title" data-challenge-jump>Jump to application ↓</a>'}</div>
  ${u.deadline ? `<p>Applications close at the end of ${esc(u.deadline)} UTC.</p>` : ''}
  ${[['eligibility','Who can apply'],['work','Expected work'],['funding','Available funding'],['requiredMilestones','Required milestones']]
    .filter(([key]) => d[key]).map(([key,label]) => `<h2>${label}</h2><p style="white-space:pre-wrap">${esc(d[key])}</p>`).join('')}
  ${d.person?`<h2>The person</h2><p>${esc(d.person)}</p>`:''}${d.problem?`<h2>What holds them back</h2><p>${esc(d.problem)}</p>`:''}
  ${(d.constraints||[]).length?`<h2>Things to design for</h2><ul class="ticks">${d.constraints.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:''}
- ${(d.cover||[]).length?`<h2>Your one-to-two pages should cover</h2><div class="ch-cover">${d.cover.map(([t,x])=>`<div><b>${esc(t)}</b><span>${esc(x)}</span></div>`).join('')}</div>`:''}
+ ${(d.cover||[]).length?`<h2>Your one-to-two pages should cover</h2><ul class="ch-cover">${d.cover.map(([t,x])=>`<li><strong>${esc(t)}</strong><br><span>${esc(x)}</span></li>`).join('')}</ul>`:''}
  ${(d.judged||[]).length?`<p class="ch-judged"><b>Judged on:</b> ${d.judged.map(esc).join(' · ')}</p>`:''}
  ${(d.prizes||[]).length?`<div class="ch-prize"><p class="eyebrow">Prizes &amp; support</p><ul>${d.prizes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}</div>
- <aside class="formcard ch-form"><h2 class="as-h3" style="margin-top:0">Send your response</h2><p class="muted" style="margin-top:0">One response per team: a 1–2 page PDF or Word file, plus a two-sentence summary.</p>
+ <section class="formcard ch-form" id="challenge-application" aria-labelledby="application-title">
+ ${submittedChallenges.has(u.id)?applicationConfirmation():`<h2 id="application-title" class="as-h3" tabindex="-1">Send your response</h2><p class="muted" style="margin-top:0">One response per team: a 1–2 page PDF or Word file, plus a two-sentence summary.</p>
  <form data-form="apply" data-id="${esc(u.id)}"><label for="ap-t">Team name</label><input id="ap-t" name="team" required maxlength="200">
  <label for="ap-u">University and program</label><input id="ap-u" name="university" required maxlength="200" placeholder="e.g. BYU, Information Systems">
  <label for="ap-c">Contact email</label><input id="ap-c" name="contact" type="email" required maxlength="200" autocomplete="email">
@@ -25,7 +69,8 @@ const challengePage=u=>{const d=chDetails(u);return pageHead('University project
  <a href="/privacy">Privacy policy</a>
  <div class="hp" aria-hidden="true"><label for="ap-w">Leave empty</label><input id="ap-w" name="website" tabindex="-1" autocomplete="off"></div>
  <p id="ferr" role="alert" style="color:var(--red);font-weight:600;margin:8px 0 0"></p><button style="margin-top:12px;width:100%">Send our response</button>
- <p class="muted" style="font-size:14px;margin:10px 0 0">Reviewers score each response on the four questions above (1–5 each). Strong teams are invited to keep building with SR&amp;C’s support.</p></form></aside>
+ <p class="muted" style="font-size:14px;margin:10px 0 0">Reviewers score each response on the four questions above (1–5 each). Strong teams are invited to keep building with SR&amp;C’s support.</p></form>`}
+ </section>
  </div></section>`};
 const reportInvitation = () => /^#report=([a-f0-9]{64})$/.exec(location.hash)?.[1];
 V.projects=()=>{
@@ -39,8 +84,44 @@ V.projects=()=>{
   </form></div></section>`;
  const u=U.prob&&S.problems.find(p=>p.id===U.prob);if(u)return challengePage(u);
  return pageHead('For universities','University project board','Real challenges from the Solomon Islands for university student teams. Pick one, read the brief, and send a 1–2 page response. Reviewers score every response, and approved teams receive funding at each milestone.')+`<section class="band"><div class="wrap">
-<div class="ch-grid">${S.problems.map(challengeCard).join('')||'<p class="muted">No open challenges right now. Check back soon.</p>'}</div>
+<div class="ch-groups">${['jobs','needs','education'].map(pillar=>`
+  <section aria-labelledby="challenge-group-${pillar}">
+    <h2 id="challenge-group-${pillar}">${esc(P[pillar])}</h2>
+    ${S.problems.filter(problem=>problem.pillar===pillar).map(challengeRow).join('')||'<p class="muted">No open challenges in this focus area.</p>'}
+  </section>`).join('')}</div>
 </div></section>`};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act="prob-open"],[data-act="prob-back"]');if(!b)return;e.preventDefault();U.prob=b.dataset.act==='prob-open'?b.dataset.id:null;render();scrollTo(0,0);$('#main h1')?.focus?.()});
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-challenge-jump]')){
+    e.preventDefault();
+    const title=$('#application-title');
+    title.scrollIntoView({
+      block:'start',
+      behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',
+    });
+    title.focus({preventScroll:true});
+    return;
+  }
+  const toggle=e.target.closest('[data-challenge-toggle]');
+  if(toggle){
+    const id=toggle.dataset.challengeToggle, expanded=toggle.getAttribute('aria-expanded')==='true';
+    if(expanded)openChallenges.delete(id);else openChallenges.add(id);
+    toggle.setAttribute('aria-expanded',String(!expanded));
+    document.getElementById(toggle.getAttribute('aria-controls')).inert=expanded;
+    return;
+  }
+  const button=e.target.closest('[data-act="prob-open"],[data-act="prob-back"]');
+  if(!button)return;
+  e.preventDefault();
+  button.closest('dialog')?.close();
+  const previous=U.prob;
+  U.prob=button.dataset.act==='prob-open'?button.dataset.id:null;
+  render();
+  if(previous&&!U.prob){
+    document.getElementById('challenge-title-'+previous)?.focus();
+  }else{
+    scrollTo(0,0);
+    $('#main h1')?.focus();
+  }
+});
 /* Read the chosen file as base64 so it can travel with the rest of the form. */
 const readFile=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result));r.onerror=()=>no(new Error('Could not read that file.'));r.readAsDataURL(f)});
