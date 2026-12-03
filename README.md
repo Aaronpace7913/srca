@@ -35,7 +35,6 @@ The diagram shows the project’s database design. See [schema.sql](db/schema.sq
 - **Authentication:** bcrypt password hashing, MFA, and PostgreSQL-backed sessions using `express-session`.
 - **Integrations:** Google Maps, Amazon SES or SMTP, and OpenAI for staff AI tools.
 - **Hosting and version control:** AWS Elastic Beanstalk, RDS, CodePipeline, and GitHub.
-- **Development:** The initial prototype was generated with Claude from the INTEX requirements, the SR&C deck, and the team’s FigJam board. The team reviews, tests, and extends the implementation.
 
 ## 4. Run locally
 
