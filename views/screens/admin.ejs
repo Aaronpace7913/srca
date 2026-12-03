@@ -1,7 +1,7 @@
 /* ============ STAFF ADMIN ============ */
 const TABS=[['today','Today'],['inbox','Inquiries'],['review','Field Reports'],['metrics','Metrics'],['university','University'],['site','Website editor'],['updates','Donor updates'],['team','Team & account'],['audit','Audit Log']];
 const TAB_ALIAS={settings:'team',account:'team',content:'site',ai:'updates'};
-const ROLE_INFO={admin:['Admin','Can do everything, including staff accounts and exports.'],editor:['Editor','Can approve reports, answer inquiries and publish website changes.'],viewer:['Viewer','Can view staff pages and send website drafts for review.'],field:['Field app only','Can send field reports.']};
+const ROLE_INFO={admin:['Admin',''],editor:['Editor','Can approve reports, answer inquiries and publish website changes.'],viewer:['Viewer','Can view staff pages and send website drafts for review.'],field:['Field app only','Can send field reports.']};
 const roleBadge=r=>`<span class="role-pill role-${esc(r||'viewer')}">${esc((ROLE_INFO[r]||[r])[0])}</span>`;
 const reportFilters={status:'',program:'',from:'',to:'',sort:'date',direction:-1};
 const staffReports=()=>U.api?(U.reports||[]):S.entries.filter(e=>e.type!=='baseline');
@@ -17,7 +17,7 @@ V.admin=()=>{
   if(!A[U.tab])U.tab='today';
   const c=counts(),ri=ROLE_INFO[U.role]||['',''];
   return `${U.api?'':`<div class="demo-note"><b>Demo with sample data.</b> Changes here stay in this browser only. The real Staff admin, with SR&amp;C’s database, is at <a href="https://srcasolomon.org/#admin">srcasolomon.org</a>.</div>`}<section class="band admin-band"><div class="wrap side"><div class="admin-side">
-   <div class="who" data-tour="account"><div class="avatar" aria-hidden="true">${esc(String(U.user||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase())}</div><div><b>${esc(U.user||'')}</b><br>${roleBadge(U.role)}</div><p class="who-can">${esc(ri[1])}</p></div>
+   <div class="who" data-tour="account"><div class="avatar" aria-hidden="true">${esc(String(U.user||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase())}</div><div><b>${esc(U.user||'')}</b><br>${roleBadge(U.role)}</div>${ri[1]?`<p class="who-can">${esc(ri[1])}</p>`:''}</div>
    <nav aria-label="Admin" data-tour="navigation">${TABS.map(([k,v])=>`<button data-act="tab" data-tab="${k}" data-tour-item="${k}" class="${U.tab===k?'on':''}" ${U.tab===k?'aria-current="page"':''}>${v}${c[k]?`<span class="count">${c[k]}</span>`:''}</button>`).join('')}</nav>
    <div class="admin-tools"><button class="ghost sm" type="button" data-tour-start>Take a tour</button><button class="ghost sm signout" data-act="logout">Sign out</button></div></div><div class="admin-body" data-tour="workspace">${A[U.tab]()}</div></div></section>`;
 };
@@ -199,7 +199,7 @@ A.team=()=>{const si=U.signin,team=U.team,ri=ROLE_INFO[U.role]||['',''];
  ${U.codesShown?backupList(U.codesShown):''}
  <div class="acct-grid"><section class="card acct-me"><h2 class="as-h3">My account</h2>
   <div class="who" style="margin:0 0 12px"><div class="avatar" aria-hidden="true">${esc(String(U.user||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase())}</div><div><b>${esc(U.user||'')}</b><br>${roleBadge(U.role)}</div></div>
-  <p class="muted" style="margin-top:0">${esc(ri[1])}${U.role!=='admin'?' Ask an admin if you need more access.':''}</p>
+  ${U.role!=='admin'?`<p class="muted" style="margin-top:0">${esc(ri[1])} Ask an admin if you need more access.</p>`:''}
   ${U.api?`<form data-form="profile" class="row" style="gap:8px;align-items:flex-end;flex-wrap:nowrap"><div style="flex:1;min-width:0"><label for="me-n">Name shown to donors and staff</label><input id="me-n" name="name" value="${esc(U.user||'')}" required maxlength="120" autocomplete="name"></div><button class="ghost">Save</button></form><p id="perr" role="alert" style="color:var(--red);font-weight:600;margin:6px 0 0"></p>`:''}</section>
  ${U.api?`<section class="card"><h2 class="as-h3">Two-step sign-in</h2>
   <ul style="margin:6px 0 10px;padding-left:20px;line-height:1.6"><li>Each new phone or computer asks for an emailed code.</li>
@@ -214,7 +214,7 @@ A.team=()=>{const si=U.signin,team=U.team,ri=ROLE_INFO[U.role]||['',''];
   ${U.api?'':'<p class="muted">In this demo nothing is saved.</p>'}</form></section></div>
  ${team&&can('admin')?`<section style="margin-top:28px"><div class="today-head"><h2 style="margin:0">Staff accounts</h2></div>
   <p class="muted">Who can sign in, and what they can do. Give field officers <b>Field app only</b>: they can send reports but can’t open Staff admin.</p>
-  <div class="role-key">${['admin','editor','viewer','field'].map(r=>`<div>${roleBadge(r)}<span>${esc(ROLE_INFO[r][1])}</span></div>`).join('')}</div>
+  <div class="role-key">${['admin','editor','viewer','field'].map(r=>`<div>${roleBadge(r)}${ROLE_INFO[r][1]?`<span>${esc(ROLE_INFO[r][1])}</span>`:''}</div>`).join('')}</div>
   <div class="report-grid"><table aria-label="Staff accounts"><thead><tr><th scope="col">Name</th><th scope="col">Sign-in</th><th scope="col">Role</th><th scope="col">Two-step</th><th scope="col"><span class="sr">Actions</span></th></tr></thead><tbody>${team.map(p=>`<tr${p.active?'':' class="off"'}><td><b>${esc(p.name)}</b>${p.active?'':' <span class="tag">Turned off</span>'}</td><td>${esc(p.email)}</td>
    <td><select data-act="staffRole" data-id="${p.id}" aria-label="Role for ${esc(p.name)}" style="width:auto">${[['admin','Admin'],['editor','Editor'],['viewer','Viewer'],['field','Field app only']].map(([v,l])=>`<option value="${v}" ${p.role===v?'selected':''}>${l}</option>`).join('')}</select></td>
    <td>${p.mfa?`Set up · ${p.backupLeft} backup codes`:'<span class="tag warn">Not set up yet</span>'}</td>
