@@ -1,5 +1,28 @@
 const router = require('express').Router();
 const { siteOf, urls, meta, PUBLIC_PATHS } = require('../hosts');
+const { publicEntries, publicSite } = require('./public');
+const { minifyPage } = require('../minify-page');
+
+// Renders the single-page app and sends it minified.
+function sendPage(res, next, locals) {
+  res.render('index', locals, async (err, html) => {
+    if (err) return next(err);
+    res.send(await minifyPage(html));
+  });
+}
+
+const STAFF_SCREENS = new Set(['admin', 'field', 'checklist']);
+// Public pages carry their data inside the page, so a slow phone draws them without waiting for
+// more requests. If the database is slow or down, the page still loads and fetches the data itself.
+async function bootData(screen) {
+  if (STAFF_SCREENS.has(screen)) return null;
+  try {
+    const [entries, site] = await Promise.all([publicEntries(), publicSite()]);
+    return { entries, site };
+  } catch (e) { return null; }
+}
+// Safe to place inside a <script>: no '</script>' or line separators can break out of it.
+const scriptJson = v => JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 
 const screens = [
   'about', 'work', 'work-education', 'work-needs', 'work-jobs', 'businesses',
@@ -10,7 +33,7 @@ const screens = [
 // Sends each address to the right site: /admin and /field on the main site move to their own
 // addresses, and public pages asked for on admin. or field. go back to the main site.
 function page(screen) {
-  return (req, res) => {
+  return async (req, res, next) => {
     const site = siteOf(req);
     const q = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
     if (site === 'public' && (screen === 'admin' || screen === 'field')) return res.redirect(301, urls[screen] + '/' + q);
@@ -18,16 +41,23 @@ function page(screen) {
       if (screen === 'home') screen = site; // the root of admin. / field. is that app
       else return res.redirect(301, urls.public + (screen === 'home' ? '/' : '/' + screen) + q);
     }
-    res.render('index', { screen, site, siteUrls: site ? urls : null, ...meta(screen, site) });
+    // The public site leaves out the staff-only code (admin, field app, site editor) so pages load fast on slow 3G.
+    const staffCode = site !== 'public' || screen === 'checklist';
+    const boot = scriptJson(await bootData(screen));
+    // Who is signed in, so the page doesn't have to ask (same answer as GET /api/auth/me). Left out when
+    // new backup codes are waiting to be shown; the page then asks the API, which shows them once.
+    const me = req.session && !req.session.showCodes ? scriptJson({ staff: req.session.mfaPassed ? req.session.staff : null }) : null;
+    res.set('Cache-Control', 'private, no-cache'); // the page can carry the signed-in name: never share it between people
+    sendPage(res, next, { screen, site, siteUrls: site ? urls : null, staffCode, boot, me, ...meta(screen, site) });
   };
 }
 
 router.get(['/', '/index.html', '/home'], (req, res, next) => page('home')(req, res, next));
-router.get('/site-editor', (req, res) => {
+router.get('/site-editor', (req, res, next) => {
   const site = siteOf(req);
   if (site === 'public' || site === 'field') return res.redirect(urls.admin + '/site-editor');
   res.set('Cache-Control', 'no-store');
-  res.render('index', { screen: 'admin', site, siteUrls: site ? urls : null, ...meta('admin', site), siteEditor: true });
+  sendPage(res, next, { screen: 'admin', site, siteUrls: site ? urls : null, staffCode: true, ...meta('admin', site), siteEditor: true });
 });
 for (const screen of screens) router.get('/' + screen, (req, res, next) => page(screen)(req, res, next));
 
