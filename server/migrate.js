@@ -136,6 +136,14 @@ const STEPS = [
     created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
     resolved_at  TIMESTAMPTZ,
     resolved_by  INTEGER REFERENCES staff_user(staff_id))`,
+  // 2026-12: which field reports each staff member has opened, so new ones stand out in Staff admin.
+  // Reports sent before this started count as seen (the date is kept in app_setting).
+  `CREATE TABLE IF NOT EXISTS field_entry_seen (
+    entry_id  INTEGER NOT NULL REFERENCES field_entry(entry_id) ON DELETE CASCADE,
+    staff_id  INTEGER NOT NULL REFERENCES staff_user(staff_id) ON DELETE CASCADE,
+    seen_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (entry_id, staff_id))`,
+  `INSERT INTO app_setting (setting_key, setting_value) VALUES ('field-report-seen-since', now()::text) ON CONFLICT (setting_key) DO NOTHING`,
 ];
 
 // Keep the project board's challenges in step with server/challenges.js (matched by slug, or by
