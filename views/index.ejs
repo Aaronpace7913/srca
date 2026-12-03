@@ -590,9 +590,10 @@ details.more summary::before{content:"+ "}details.more[open] summary::before{con
 .ch-form{margin-top:clamp(24px,4vw,48px)}
 .ch-form>h2{margin-top:0;scroll-margin-top:100px}
 .ch-form>p:last-of-type{margin-bottom:0}
-.ch-confirmation{width:min(30rem,calc(100% - 32px));margin:auto;padding:clamp(20px,4vw,32px);border:1px solid var(--line);border-radius:20px;background:var(--bg);color:var(--ink);box-shadow:var(--shadow)}
-.ch-confirmation h2{margin-top:0}
-.ch-confirmation::backdrop{background:rgba(30,30,30,.58)}
+.ch-confirmation,.backup-confirmation{width:min(30rem,calc(100% - 32px));margin:auto;padding:clamp(20px,4vw,32px);border:1px solid var(--line);border-radius:20px;background:var(--bg);color:var(--ink);box-shadow:var(--shadow)}
+.ch-confirmation h2,.backup-confirmation h2{margin-top:0}
+.ch-confirmation::backdrop,.backup-confirmation::backdrop{background:rgba(30,30,30,.58)}
+.backup-confirmation .row{justify-content:flex-end;flex-wrap:wrap}
 /* ---- admin: university review ---- */
 .app{margin:12px 0;background:var(--bg);border:1px solid var(--line)}
 .app-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
@@ -794,6 +795,16 @@ button.google-cluster-item:is(:hover,:focus-visible){z-index:1;filter:none}
  <div id="site-editor-ui" hidden></div>
 </div>
 <main id="main" tabindex="-1"></main>
+<% if (adminCode) { %>
+<dialog id="backup-confirmation" class="backup-confirmation" aria-labelledby="backup-confirmation-title" aria-describedby="backup-confirmation-message">
+  <h2 id="backup-confirmation-title">Create a database backup?</h2>
+  <p id="backup-confirmation-message">This creates a manual backup of the production database. AWS storage charges may apply.</p>
+  <div class="row">
+    <button type="button" class="ghost" id="backup-cancel" autofocus>Cancel</button>
+    <button type="button" id="backup-confirm">Confirm backup</button>
+  </div>
+</dialog>
+<% } %>
 <div id="site-editor-format" hidden></div>
 <div id="site-editor-notice" role="status" aria-atomic="true"></div>
 <dialog id="site-editor-discard" class="ed-dialog" aria-labelledby="ed-discard-title"></dialog>
@@ -1750,10 +1761,17 @@ function watchBackups(){
   watchBackups();
  },8000);
 }
-document.addEventListener('click',async e=>{
+const backupDialog=$('#backup-confirmation');
+document.addEventListener('click',e=>{
  const button=e.target.closest('[data-act="manualBackup"]');
  if(!button||button.disabled||!U.api||!can('admin')||U.backupBusy)return;
- if(!window.confirm('Create a manual backup of the production database?'))return;
+ backupDialog.showModal();
+});
+$('#backup-cancel')?.addEventListener('click',()=>backupDialog.close());
+$('#backup-confirm')?.addEventListener('click',async ()=>{
+ if(!backupDialog.open)return;
+ backupDialog.close();
+ if(currentScreen()!=='admin'||U.tab!=='audit'||!U.api||!can('admin')||U.backupBusy)return;
  U.backupBusy=true;
  U.backupError='';
  paintBackups();
