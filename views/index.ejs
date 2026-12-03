@@ -176,6 +176,10 @@ pre{white-space:pre-wrap;background:var(--sand);padding:14px;border-radius:12px;
 .report-grid{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
 .report-grid table{min-width:700px;margin:0}
 .report-grid tbody tr[data-act]{cursor:pointer}
+.report-grid tr.unseen td{font-weight:700;background:var(--sand)}
+.report-grid tr.unseen td:first-child{box-shadow:inset 4px 0 0 var(--red)}
+.new-tag{background:#b3261e;color:#fff;font-weight:700} /* same dark red in light and dark mode, so white text stays readable */
+.report-new-bar{gap:10px;align-items:center;margin:0 0 10px}
 .report-grid tbody tr:hover{box-shadow:inset 3px 0 var(--teal)}
 .report-grid tbody tr:nth-child(even){background:var(--sand)}
 .report-grid th button,.report-grid td button{background:transparent;color:var(--teal);border:0;padding:3px;text-align:left}
@@ -1312,7 +1316,10 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-ac
    accm(){U.accm=b.dataset.k;render();$('[data-act="accm"].on')?.focus({preventScroll:true})},
    focus(){ev.preventDefault();U.focus=i;navigate('map')},
    tab(){U.tab=b.dataset.tab;U.open=null;U.openReport=null;if(currentScreen()==='admin')renderAdminTab();else render()},
-   'open-report'(){U.tab='review';U.openReport=i;render();scrollTo(0,0);$('#main h1')?.focus()},
+   'open-report'(){U.tab='review';U.openReport=i;markSeen(i);render();scrollTo(0,0);$('#main h1')?.focus()},
+   'report-only-new'(){reportFilters.onlyNew=!reportFilters.onlyNew;render();$('[data-act="report-only-new"]')?.focus()},
+   'report-seen-all'(){(U.reports||[]).forEach(e=>{e.seen=true});reportFilters.onlyNew=false;render();$('#main h1')?.focus();
+     if(U.api)api('POST','/api/admin/entries/seen-all').catch(e=>toast(e.message))},
    'report-list'(){U.openReport=null;render();$('#main h1')?.focus()},
    'report-sort'(){const key=b.dataset.k;reportFilters.direction=reportFilters.sort===key?-reportFilters.direction:1;reportFilters.sort=key;render();document.getElementById('sort-'+key)?.focus()},
    'report-drill'(){Object.assign(reportFilters,{status:'',program:b.dataset.program||'',from:b.dataset.from,to:b.dataset.to});U.tab='review';U.openReport=null;render();scrollTo(0,0);$('#main h1')?.focus()},
@@ -1404,6 +1411,9 @@ async function loadAdmin(pub){
   if(currentScreen()==='admin')await loadAdminTabData(U.tab);
 }
 const refresh=async()=>{try{await loadPublic();if(U.user)await loadAdmin()}catch(e){toast(e.message)}render()};
+/* Opening a report marks it as seen for this staff member (shown straight away, saved in the background). */
+function markSeen(id){const e=(U.reports||[]).find(x=>x.id===id);if(!e||e.seen!==false)return;e.seen=true;
+  if(U.api)api('POST',`/api/admin/entries/${encodeURIComponent(id)}/seen`).catch(()=>{e.seen=false})}
 /* After a change, reload only the data that change touched, so staff on a slow connection wait for
    one round trip instead of all of Staff admin's data. Anything not listed here reloads everything. */
 const reloadInquiries=async()=>{S.inquiries=(await api('GET','/api/admin/inquiries')).map(q=>({...q,owner:q.owner||''}))};

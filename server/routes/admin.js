@@ -103,12 +103,12 @@ router.post('/staff/:id/reset-mfa', requireRole('admin'), wrap(async (req, res) 
 }));
 
 // ---------- field reports ----------
-router.get('/entries', wrap(async (req, res) => res.json(await entryList(req.query.status))));
-async function entryList(wanted) {
+router.get('/entries', wrap(async (req, res) => res.json(await entryList(req.query.status, req.session.staff.id))));
+async function entryList(wanted, staffId) {
   // ?status=recent gives the last 30 reports already reviewed, so a reviewer can change a decision.
   const status = ['pending', 'approved', 'rejected', 'recent', 'all'].includes(wanted) ? wanted : 'pending';
   const rows = await q(`
-    SELECT fe.entry_id, fe.client_id, p.code AS ref, COALESCE(pl.code, epl.code) AS pillar, fe.place_label, fe.activities, fe.updated_at IS NOT NULL AS edited, fe.entry_type AS type, to_char(fe.entry_date,'YYYY-MM-DD') AS date,
+    SELECT fe.entry_id, fe.client_id, p.code AS ref, to_char(fe.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"') AS sent, COALESCE(pl.code, epl.code) AS pillar, fe.place_label, fe.activities, fe.updated_at IS NOT NULL AS edited, fe.entry_type AS type, to_char(fe.entry_date,'YYYY-MM-DD') AS date,
       fe.latitude::float AS lat, fe.longitude::float AS lng, fe.note, COALESCE(su.full_name, fe.recorded_label) AS by, fe.review_status AS status, COALESCE(fe.post_to_stories, fe.review_status='approved') AS post_to_stories, fe.story_photo_id,
       (SELECT json_object_agg(m.code, em.value) FROM entry_metric em JOIN metric m USING (metric_id) WHERE em.entry_id=fe.entry_id) AS m,
       (SELECT json_agg(photo_id ORDER BY photo_id) FROM photo WHERE entry_id=fe.entry_id) AS photo_ids,
@@ -124,9 +124,18 @@ async function entryList(wanted) {
   const cf = ids.length ? await q(`SELECT c.conflict_id, c.entry_id, c.data, COALESCE(su.full_name,'Field staff') AS by, to_char(c.created_at,'YYYY-MM-DD HH24:MI') AS at
     FROM field_entry_conflict c LEFT JOIN staff_user su ON su.staff_id=c.staff_id WHERE c.resolved_at IS NULL AND c.entry_id = ANY($1::int[]) ORDER BY c.created_at`, [ids]) : [];
   const byEntry = {};
+  // Which of these this staff member has already opened. Reports sent before seen-tracking started,
+  // or before their account existed, count as seen.
+  const [seenRows, [cut]] = staffId ? await Promise.all([
+    q('SELECT entry_id FROM field_entry_seen WHERE staff_id=$1', [staffId]),
+    q(`SELECT GREATEST((SELECT setting_value::timestamptz FROM app_setting WHERE setting_key='field-report-seen-since'),
+      (SELECT created_at FROM staff_user WHERE staff_id=$1)) AS since`, [staffId]),
+  ]) : [[], [{}]];
+  const seen = new Set(seenRows.map(r => r.entry_id)), since = cut && cut.since ? new Date(cut.since) : null;
+  const isSeen = r => !staffId || seen.has(r.entry_id) || (since && new Date(r.sent) <= since);
   for (const c of cf) (byEntry[c.entry_id] ||= []).push({ id: c.conflict_id, by: c.by + ' (sent ' + c.at + ')', m: c.data.m || {}, note: c.data.note || '', date: c.data.date });
   return (rows.map(r => ({ conflict: byEntry[r.entry_id] ? [{ id: 'current', by: (r.by || 'Field staff') + ' (version on file)', m: Object.fromEntries(Object.entries(r.m || {}).map(([k, v]) => [k, +v])), note: r.note || '', date: r.date }, ...byEntry[r.entry_id]] : undefined,
-    id: 'E-' + r.entry_id, cid: r.client_id, ref: r.ref, placeLabel: r.place_label, activities: r.activities || [], edited: r.edited, pillar: r.pillar, type: r.type, date: r.date, lat: r.lat, lng: r.lng,
+    id: 'E-' + r.entry_id, cid: r.client_id, ref: r.ref, sent: r.sent, seen: isSeen(r), placeLabel: r.place_label, activities: r.activities || [], edited: r.edited, pillar: r.pillar, type: r.type, date: r.date, lat: r.lat, lng: r.lng,
     note: r.note, by: r.by, status: r.status, story: r.type === 'story', postToStories: r.post_to_stories, mapPhotoIds: r.map_photo_ids || [], storyPhotoId: r.story_photo_id, consentBy: r.given_by, child: r.is_child, guardian: r.guardian_name, people: r.people || [], approx: r.location_approx,
     m: Object.fromEntries(Object.entries(r.m || {}).map(([k, v]) => [k, +v])), photos: (r.photo_ids || []).map(id => `/api/admin/photo/${id}`) })));
 }
@@ -197,6 +206,19 @@ router.get('/photo/:id', wrap(async (req, res) => {
 }));
 
 // Only approved reports change the public site.
+// A staff member opened a report, or marked every report as seen. Only for their own "new" markers.
+router.post('/entries/seen-all', wrap(async (req, res) => {
+  await q(`INSERT INTO field_entry_seen (entry_id, staff_id) SELECT entry_id, $1 FROM field_entry WHERE entry_type<>'baseline'
+    ON CONFLICT DO NOTHING`, [req.session.staff.id]);
+  res.json({ ok: true });
+}));
+router.post('/entries/:id/seen', wrap(async (req, res) => {
+  const id = +String(req.params.id).replace(/\D/g, '');
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: 'Unknown report.' });
+  await q('INSERT INTO field_entry_seen (entry_id, staff_id) SELECT entry_id, $2 FROM field_entry WHERE entry_id=$1 ON CONFLICT DO NOTHING', [id, req.session.staff.id]);
+  res.json({ ok: true });
+}));
+
 router.post('/entries/:id/review', requireRole('editor'), wrap(async (req, res) => {
   const id = +String(req.params.id).replace(/\D/g, ''), decision = req.body.decision;
   // Review status is pending, approved or rejected; a reviewer can change it later (it's logged).
@@ -530,7 +552,7 @@ async function adminFirstLoad(req) {
   const s = req.session && req.session.staff;
   if (!s || !req.session.mfaPassed || !(RANK[s.role] >= RANK.viewer)) return null;
   const [reports, inquiries, staff, consents, applications, mission] = await Promise.all([
-    entryList('all'), inquiryList(), staffList(), consentList(), university.applicationList(req), contentArchive('mission'),
+    entryList('all', s.id), inquiryList(), staffList(), consentList(), university.applicationList(req), contentArchive('mission'),
   ]);
   return { reports, inquiries, staff, consents, applications, mission };
 }
