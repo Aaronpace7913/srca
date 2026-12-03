@@ -64,7 +64,7 @@ router.get('/staff', wrap(async (req, res) => res.json(await q('SELECT staff_id 
 // ---------- staff accounts (admins only) ----------
 // Admins can add people (including field-only accounts), change roles, turn accounts off,
 // and reset someone's two-step sign-in if they lose their phone.
-const ROLES = ['admin', 'editor', 'viewer', 'field'];
+const ROLES = ['admin', 'field'];
 router.get('/staff/all', requireRole('admin'), wrap(async (req, res) => res.json(await q(`
   SELECT s.staff_id AS id, s.full_name AS name, s.email, s.role, s.is_active AS active, (s.mfa_secret IS NOT NULL) AS mfa,
     (SELECT count(*)::int FROM staff_backup_code b WHERE b.staff_id=s.staff_id AND b.used_at IS NULL) AS "backupLeft",
