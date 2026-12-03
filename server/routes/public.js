@@ -13,7 +13,7 @@ const limits = require('../limits');
 
 // Approved reports in the shape the front end already understands.
 // Stories are only included when consent is active (and a guardian agreed for a child).
-router.get('/entries', wrap(async (req, res) => {
+async function publicEntries() {
   const rows = await q(`
     SELECT fe.entry_id, fe.client_id, p.code AS ref, COALESCE(pl.code, epl.code) AS pillar, fe.entry_type AS type, fe.place_label, fe.activities,
            to_char(fe.entry_date,'YYYY-MM-DD') AS date, fe.latitude AS lat, fe.longitude AS lng,
@@ -30,7 +30,7 @@ router.get('/entries', wrap(async (req, res) => {
     WHERE fe.review_status = 'approved'
     ORDER BY fe.entry_date DESC, fe.entry_id DESC`);
   const consentOk = r => r.given_by && !r.withdrawn_at && (!r.is_child || r.guardian_name);
-  res.json(rows
+  return (rows
     .filter(r => r.type !== 'story' || consentOk(r))
     .map(r => ({
       id: 'E-' + r.entry_id, cid: r.client_id, ref: r.ref, placeLabel: r.place_label, activities: r.activities || [], pillar: r.pillar, type: r.type, date: r.date,
@@ -41,7 +41,8 @@ router.get('/entries', wrap(async (req, res) => {
         ? `/api/public/photo/${r.story_photo_id}` : null,
       photos: consentOk(r) ? (r.photo_ids || []).map(id => `/api/public/photo/${id}`) : [],
     })));
-}));
+}
+router.get('/entries', wrap(async (req, res) => res.json(await publicEntries())));
 
 // A photo is only served if its report is approved and consent is active.
 router.get('/photo/:id', wrap(async (req, res) => {
@@ -82,7 +83,7 @@ async function publicSiteContent(){
 }
 
 // Words, contacts, documents and problems that staff manage in the admin site.
-router.get('/site', wrap(async (req, res) => {
+async function publicSite() {
   const [mission] = await q(`SELECT live_body FROM page_content WHERE content_key='mission'`);
   const [places, pillars, metrics] = await Promise.all([
     q(`SELECT p.code AS id, p.name, p.kind, pl.code AS pillar, p.hub, p.latitude::float AS lat,
@@ -92,7 +93,7 @@ router.get('/site', wrap(async (req, res) => {
     q('SELECT code, name FROM pillar ORDER BY pillar_id'),
     q('SELECT code, label FROM metric WHERE is_public ORDER BY metric_id'),
   ]);
-  res.json({
+  return {
     mission: mission?.live_body,
     content: await publicSiteContent(),
     map: { places, pillars, metrics, googleMaps },
@@ -104,8 +105,9 @@ router.get('/site', wrap(async (req, res) => {
       deadline::text AS deadline, featured FROM university_problem up JOIN pillar pl USING (pillar_id)
       WHERE is_open AND (deadline IS NULL OR deadline >= (now() AT TIME ZONE 'UTC')::date)
       ORDER BY featured DESC, problem_id`),
-  });
-}));
+  };
+}
+router.get('/site', wrap(async (req, res) => res.json(await publicSite())));
 
 // ---------- inquiry form ----------
 // Spam protection: a hidden "website" field bots fill in, plus a limit of 3 messages per minute per IP.
@@ -291,3 +293,6 @@ router.get('/rates', wrap(async (req, res) => {
 }));
 
 module.exports = router;
+// The page itself carries this data on first load, so visitors on slow 3G don't wait for extra requests.
+module.exports.publicEntries = publicEntries;
+module.exports.publicSite = publicSite;

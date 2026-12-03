@@ -804,11 +804,15 @@ button.google-cluster-item:is(:hover,:focus-visible){z-index:1;filter:none}
 </div></footer>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<style><%- include('screens/site-editor-style') %></style>
+<% if (staffCode) { %><style><%- include('screens/site-editor-style') %></style><% } %>
+<script data-boot>/* The public data for the first draw comes inside the page (see server/routes/screens.js). */
+let BOOT=<%- typeof boot!=='undefined'&&boot?boot:'null' %>,ME=<%- typeof me!=='undefined'&&me?me:'null' %>;</script>
 <script>
 /* Web addresses of the three sites (null when running on one address, e.g. localhost) */
 const SITE=<%- JSON.stringify(typeof site!=='undefined'?site:null) %>,SITEURLS=<%- JSON.stringify(typeof siteUrls!=='undefined'?siteUrls:null) %>;
 const SITE_EDIT=<%- JSON.stringify(typeof siteEditor!=='undefined'&&siteEditor) %>;
+/* Public pages on srcasolomon.org leave out the admin, field app and editor code so they load fast on slow phones. */
+const STAFF_CODE=<%- JSON.stringify(!!staffCode) %>;
 {
 /* =====================================================================
    DATA
@@ -1049,7 +1053,7 @@ document.addEventListener('click',event=>{
  toggle.setAttribute('aria-label',show?'Hide password':'Show password');
  toggle.querySelector('[data-password-slash]').toggleAttribute('hidden',!show);
 });
-<%- include('screens/admin') %><%- include('screens/field') %><%- include('screens/checklist') %>/* ============ INQUIRY CHAT ============ */
+<% if (staffCode) { %><%- include('screens/admin') %><%- include('screens/field') %><%- include('screens/checklist') %><% } %>/* ============ INQUIRY CHAT ============ */
 <%- include('screens/site-editor') %>
 document.addEventListener('input',e=>{if(e.target.id==='reply'&&U.open)(U.compose||={})[U.open]=e.target.value});
 setInterval(async()=>{if(!U.api||!U.user||U.role==='field'||document.hidden||currentScreen()!=='admin'||U.tab!=='inbox')return;
@@ -1194,6 +1198,7 @@ function render(){
   const entered=U.route!==r;U.route=r;
   if(SITEURLS||U.api)document.title=r==='home'?TITLES.home:(TITLES[r]||TITLES.home)+(r==='field'?'':' | Solomon Rise & Care');
   disposeGoogleMap();
+  if(!V[r]&&!STAFF_CODE){location.reload();return} /* this screen's code was left out of this page: load the full page */
   $('#main').innerHTML=V[r]();
   if(mode==='public')$('#foot').innerHTML=originalFooter;
   document.querySelectorAll('a[href]').forEach(link=>{
@@ -1336,7 +1341,8 @@ const api=async(method,url,body)=>{const r=await fetch(url,{method,headers:{'con
   const j=(r.headers.get('content-type')||'').includes('json')?await r.json():null;if(!r.ok){const e=new Error((j&&j.error)||({429:'Too many tries. Please wait 10 minutes and try again.',502:'The site is restarting. Please try again in a minute.',503:'The site is busy. Please try again in a minute.',504:'The connection is slow. Please try again.'}[r.status])||'Something went wrong. Please try again.');e.status=r.status;throw e}return j};
 const STAFF_IDS={};
 async function loadPublic(){
-  const [entries,site]=await Promise.all([api('GET','/api/public/entries'),api('GET','/api/public/site')]);
+  const boot=BOOT;BOOT=null; /* use the page's own copy once, then ask the server for fresh data */
+  const [entries,site]=boot?[boot.entries,boot.site]:await Promise.all([api('GET','/api/public/entries'),api('GET','/api/public/site')]);
   liveContent=site.content?.values||{};
   if(SITE_EDIT)editor.source={entries,site};
   MAP.data=site.map?{...site.map,entries}:null;
@@ -1346,14 +1352,16 @@ async function loadPublic(){
   S.problems=site.problems.map(p=>({...p,milestones:MS}));
   S.apps=[];
 }
-async function loadAdmin(){
+async function loadAdmin(pub){
   if(U.role==='field')return; /* field-only accounts use the field app, not Staff admin */
-  const [reports,inq,staff]=await Promise.all([api('GET','/api/admin/entries?status=all'),api('GET','/api/admin/inquiries'),api('GET','/api/admin/staff')]);
-  U.reports=reports;
-  /* Everything Staff admin shows comes from the database, so the live site never shows the demo's sample data. */
-  const [cons,apps,mission]=await Promise.all([
+  /* Everything Staff admin shows comes from the database, so the live site never shows the demo's sample data.
+     All requests go out at once, so a slow connection waits for one round trip instead of several. */
+  const [reports,inq,staff,cons,apps,mission]=await Promise.all([
+    api('GET','/api/admin/entries?status=all'),api('GET','/api/admin/inquiries'),api('GET','/api/admin/staff'),
     api('GET','/api/admin/consents'),api('GET','/api/admin/applications'),api('GET','/api/admin/content/mission'),
   ]);
+  if(pub)await pub; /* the public reports must be in before pending ones are added below */
+  U.reports=reports;
   S.consents=cons;S.apps=apps;S.page.mission={live:mission.live||S.page.mission.live,draft:mission.draft,history:mission.history};
   S.overrides=S.overrides||[];
   S.entries=S.entries.filter(e=>e.status==='approved').concat(reports.filter(e=>e.status==='pending'));
@@ -1409,6 +1417,7 @@ V.admin=()=>{if(!U.api)return _adminView();
   if(U.newCodes)return `<section class="band"><div class="wrap form" style="max-width:520px"><h1>You’re signed in</h1>${backupList(U.newCodes)}</div></section>`;
   if(U.user&&U.role==='field')return `<section class="band"><div class="wrap form" style="max-width:480px"><h1>Hi ${esc(U.user)}</h1><p>Your account is for the <b>field app</b>. Use it to send reports from the field.</p><a class="btn" href="${SITEURLS?SITEURLS.field+'/':'/field'}" style="width:100%;text-align:center">Open the field app</a>
    <div class="row" style="gap:10px;margin-top:14px"><button class="ghost" data-act="tab" data-tab="account">My sign-in</button><button class="ghost" data-act="logout">Log out</button></div>${U.tab==='account'?`<div style="margin-top:18px">${A.account()}</div>`:''}</div></section>`;
+  if(U.user&&U.adminLoading){const h=new Date().getHours();return `<section class="band"><div class="wrap"><h1>Good ${h<12?'morning':h<18?'afternoon':'evening'}, ${esc(String(U.user).split(' ')[0])}</h1><p class="lead-sm" role="status">Loading your reports and messages… On a slow connection this can take a few seconds.</p></div></section>`}
   if(U.user){rememberAdminTab();return _adminView();}
   askSignup();
   return `<section class="band"><div class="wrap form" style="max-width:440px"><h1>${U.step==='signup'?'Make a staff account':'Staff login'}</h1><p class="muted">For SR&amp;C staff and board. Donors don’t need an account.</p>
@@ -1442,7 +1451,7 @@ async function apiSync(manual){
      Step 2 sends their photos one at a time in the background. A dropped connection only
      repeats the photo it was on, and each photo has its own ID so it is never stored twice. */
   await mediaReady;
-  if(!U.user||!online()||!S.queue.length||U.syncing)return;U.syncing=true;
+  if(!STAFF_CODE||!U.user||!online()||!S.queue.length||U.syncing)return;U.syncing=true;
   const here=currentScreen()==='field';let sent=0,fix=0,conflicts=0;
   try{const todo=S.queue.filter(x=>!x.synced);
     if(todo.length){const r=await api('POST','/api/field/entries',{entries:todo.slice(0,20).map(({problem,problemDetail,photos,synced,...q})=>({...q,photosPending:(photos||[]).length,photoStart:q.photoStart||0}))});
@@ -1699,7 +1708,7 @@ const WHO='srca-who';
 const rememberWho=()=>{try{U.user?localStorage.setItem(WHO,JSON.stringify({name:U.user,role:U.role})):localStorage.removeItem(WHO)}catch{}};
 async function restoreStaff(){
   let me;
-  try{me=await api('GET','/api/auth/me')}
+  try{me=ME||await api('GET','/api/auth/me');ME=null} /* the page already says who is signed in on first load */
   catch(e){ /* no signal: trust the last sign-in on this phone, so the field app still opens offline */
     let last=null;try{last=JSON.parse(localStorage.getItem(WHO)||'null')}catch{}
     if(last){U.user=last.name;U.role=last.role}U.authChecked=last?true:'offline';throw e}
@@ -1722,13 +1731,20 @@ async function boot(){
   U.token=new URLSearchParams(location.search).get('c');
   if(!navigator.onLine)render();
   try{
-    await restoreStaff();
-    await loadPublic();
-    if(U.user)await loadAdmin();
+    /* Check who is signed in at the same time as loading the public data, and draw public pages
+       as soon as their data is here, so visitors on slow connections are not kept waiting. */
+    const who=restoreStaff();who.catch(()=>{});
+    const pub=loadPublic();pub.catch(()=>{});
+    if(!['admin','field','checklist'].includes(currentScreen())){await pub;render()}
+    else{await who;if(!U.user&&!U.newCodes)render()} /* nobody signed in: show the sign-in screen now */
+    await who;
+    if(U.user&&U.role!=='field'&&currentScreen()==='admin'){U.adminLoading=true;render()} /* greet staff while their data loads */
+    try{if(U.user)await loadAdmin(pub)}finally{U.adminLoading=false}
+    await pub;
   }catch(e){if(navigator.onLine)fail(e)}
   if(U.token){U.convLoading=true;loadConv()}
   api('GET','/api/public/rates').then(r=>{if(r.sbdPerUsd){U.fx=r.sbdPerUsd;if(currentScreen()==='involved')render()}}).catch(()=>{});
-  setInterval(()=>{if(S.queue.length&&online())apiSync()},15000);
+  setInterval(()=>{if(STAFF_CODE&&S.queue.length&&online())apiSync()},15000);
   addEventListener('online',async ()=>{
     try{if(!U.user)await restoreStaff();if(!MAP.data){await loadPublic();if(currentScreen()==='map')render()}await apiSync()}catch{}
   });
