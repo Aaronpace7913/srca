@@ -957,7 +957,18 @@ setInterval(async()=>{
  }catch{}
 },15000);
 /* Open a ticket straight from the link in a staff email (admin.srcasolomon.org/?ticket=Q-12) */
-const adminLandingTab=()=>currentScreen()==='admin'&&new URLSearchParams(location.search).get('tab')==='site'?'site':'today';
+const savedAdminTab=()=>document.cookie.match(/(?:^|;\s*)srca-admin-tab=([a-z]+)(?:;|$)/)?.[1];
+const adminLandingTab=()=>{
+ if(currentScreen()!=='admin')return 'today';
+ const params=new URLSearchParams(location.search);
+ if(params.get('ticket'))return 'inbox';
+ const tab=params.get('tab')||savedAdminTab();
+ return TABS.some(([key])=>key===tab)?tab:'today';
+};
+function rememberAdminTab(){
+ if(savedAdminTab()===U.tab||!TABS.some(([key])=>key===U.tab))return;
+ document.cookie=`srca-admin-tab=${U.tab}; Path=/; Max-Age=2592000; SameSite=Lax${location.protocol==='https:'?'; Secure':''}`;
+}
 U.tab=adminLandingTab();
 {const tk=new URLSearchParams(location.search).get('ticket');if(tk){U.tab='inbox';U.open=tk}}
 /* ============ PHOTO REEL ============ */
@@ -1238,7 +1249,7 @@ async function loadAdmin(){
   S.entries=S.entries.filter(e=>e.status==='approved').concat(reports.filter(e=>e.status==='pending'));
   S.inquiries=inq.map(q=>({...q,owner:q.owner||''}));
   STAFF.length=0;staff.forEach(s=>{STAFF.push(s.name);STAFF_IDS[s.name]=s.id});
-  if(U.tab==='site')await loadSiteHistory();
+  if(currentScreen()==='admin')await loadAdminTabData(U.tab);
 }
 const refresh=async()=>{try{await loadPublic();if(U.user)await loadAdmin()}catch(e){toast(e.message)}render()};
 const fail=e=>toast(e.message||'Something went wrong');
@@ -1288,7 +1299,7 @@ V.admin=()=>{if(!U.api)return _adminView();
   if(U.newCodes)return `<section class="band"><div class="wrap form" style="max-width:520px"><h1>You’re signed in</h1>${backupList(U.newCodes)}</div></section>`;
   if(U.user&&U.role==='field')return `<section class="band"><div class="wrap form" style="max-width:480px"><h1>Hi ${esc(U.user)}</h1><p>Your account is for the <b>field app</b>. Use it to send reports from the field.</p><a class="btn" href="${SITEURLS?SITEURLS.field+'/':'/field'}" style="width:100%;text-align:center">Open the field app</a>
    <div class="row" style="gap:10px;margin-top:14px"><button class="ghost" data-act="tab" data-tab="account">My sign-in</button><button class="ghost" data-act="logout">Log out</button></div>${U.tab==='account'?`<div style="margin-top:18px">${A.account()}</div>`:''}</div></section>`;
-  if(U.user)return _adminView();
+  if(U.user){rememberAdminTab();return _adminView();}
   askSignup();
   return `<section class="band"><div class="wrap form" style="max-width:440px"><h1>${U.step==='signup'?'Make a staff account':'Staff login'}</h1><p class="muted">For SR&amp;C staff and board. Donors don’t need an account.</p>
   ${signInBody()}</div></section>`};
@@ -1422,9 +1433,10 @@ document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.
   const H={
     approve:()=>{
       const card=b.closest('[data-report-review]');
-      const mapPhotoIds=Array.from(card.querySelectorAll('[data-map-photo]:checked'),input=>Number(input.dataset.mapPhoto));
-      const postToStories=card.querySelector('[data-post-story]')?.checked===true;
-      return api('POST',`/api/admin/entries/${i}/review`,{decision:'approved',mapPhotoIds,postToStories,storyPhotoId:Number(card.querySelector('[data-story-photo]')?.value)||null}).then(()=>toast('Approval and publishing choices saved'));
+      // The Today shortcut approves without selecting any photos or publishing a story.
+      const mapPhotoIds=Array.from(card?.querySelectorAll('[data-map-photo]:checked')||[],input=>Number(input.dataset.mapPhoto));
+      const postToStories=card?.querySelector('[data-post-story]')?.checked===true;
+      return api('POST',`/api/admin/entries/${i}/review`,{decision:'approved',mapPhotoIds,postToStories,storyPhotoId:Number(card?.querySelector('[data-story-photo]')?.value)||null}).then(()=>toast('Approval and publishing choices saved'));
     },
     reject:()=>api('POST',`/api/admin/entries/${i}/review`,{decision:'rejected'}).then(()=>toast('Marked as rejected. It stays off the public site.')),
     unreview:()=>api('POST',`/api/admin/entries/${i}/review`,{decision:'pending'}).then(()=>toast('Back to waiting for review')),
@@ -1448,7 +1460,13 @@ document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.
     withdraw:()=>api('POST',`/api/admin/consent/${i}/withdraw`).then(()=>toast('Consent withdrawn — removed from the public site')),
     csv:()=>{location.href='/api/admin/inquiries.csv'},
     logout:()=>api('POST','/api/auth/logout').then(()=>{U.user=null;U.role=null;U.siteHistory=null;U.metrics=null;S.apps=[];U.opportunities=[];U.universityStaff=[];U.uview=null;try{localStorage.removeItem(WHO)}catch{};U.step=null;U.signin=null;U.team=null;U.codesShown=null}),
-    tab:()=>b.dataset.tab==='metrics'?api('GET','/api/admin/metrics').then(r=>{U.metrics=r;U.tab='metrics';U.open=null;U.openReport=null}):b.dataset.tab==='updates'?loadNl().then(()=>{U.tab='updates';U.open=null;U.openReport=null}):b.dataset.tab==='audit'?api('GET','/api/admin/audit').then(r=>{S.audit=r;U.tab='audit';U.open=null;U.openReport=null}):['account','team','settings'].includes(b.dataset.tab)?loadSignin().then(()=>{U.tab='team';U.codesShown=null;U.open=null;U.openReport=null}):['site','content'].includes(b.dataset.tab)?(U.tab='site',U.open=null,U.openReport=null,loadSiteHistory()):null,
+    tab:async()=>{
+      const key=b.dataset.tab;
+      const tab=U.role==='field'?key:(TAB_ALIAS[key]||key);
+      await loadAdminTabData(tab);
+      U.tab=tab;U.open=null;U.openReport=null;
+      if(tab==='team'||tab==='account')U.codesShown=null;
+    },
     'site-history-action':()=>editFromSiteHistory(b.dataset.k,i),
     useBackup:()=>{U.useBackup=!U.useBackup},
     toSignup:()=>{U.step='signup'},toLogin:()=>{U.step=null;clearInterval(watchMail.t)},
@@ -1495,6 +1513,13 @@ async function signedIn(st){U.user=st.name;U.role=st.role;U.step=null;U.useBacku
   const inField=currentScreen()==='field';
   if(st.role==='field'){if(!U.back&&!inField)U.back='field'}else await loadAdmin();
   if(U.back&&!inField){const g=U.back;U.back=null;navigate(g)}else U.back=null;render();apiSync();loadMine(true)}
+async function loadAdminTabData(tab){
+ if(tab==='metrics')U.metrics=await api('GET','/api/admin/metrics');
+ if(tab==='updates')await loadNl();
+ if(tab==='audit'&&can('editor'))S.audit=await api('GET','/api/admin/audit');
+ if(tab==='team'||tab==='account')await loadSignin();
+ if(tab==='site')await loadSiteHistory();
+}
 async function loadNl(){try{U.nl=await api('GET','/api/admin/newsletters')}catch(e){U.nl=null;fail(e)}}
 function watchNl(){clearTimeout(watchNl.t);if(!(U.nl?.history||[]).some(h=>!h.done))return;watchNl.t=setTimeout(async()=>{if(U.tab!=='updates'||currentScreen()!=='admin')return;await loadNl();if(!document.activeElement?.closest('form[data-form="nlSend"]'))render();watchNl()},4000)}
 async function loadSignin(){try{U.signin=await api('GET','/api/auth/backup-codes')}catch(e){U.signin=null}
