@@ -310,7 +310,7 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-f]
   removevoice(){U.rp.voice=null;refreshF()},
   async rec(){if(U.rec){U.rec.stop();return}
    try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const r=new MediaRecorder(st,{audioBitsPerSecond:16000});const ch=[];r.ondataavailable=x=>ch.push(x.data);
-    r.onstop=()=>{st.getTracks().forEach(t=>t.stop());const fr=new FileReader();fr.onload=()=>{f.voice=fr.result;U.rec=null;refreshF()};fr.readAsDataURL(new Blob(ch,{type:r.mimeType}))};
+    r.onstop=()=>{st.getTracks().forEach(t=>t.stop());const fr=new FileReader();fr.onload=()=>{f.voice=fr.result;U.rec=null;refreshF()};fr.readAsDataURL(new Blob(ch,{type:ch.find(chunk=>chunk.size&&chunk.type)?.type||r.mimeType}))};
     r.start();U.rec=r;setTimeout(()=>{if(U.rec===r)r.stop()},90000);refreshF()}catch{toast('Microphone not available')}},
   cancel(){U.rp=null;U.tally=null;render();scrollTo(0,0)},
   save(){saveReport()},
