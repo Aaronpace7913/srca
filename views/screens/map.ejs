@@ -1,6 +1,6 @@
 /* Impact map. Program and report pins use the public API coordinates. */
 const PCOL={education:'#2E6FB0',needs:'#0E8F94',jobs:'#C8323E'};
-const MAP={data:null,filter:'',sel:null};
+const MAP={data:null,filter:'',sel:null,report:null};
 const mapBrowseScroll=new WeakMap();
 let mapBackAnimation;
 const mapPlace=id=>MAP.data?.places.find(p=>p.id===id);
@@ -9,16 +9,40 @@ const mapPillar=code=>MAP.data?.pillars.find(p=>p.code===code)?.name||'';
 const mapColor=code=>PCOL[code]||'#1A5E7A';
 const locationLabel=hub=>(hub||'').replace(/\b\w/g,c=>c.toUpperCase());
 const coordinateKey=p=>`${p.lat},${p.lng}`;
-const groupName=items=>[...new Set(items.map(p=>locationLabel(p.hub)).filter(Boolean))].join(' / ')||'Places at this location';
-const reportPins=()=>(MAP.data?.entries||[]).filter(e=>e.type!=='baseline'&&Number.isFinite(e.lat)&&Number.isFinite(e.lng)&&(!MAP.filter||e.pillar===MAP.filter));
-function placeGroups(){
- const groups=new Map();
- for(const p of mapPlaces()){
-  const key=coordinateKey(p);
-  if(!groups.has(key))groups.set(key,[]);
-  groups.get(key).push(p);
+const mapReport=id=>MAP.data?.entries.find(e=>e.id===id);
+const hasMapLocation=e=>Number.isFinite(e?.lat)&&Number.isFinite(e?.lng);
+const reportPins=()=>(MAP.data?.entries||[]).filter(e=>e.type!=='baseline'&&hasMapLocation(e)&&(!MAP.filter||e.pillar===MAP.filter));
+const mapClusterRadius=1609.344; // meters in one mile
+function mapDistance(a,b){
+ const radians=Math.PI/180;
+ const arc=Math.sin((b.lat-a.lat)*radians/2)**2+
+  Math.cos(a.lat*radians)*Math.cos(b.lat*radians)*Math.sin((b.lng-a.lng)*radians/2)**2;
+ return 2*6371008.8*Math.asin(Math.sqrt(Math.min(1,arc)));
+}
+function mapPinGroups(){
+ const pins=[
+  ...mapPlaces().filter(hasMapLocation).map(record=>({kind:'place',record})),
+  ...reportPins().map(record=>({kind:'report',record})),
+ ];
+ const groups=[];
+ // Keep each pin within a mile of its group's actual marker location.
+ // Add places first so reports nearby do not move an existing project marker.
+ for(const pin of pins){
+  let closest=null,distance=mapClusterRadius;
+  for(const group of groups){
+   const meters=mapDistance(group.position,pin.record);
+   if(meters<=mapClusterRadius&&(!closest||meters<distance)){closest=group;distance=meters}
+  }
+  if(closest)closest.items.push(pin);
+  else groups.push({position:pin.record,items:[pin]});
  }
  return groups;
+}
+function mapGroupCount(items){
+ const hasPlace=items.some(({kind})=>kind==='place');
+ // An unassigned report is a map item in its own right where no project is listed.
+ // At a listed project location, it remains accessible without inflating the service count.
+ return new Set(items.map(({kind,record})=>kind==='place'?record.id:record.ref||(!hasPlace&&record.id)).filter(Boolean)).size;
 }
 V.map=()=>`<section class="band" style="padding-top:clamp(18px,2.5vw,28px);padding-bottom:28px"><div class="wrap" style="max-width:1240px">
  <div class="maphead"><p class="eyebrow">Projects Map</p><h1 style="font-size:clamp(28px,3.4vw,40px);margin:0">See where we work</h1>
@@ -41,7 +65,7 @@ V.map=()=>`<section class="band" style="padding-top:clamp(18px,2.5vw,28px);paddi
    <div class="map-status" data-map-status role="status">${MAP.data?.googleMaps?'Loading Google Maps…':MAP.data?'Google Maps is unavailable. Browse places in the Explore places panel.':'Map data is unavailable. Reload to try again.'}</div>
   </div>
  </div>
- <p class="src">Program and business pins use their listed locations. Approved field reports add pins at their recorded locations.</p>
+ <p class="src">Nearby projects and reports share a numbered pin. Select the pin to see the projects and reports at that location.</p>
 </div></section>`;
 function placeList(items){
  if(!items.length)return `<p class="muted">${MAP.data?'No places in this focus area.':'Reload to see current places.'}</p>`;
@@ -53,7 +77,7 @@ function placeList(items){
 }
 const mapReportMetrics=e=>MAP.data.metrics.filter(({code})=>e.m[code]!=null).map(({code,label})=>`${contentNumber(code,e.m[code])} ${esc(label)}`).join(' · ');
 const mapReportCard=(e,interactive=false)=>{
- const canLocate=interactive&&MAP.data?.googleMaps&&Number.isFinite(e.lat)&&Number.isFinite(e.lng);
+ const canLocate=interactive&&MAP.data?.googleMaps&&hasMapLocation(e);
  return `<article class="map-report" ${canLocate?`data-locate-report="${esc(e.id)}"`:''} data-content-id="${esc(e.id.toLowerCase())}" data-removable="report-${esc(e.id.toLowerCase())}" data-removable-label="Field report">
   <header class="map-report-header"><span>${esc(e.placeLabel&&!mapPlace(e.ref)?e.placeLabel:'Field report')}</span><time data-content-protected datetime="${esc(e.date)}">${esc(e.date)}</time></header>
   ${canLocate?'<button type="button" class="sm ghost map-report-locate">Show on map</button>':''}
@@ -82,17 +106,36 @@ function placeCard(p){
  ${recent.length?`<section class="map-reports" aria-labelledby="latest-field-reports"><h3 id="latest-field-reports">Latest field reports</h3><p class="map-reports-intro">Recent updates recorded by field teams${recent.length>1?' · use the arrows to see more':''}.</p>${mapReportShow(recent)}</section>`:''}
  ${list.length>1?`<div class="row map-steps"><button type="button" class="sm ghost" data-mstep="-1">‹ Prev place</button><span class="muted">${i+1} of ${list.length}</span><button type="button" class="sm" data-mstep="1">Next place ›</button></div>`:''}</div>`;
 }
-/* A report at a place we don't list yet (its own pin on the map). */
-function showMapReport(e){
- MAP.sel=null;if(googleMapActive())refreshGooglePinSelection();
- const detail=$('[data-map-detail]');$('[data-map-browse]').hidden=true;detail.hidden=false;
+/* A report pin represents the recorded location, even when the report is linked to a listed place. */
+function renderMapReport(detail,e){
+ const title=mapPlace(e.ref)?.name||e.placeLabel||'Field report';
+ const pins=reportPins(),index=pins.findIndex(pin=>pin.id===e.id);
  detail.innerHTML=`<div class="map-detail-header"><button type="button" class="map-detail-back" data-mback aria-label="Back to places"><span aria-hidden="true"></span></button>
-  <h2 tabindex="-1" data-map-heading><span data-map-title>${esc(e.placeLabel||'Field report')}</span></h2></div><div data-map-detail-body>
-  <p class="map-place-meta"><span class="tag" style="background:${mapColor(e.pillar)};color:#fff">${esc(mapPillar(e.pillar)||'Field report')}</span></p>${mapReportCard(e)}</div>`;
- detail.scrollTop=0;setMapPanelExpanded(true);detail.querySelector('[data-map-heading]').focus();
+  <h2 tabindex="-1" data-map-heading><span data-map-title>${esc(title)}</span></h2></div><div data-map-detail-body>
+  <p class="map-place-meta"><span class="tag" style="background:${mapColor(e.pillar)};color:#fff">${esc(mapPillar(e.pillar)||'Field report')}</span></p>${mapReportCard(e)}
+  ${pins.length>1?`<div class="row map-steps"><button type="button" class="sm ghost" data-map-report-step="-1">‹ Prev report</button><span class="muted">${index>=0?`${index+1} of ${pins.length}`:''}</span><button type="button" class="sm" data-map-report-step="1">Next report ›</button></div>`:''}</div>`;
+}
+function showMapReport(e,{center=true}={}){
+ MAP.sel=null;MAP.report=e.id;
+ refreshMapPanel();setMapPanelExpanded(true);
+ if(googleMapActive()){
+  closeGoogleCluster();
+  refreshGooglePinSelection();
+  if(center)focusGooglePlace(e);
+ }
+ $('[data-map-detail] [data-map-heading]').focus({preventScroll:true});
+}
+function stepMapReport(direction){
+ const pins=reportPins();if(pins.length<2)return;
+ const current=mapReport(MAP.report),index=pins.findIndex(pin=>pin.id===MAP.report);
+ const next=pins[index<0?(direction>0?0:pins.length-1):(index+direction+pins.length)%pins.length];
+ showMapReport(next,{center:!current||coordinateKey(current)!==coordinateKey(next)});
 }
 function stepReport(show,dir){const slides=[...show.querySelectorAll('.rslide')],n=slides.length,i=((+show.dataset.i+dir)%n+n)%n;
  slides.forEach((s,j)=>s.hidden=j!==i);show.dataset.i=i;show.querySelector('[data-rpos]').textContent=`${i+1} of ${n}`;
+ const id=slides[i].querySelector('[data-locate-report]')?.dataset.locateReport;
+ const report=mapReport(id);
+ if(googleMapActive()&&hasMapLocation(report))focusGooglePlace(report);
  if(mapCanAnimate(slides[i]))slides[i].animate([{opacity:0,transform:`translateX(${dir*16}px)`},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rstep]');if(!b)return;stepReport(b.closest('[data-rshow]'),+b.dataset.rstep)});
 const mapCanAnimate=element=>!!element?.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -122,11 +165,12 @@ function setMapPanelExpanded(expanded){
 }
 function refreshMapPanel(){
  mapBackAnimation?.cancel();mapBackAnimation=null;
- const p=mapPlace(MAP.sel),detail=$('[data-map-detail]');
- $('[data-map-browse]').hidden=!!p;
- detail.hidden=!p;
+ const p=mapPlace(MAP.sel),report=mapReport(MAP.report),detail=$('[data-map-detail]');
+ $('[data-map-browse]').hidden=!!(p||report);
+ detail.hidden=!(p||report);
  if(SITE_EDIT)for(const key of editor.fields.keys())if(key.startsWith('map/detail-'))editor.fields.delete(key);
  if(p){detail.innerHTML=placeCard(p);detail.scrollTop=0;applySiteContent('map',detail,'map/detail-'+p.id)}
+ if(report){renderMapReport(detail,report);detail.scrollTop=0}
  if(SITE_EDIT&&editor.ready&&editor.view==='site')renderEditor();
 }
 function refreshMapBrowse(){
@@ -143,7 +187,7 @@ function selectPlace(id,{focus=false,source,fromCluster=false}={}){
  if(filterChanged){
   MAP.filter='';$('[data-mf]').value='';refreshMapBrowse();
  }
- MAP.sel=id;refreshMapPanel();setMapPanelExpanded(true);
+ MAP.sel=id;MAP.report=null;refreshMapPanel();setMapPanelExpanded(true);
  if(googleMapActive())selectGooglePlace(p,{fromCluster,filterChanged});
  if(!focus)return;
  const detail=$('[data-map-detail]'),heading=detail.querySelector('[data-map-heading]');
@@ -173,7 +217,7 @@ async function backToPlaces(){
   if(!detail.isConnected||detail.hidden||!detail.contains(body)||MAP.sel!==id)return;
  }
  const from=mapTitlePosition(detail.querySelector('[data-map-title]'));
- MAP.sel=null;refreshMapPanel();
+ MAP.sel=null;MAP.report=null;refreshMapPanel();
  if(googleMapActive())refreshGooglePinSelection();
  const pane=$('[data-map-browse]');
  if(mapBrowseScroll.has(pane))pane.scrollTop=mapBrowseScroll.get(pane);
@@ -188,6 +232,7 @@ function initMap(){
  const stage=$('#mapstage');if(!stage)return;
  applySiteContent('map',$('[data-map-list]'),'map/browse');
  if(!mapPlace(MAP.sel))MAP.sel=null;
+ if(!hasMapLocation(mapReport(MAP.report)))MAP.report=null;
  if(U.focus&&MAP.data){
   const id=U.focus;U.focus=null;
   if(mapPlace(id))selectPlace(id);
@@ -197,7 +242,7 @@ function initMap(){
 }
 document.addEventListener('change',e=>{
  if(!e.target.matches('[data-mf]'))return;
- MAP.filter=e.target.value;MAP.sel=null;
+ MAP.filter=e.target.value;MAP.sel=null;MAP.report=null;
  refreshMapBrowse();refreshMapPanel();
  closeGoogleCluster();
  if(googleMapActive())drawGooglePins();
@@ -206,24 +251,24 @@ document.addEventListener('click',e=>{
  if(!$('#mapstage'))return;
  const card=e.target.closest('[data-locate-report]');
  if(card&&!(e.target.closest('a,button,input,select,textarea,[contenteditable]')&&!e.target.closest('.map-report-locate'))){
-  const report=MAP.data?.entries.find(item=>item.id===card.dataset.locateReport);
-  if(report&&googleMapActive()){
-   selectGooglePlace(report,{});
-   showMapReport(report);
-  }
+  const report=mapReport(card.dataset.locateReport);
+  if(report&&googleMapActive())showMapReport(report);
   return;
  }
- const t=e.target.closest('[data-mlist],[data-mback],[data-mstep],[data-map-toggle]');if(!t)return;
+ const t=e.target.closest('[data-mlist],[data-mback],[data-mstep],[data-map-report-step],[data-map-toggle]');if(!t)return;
  if(t.dataset.mlist)selectPlace(t.dataset.mlist,{focus:true,source:t});
  else if(t.hasAttribute('data-mback'))backToPlaces();
  else if(t.dataset.mstep)stepPlace(+t.dataset.mstep,{focus:true});
+ else if(t.dataset.mapReportStep)stepMapReport(+t.dataset.mapReportStep);
  else if(t.hasAttribute('data-map-toggle'))setMapPanelExpanded(t.getAttribute('aria-expanded')!=='true');
 });
 document.addEventListener('keydown',e=>{
  const t=e.target;if(!$('#mapstage')||/INPUT|TEXTAREA|SELECT/.test(t.tagName)||t.closest?.('#googlemap'))return;
- if(e.key==='Escape'&&MAP.sel&&t.closest?.('#map-panel-content'))backToPlaces();
- if(t.closest?.('[data-map-detail]')&&MAP.sel&&['ArrowRight','ArrowLeft'].includes(e.key)){
-  stepPlace(e.key==='ArrowRight'?1:-1,{focus:true});
- }
+ if(e.key==='Escape'&&(MAP.sel||MAP.report)&&t.closest?.('#map-panel-content'))backToPlaces();
+ if(!t.closest?.('[data-map-detail]')||!['ArrowRight','ArrowLeft'].includes(e.key))return;
+ const direction=e.key==='ArrowRight'?1:-1,carousel=t.closest('[data-rshow]');
+ if(carousel){e.preventDefault();stepReport(carousel,direction)}
+ else if(MAP.report&&reportPins().length>1){e.preventDefault();stepMapReport(direction)}
+ else if(MAP.sel&&mapPlaces().length>1){e.preventDefault();stepPlace(direction,{focus:true})}
 });
 <%- include('google-map') %>

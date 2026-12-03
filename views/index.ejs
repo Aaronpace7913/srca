@@ -731,14 +731,9 @@ button.map-detail-back:hover,button.map-detail-back:focus-visible{background:var
 .map-steps{margin-top:12px;justify-content:space-between}
 .google-map{position:absolute;inset:0;visibility:hidden}
 .google-active .google-map{visibility:visible}
-.google-marker-dot{display:block;flex:none;width:12px;height:12px;border:2px solid #fff;border-radius:50%;box-shadow:0 1px 4px #0006}
-.google-marker-group{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;box-shadow:0 2px 6px #0006}
-.google-marker-group span{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fff;color:var(--ink);font-weight:800}
-.google-marker-group.is-selected{outline:3px solid var(--navy);outline-offset:2px}
 .google-cluster-spread{position:absolute;width:0;height:0;pointer-events:none;transform-origin:0 0}
 button.google-cluster-item{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;min-height:0;padding:0;border:0;background:transparent;pointer-events:auto}
-.google-cluster-dot{width:24px;height:24px;border:2px solid #fff;border-radius:50%;background:var(--focus-color);box-shadow:0 2px 5px #0006}
-.google-cluster-item:hover .google-cluster-dot,.google-cluster-item[aria-pressed="true"] .google-cluster-dot{outline:2px solid var(--navy);outline-offset:2px}
+.google-cluster-item:is(:hover,:focus-visible,[aria-pressed="true"]) .google-cluster-pin{filter:drop-shadow(0 0 3px var(--navy))}
 button.google-cluster-item:is(:hover,:focus-visible){z-index:1;filter:none}
 .google-cluster-label{position:absolute;bottom:calc(100% - 3px);left:50%;width:max-content;max-width:176px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);box-shadow:var(--shadow);text-align:left;line-height:1.2;pointer-events:none;opacity:0;transform:translate(-50%,5px) scale(.95);transform-origin:bottom center}
 .google-cluster-label>span{display:block;font-size:17px}

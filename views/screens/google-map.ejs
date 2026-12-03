@@ -2,6 +2,9 @@
 let googleLibraries, googleView, googleUnavailable=false;
 const googleMapActive=()=>!!googleView?.ready;
 const googlePosition=({lat,lng})=>({lat,lng});
+const googlePin=(view,pillar,options)=>new view.PinElement({
+ background:mapColor(pillar),borderColor:'#fff',glyphColor:'#fff',...options,
+});
 
 function loadGoogleLibraries(apiKey){
  if(googleLibraries)return googleLibraries;
@@ -79,7 +82,7 @@ async function initGoogleMap(stage){
     stage.classList.add('google-active');
     element.removeAttribute('aria-hidden');
     stage.querySelector('[data-map-status]').hidden=true;
-    const selected=mapPlace(MAP.sel);
+    const selected=mapReport(MAP.report)||mapPlace(MAP.sel);
     if(selected)focusGooglePlace(selected);
    }catch{failGoogleMap(view);}
   });
@@ -98,6 +101,7 @@ function selectGooglePlace(place,{fromCluster,filterChanged}){
  if(filterChanged)drawGooglePins();
  else refreshGooglePinSelection();
  if(!fromCluster)focusGooglePlace(place);
+ else googleView.map.setCenter(googlePosition(place));
 }
 
 function closeGoogleCluster(view=googleView){
@@ -108,42 +112,54 @@ function closeGoogleCluster(view=googleView){
  cluster.overlay.setMap(null);
 }
 
-function toggleGoogleCluster(view,key,items,marker){
- const alreadyOpen=view.cluster?.key===key;
+function mapPinTitle({kind,record}){
+ if(kind==='place')return record.name;
+ const name=mapPlace(record.ref)?.name||record.placeLabel||'Field report';
+ return `${name} · ${record.date}`;
+}
+function selectMapPin({kind,record},fromCluster=false){
+ if(kind==='place')selectPlace(record.id,{focus:true,fromCluster});
+ else showMapReport(record);
+}
+const isMapPinSelected=({kind,record})=>record.id===(kind==='place'?MAP.sel:MAP.report);
+
+function toggleGoogleCluster(view,group,marker){
+ const alreadyOpen=view.cluster?.group===group;
  closeGoogleCluster(view);
  if(alreadyOpen)return;
- const position=googlePosition(items[0]);
+ const {items}=group,position=googlePosition(group.position);
  const overlay=new view.OverlayView();
  const root=document.createElement('div');
  root.className='google-cluster-spread';
  root.setAttribute('role','group');
- root.setAttribute('aria-label',groupName(items));
+ root.setAttribute('aria-label','Projects and reports at this location');
  const radius=Math.max(60,26/Math.sin(Math.PI/items.length));
- for(const [i,place] of items.entries()){
+ for(const [i,item] of items.entries()){
   const angle=2*Math.PI*i/items.length-Math.PI/2;
-  const button=document.createElement('button'),dot=document.createElement('span');
+  const {record}=item,title=mapPinTitle(item);
+  const button=document.createElement('button'),pin=googlePin(view,record.pillar,{scale:.8});
   const label=document.createElement('span'),name=document.createElement('span'),focus=document.createElement('span');
-  const focusName=mapPillar(place.pillar)||'Other';
+  const focusName=mapPillar(record.pillar)||'Other';
   button.type='button';
   button.className='google-cluster-item';
-  button.dataset.placeId=place.id;
-  button.setAttribute('aria-label',`${place.name}, ${focusName}`);
-  button.setAttribute('aria-pressed',String(MAP.sel===place.id));
+  button.setAttribute('aria-label',`${title}, ${focusName}`);
+  button.setAttribute('aria-pressed',String(isMapPinSelected(item)));
   button.style.left=`${radius*Math.cos(angle)}px`;
   button.style.top=`${radius*Math.sin(angle)}px`;
-  button.style.setProperty('--focus-color',mapColor(place.pillar));
-  dot.className='google-cluster-dot';
+  button.style.setProperty('--focus-color',mapColor(record.pillar));
+  pin.classList.add('google-cluster-pin');
+  pin.setAttribute('aria-hidden','true');
   label.className='google-cluster-label';
   label.setAttribute('aria-hidden','true');
-  name.textContent=place.name;
+  name.textContent=title;
   focus.className='google-cluster-focus';
   focus.textContent=focusName;
   label.append(focus,name);
-  button.append(dot,label);
-  button.addEventListener('click',()=>selectPlace(place.id,{focus:true,fromCluster:true}));
+  button.append(pin,label);
+  button.addEventListener('click',()=>selectMapPin(item,true));
   root.append(button);
  }
- view.cluster={key,marker,overlay,root};
+ view.cluster={group,marker,overlay,root};
  marker.setAttribute('aria-expanded','true');
  overlay.onAdd=()=>{
   view.OverlayView.preventMapHitsFrom(root);
@@ -174,10 +190,10 @@ document.addEventListener('keydown',event=>{
 
 function refreshGooglePinSelection(){
  const view=googleView;
- view.pinSelectionUpdates.forEach(update=>update(MAP.sel));
- for(const button of view.cluster?.root.children||[]){
-  button.setAttribute('aria-pressed',String(button.dataset.placeId===MAP.sel));
- }
+ view.pinSelectionUpdates.forEach(update=>update());
+ view.cluster?.group.items.forEach((item,index)=>{
+  view.cluster.root.children[index].setAttribute('aria-pressed',String(isMapPinSelected(item)));
+ });
 }
 
 function drawGooglePins(){
@@ -192,34 +208,25 @@ function drawGooglePins(){
   view.markers.push(marker);
   return marker;
  };
- for(const report of reportPins()){
-  const dot=document.createElement('span');
-  dot.className='google-marker-dot';
-  dot.style.background=mapColor(report.pillar);
-  const title=mapPlace(report.ref)?.name||report.placeLabel||'Field report';
-  addMarker(googlePosition(report),`${title} · ${report.date}`,dot,()=>mapPlace(report.ref)?selectPlace(report.ref,{focus:true}):showMapReport(report),{anchorTop:'-50%',zIndex:0});
- }
- for(const [key,items] of placeGroups()){
-  const place=items[0];
+ for(const group of mapPinGroups()){
+  const {items,position}=group,[item]=items;
   if(items.length===1){
-   const pin=new view.PinElement({background:mapColor(place.pillar),borderColor:'#fff',glyphColor:'#fff'});
-   const marker=addMarker(googlePosition(place),place.name,pin,()=>selectPlace(place.id,{focus:true}),{zIndex:1});
-   view.pinSelectionUpdates.push(id=>{
-    const selected=place.id===id,zIndex=selected?3:1;
+   const pin=googlePin(view,position.pillar);
+   const marker=addMarker(googlePosition(position),mapPinTitle(item),pin,()=>selectMapPin(item),{zIndex:1});
+   view.pinSelectionUpdates.push(()=>{
+    const selected=isMapPinSelected(item),zIndex=selected?3:1;
     if(marker.zIndex===zIndex)return;
     marker.zIndex=zIndex;pin.scale=selected?1.2:1;
    });
    continue;
   }
-  const marker=document.createElement('span'),count=document.createElement('span');
-  marker.className='google-marker-group';
-  count.textContent=items.length;
-  marker.append(count);
-  const colors=[...new Set(items.map(p=>mapColor(p.pillar)))];
-  marker.style.background=`conic-gradient(${colors.map((color,i)=>`${color} ${100*i/colors.length}% ${100*(i+1)/colors.length}%`).join(',')})`;
-  const clusterMarker=addMarker(googlePosition(place),`${groupName(items)}: ${items.length} places`,marker,()=>toggleGoogleCluster(view,key,items,clusterMarker),{anchorTop:'-50%',zIndex:2});
+  const count=mapGroupCount(items),pillar=items.every(({record})=>record.pillar===position.pillar)?position.pillar:null;
+  const pin=googlePin(view,pillar,{glyphText:String(count),scale:1.25});
+  const clusterMarker=addMarker(googlePosition(position),`${count} ${count===1?'service':'services'} at this location`,pin,()=>toggleGoogleCluster(view,group,clusterMarker),{zIndex:2});
   clusterMarker.setAttribute('aria-expanded','false');
-  view.pinSelectionUpdates.push(id=>marker.classList.toggle('is-selected',items.some(place=>place.id===id)));
+  view.pinSelectionUpdates.push(()=>{
+   pin.scale=items.some(isMapPinSelected)?1.45:1.25;
+  });
  }
  refreshGooglePinSelection();
 }
