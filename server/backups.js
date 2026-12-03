@@ -13,7 +13,8 @@ async function status() {
   for await (const page of paginateDescribeDBSnapshots({ client }, { DBInstanceIdentifier: instance })) {
     for (const snapshot of page.DBSnapshots || []) {
       const createdAt = snapshot.SnapshotCreateTime?.toISOString();
-      if (snapshot.SnapshotType === 'automated' && snapshot.Status === 'available' && createdAt &&
+      if ((snapshot.SnapshotType === 'automated' || snapshot.SnapshotType === 'manual') &&
+          snapshot.Status === 'available' && createdAt &&
           (!lastBackup || createdAt > lastBackup)) {
         lastBackup = createdAt;
       }
