@@ -36,8 +36,41 @@ const businessMetrics=({month,businesses})=>{
    <tbody>${businesses.map(b=>`<tr><th scope="row">${esc(b.name)}</th>${columns.map(([key])=>`<td>${format(b[key])}</td>`).join('')}<td>${esc(b.date)}</td><td>${b.status==='pending'?'Awaiting review':'Approved'}</td></tr>`).join('')}</tbody></table></div>`
    :'<p>No business reports have synced this month.</p>'}`;
 };
+const budgetMoney=new Intl.NumberFormat('en',{style:'currency',currency:'SBD',currencyDisplay:'code'});
+const budgetValue=value=>value==null?'Not entered':budgetMoney.format(value);
+const budgetBalance=(planned,actual)=>{
+ if(planned==null||actual==null)return 'Not available';
+ const remaining=Math.round(Number(planned)*100)-Math.round(Number(actual)*100);
+ return budgetMoney.format(Math.abs(remaining)/100)+(remaining<0?' over budget':' remaining');
+};
+const budgetSummary=programs=>{
+ const total=key=>programs.some(p=>p[key]!=null)?programs.reduce((sum,p)=>sum+Math.round(Number(p[key]??0)*100),0)/100:null;
+ const planned=total('planned'),actual=total('actual');
+ const complete=programs.length>0&&programs.every(p=>p.planned!=null&&p.actual!=null);
+ return `<p><strong>Budget set:</strong> ${budgetValue(planned)} · <strong>Actual spending:</strong> ${budgetValue(actual)} · <strong>Balance:</strong> ${budgetBalance(complete?planned:null,actual)}</p>
+ ${complete?'':'<p class="muted">Totals include entered amounts. Enter zero when a program has no budget or spending.</p>'}`;
+};
+const monthlyBudget=({month,programs})=>`<section class="card" style="margin-top:24px">
+ <h2>Monthly Budget</h2>
+ <p class="muted">Track program costs such as water tanks, installation, and transport. Enter the total spent for each program for the selected month.</p>
+ <form data-form="budgetMonth" class="row">
+  <label for="budget-month">Budget month</label><input id="budget-month" type="month" name="month" required value="${esc(month)}">
+  <button class="sm ghost">View month</button>
+ </form>
+ <div data-budget-summary>${budgetSummary(programs)}</div>
+ ${programs.map(p=>`<form data-form="programBudget" data-program="${esc(p.code)}" data-month="${esc(month)}" style="margin-top:16px">
+  <h3 class="as-h4">${esc(p.name)}</h3>
+  ${can('editor')?`<div class="row" style="align-items:end">
+    <label>Budget set (SBD)<br><input type="number" name="planned" min="0" max="999999999999.99" step="0.01" value="${esc(p.planned??'')}"></label>
+    <label>Actual spending (SBD)<br><input type="number" name="actual" min="0" max="999999999999.99" step="0.01" value="${esc(p.actual??'')}"></label>
+    <button class="sm" aria-label="Save ${esc(p.name)} budget">Save</button>
+  </div><p role="status"></p>`:`<p>Budget set: ${budgetValue(p.planned)} · Actual spending: ${budgetValue(p.actual)}</p>`}
+  <p class="muted" data-budget-balance>${budgetBalance(p.planned,p.actual)}</p>
+ </form>`).join('')}
+ </section>`;
 A.metrics=()=>`<h1 tabindex="-1">Metrics</h1><div data-business-metrics>
- ${U.metrics?businessMetrics(U.metrics):'<p>Business metrics are available when connected to the server.</p>'}</div>`;
+ ${U.metrics?businessMetrics(U.metrics):'<p>Business metrics are available when connected to the server.</p>'}</div>
+ <div data-monthly-budget>${U.budget?monthlyBudget(U.budget):''}</div>`;
 
 /* "Today" = what needs a person, grouped so it's easy to see what to do first. Each row has its action. */
 function todo(){const T=[];const dis=can('editor')?'':'disabled';
