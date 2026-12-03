@@ -1086,9 +1086,11 @@ const actLabel=kindLabel; /* used by the admin review list */
 <% if (adminCode) { %><%- include('screens/admin') %><% } %><% if (fieldCode) { %><%- include('screens/field') %><% } %><% if (adminCode) { %><%- include('screens/checklist') %><% } %>/* ============ INQUIRY CHAT ============ */
 <%- include('screens/site-editor') %>
 document.addEventListener('input',e=>{if(e.target.id==='reply'&&U.open)(U.compose||={})[U.open]=e.target.value});
-setInterval(async()=>{if(!U.api||!U.user||U.role==='field'||document.hidden||currentScreen()!=='admin'||U.tab!=='inbox')return;
-  try{const inq=await api('GET','/api/admin/inquiries');const sig=x=>JSON.stringify(x.map(q=>[q.id,q.status,q.owner,q.thread.length]));
-    if(sig(inq)!==sig(S.inquiries)){const y=scrollY,f=document.activeElement&&document.activeElement.id;S.inquiries=inq.map(q=>({...q,owner:q.owner||''}));render();scrollTo(0,y);if(f)document.getElementById(f)?.focus()}}catch{}},15000);
+if(ADMIN_CODE){
+  setInterval(syncAdminQueues,15000);
+  document.addEventListener('visibilitychange',syncAdminQueues);
+  addEventListener('online',syncAdminQueues);
+}
 const metricsOpen=()=>U.api&&U.user&&U.role!=='field'&&!document.hidden&&currentScreen()==='admin'&&U.tab==='metrics';
 setInterval(async()=>{
  if(!metricsOpen())return;
@@ -1395,20 +1397,99 @@ async function loadAdmin(pub){
     api('GET','/api/admin/consents'),api('GET','/api/admin/applications'),api('GET','/api/admin/content/mission'),
   ]);
   if(pub)await pub; /* the public reports must be in before pending ones are added below */
-  U.reports=reports;
+  setAdminReports(reports);
   S.consents=cons;S.apps=apps;S.page.mission={live:mission.live||S.page.mission.live,draft:mission.draft,history:mission.history};
   S.overrides=S.overrides||[];
-  S.entries=S.entries.filter(e=>e.status==='approved').concat(reports.filter(e=>e.status==='pending'));
-  S.inquiries=inq.map(q=>({...q,owner:q.owner||''}));
+  S.inquiries=normalizeInquiries(inq);
   STAFF.length=0;staff.forEach(s=>{STAFF.push(s.name);STAFF_IDS[s.name]=s.id});
   if(currentScreen()==='admin')await loadAdminTabData(U.tab);
 }
 const refresh=async()=>{try{await loadPublic();if(U.user)await loadAdmin()}catch(e){toast(e.message)}render()};
 /* After a change, reload only the data that change touched, so staff on a slow connection wait for
    one round trip instead of all of Staff admin's data. Anything not listed here reloads everything. */
-const reloadInquiries=async()=>{S.inquiries=(await api('GET','/api/admin/inquiries')).map(q=>({...q,owner:q.owner||''}))};
+const normalizeInquiries=rows=>rows.map(q=>({...q,owner:q.owner||''}));
+function setAdminReports(reports){
+  U.reports=reports;
+  S.entries=S.entries.filter(e=>e.status==='approved').concat(reports.filter(e=>e.status==='pending'));
+}
+const reloadInquiries=async()=>{S.inquiries=normalizeInquiries(await api('GET','/api/admin/inquiries'))};
 const reloadReports=async()=>{const [reports]=await Promise.all([api('GET','/api/admin/entries?status=all'),loadPublic()]);
-  U.reports=reports;S.entries=S.entries.filter(e=>e.status==='approved').concat(reports.filter(e=>e.status==='pending'))};
+  setAdminReports(reports)};
+const adminQueuesVisible=()=>U.api&&U.user&&U.role!=='field'&&!U.adminLoading&&!SITE_EDIT&&
+  !document.hidden&&navigator.onLine&&currentScreen()==='admin'&&!!$('.admin-body');
+const dataChanged=(previous,next)=>JSON.stringify(previous)!==JSON.stringify(next);
+async function syncAdminQueues(){
+  if(syncAdminQueues.busy||!adminQueuesVisible())return;
+  syncAdminQueues.busy=true;
+  const staffId=U.staffId, inquiries=S.inquiries, reports=U.reports, consents=S.consents;
+  try{
+    const [inbox,field,consent]=await Promise.allSettled([
+      api('GET','/api/admin/inquiries'),api('GET','/api/admin/entries?status=all'),api('GET','/api/admin/consents'),
+    ]);
+    if(!adminQueuesVisible()||staffId!==U.staffId)return;
+    // A local action may have reloaded a list while these requests were in flight.
+    const nextInquiries=inbox.status==='fulfilled'&&normalizeInquiries(inbox.value);
+    const inboxChanged=nextInquiries&&S.inquiries===inquiries&&dataChanged(inquiries,nextInquiries);
+    const reportsChanged=field.status==='fulfilled'&&U.reports===reports&&dataChanged(reports,field.value);
+    const consentsChanged=consent.status==='fulfilled'&&S.consents===consents&&dataChanged(consents,consent.value);
+    if(inboxChanged)S.inquiries=nextInquiries;
+    if(reportsChanged)setAdminReports(field.value);
+    if(consentsChanged)S.consents=consent.value;
+    if(inboxChanged||reportsChanged||consentsChanged)paintAdminQueues(inboxChanged,reportsChanged||consentsChanged);
+  }finally{syncAdminQueues.busy=false}
+}
+function paintAdminQueues(inboxChanged,reportsChanged){
+  const countsNow=counts();
+  for(const tab of ['today','inbox','review']){
+    const button=$('.admin-side [data-tab="'+tab+'"]');
+    if(!button)continue;
+    const badge=button.querySelector('.count');
+    if(!countsNow[tab])badge?.remove();
+    else if(badge)badge.textContent=countsNow[tab];
+    else button.insertAdjacentHTML('beforeend','<span class="count">'+countsNow[tab]+'</span>');
+  }
+  const body=$('.admin-body');
+  const tab=U.tab;
+  if(tab!=='today'&&!(tab==='inbox'&&inboxChanged)&&!(tab==='review'&&reportsChanged&&!U.openReport))return;
+  const next=document.createElement('template');
+  next.innerHTML=A[tab]();
+  if(tab==='today')replaceQueueContents(body,next.innerHTML);
+  if(tab==='review'){
+    for(const selector of ['[data-live-report-count]','[data-live-report-rows]']){
+      replaceQueueContents(body.querySelector(selector),next.content.querySelector(selector)?.innerHTML);
+    }
+  }
+  if(tab==='inbox'){
+    const chat=body.querySelector('#chat');
+    if(chat){
+      const atBottom=chat.scrollHeight-chat.scrollTop-chat.clientHeight<60;
+      const previousTop=chat.scrollTop;
+      replaceQueueContents(chat,next.content.querySelector('#chat')?.innerHTML);
+      chat.scrollTop=atBottom?chat.scrollHeight:previousTop;
+      return;
+    }
+    const views=next.content.querySelector('[data-live-inquiry-views]');
+    for(const chip of body.querySelectorAll('[data-live-inquiry-views] .qchip')){
+      const update=views?.querySelector('[data-k="'+chip.dataset.k+'"]');
+      if(!update)continue;
+      chip.className=update.className;
+      chip.querySelector('b').textContent=update.querySelector('b').textContent;
+    }
+    replaceQueueContents(body.querySelector('[data-live-inquiry-list]'),next.content.querySelector('[data-live-inquiry-list]')?.innerHTML);
+  }
+}
+function replaceQueueContents(container,html){
+  if(!container||html===undefined||container.innerHTML===html)return;
+  const active=document.activeElement;
+  const keepFocus=active!==container&&container.contains(active);
+  container.innerHTML=html;
+  if(!keepFocus)return;
+  const replacement=active.id?document.getElementById(active.id):
+    [...container.querySelectorAll('button[data-act]')].find(button=>button.dataset.act===active.dataset.act&&
+      button.dataset.id===active.dataset.id&&button.dataset.tab===active.dataset.tab&&button.dataset.program===active.dataset.program&&
+      button.dataset.from===active.dataset.from&&button.dataset.to===active.dataset.to);
+  replacement?.focus({preventScroll:true});
+}
 const reloadConsents=async()=>{[S.consents]=await Promise.all([api('GET','/api/admin/consents'),reloadReports()])};
 const reloadApps=async()=>{S.apps=await api('GET','/api/admin/applications')};
 const RELOAD={sendMail:reloadInquiries,tkTake:reloadInquiries,tkLetGo:reloadInquiries,note:reloadInquiries,spam:reloadInquiries,accept:reloadInquiries,
