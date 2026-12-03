@@ -728,6 +728,19 @@ button.google-cluster-item:is(:hover,:focus-visible){z-index:1;filter:none}
 .acc-pane,.srcs{transition:opacity .16s ease}
 .tabs button{transition:color .2s,border-color .25s}
 .mtiles button{transition:border-color .2s,box-shadow .2s,transform .2s}.mtiles button:hover{transform:translateY(-2px)}
+/* First-visit staff walkthrough */
+.staff-tour-backdrop{position:fixed;inset:0;z-index:1000;background:rgb(10 22 27/.66)}
+.staff-tour-card{position:fixed;z-index:1002;right:max(18px,calc((100vw - 1120px)/2));bottom:22px;width:min(430px,calc(100vw - 36px));padding:24px;background:var(--bg);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 60px rgb(0 0 0/.32);color:var(--ink)}
+.staff-tour-card h2{font-size:25px;margin:5px 0 10px}
+.staff-tour-card p{margin:0 0 16px}
+.staff-tour-card .tour-progress{font-size:13px;color:var(--mute);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.staff-tour-actions{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.staff-tour-actions .tour-next{margin-left:auto}
+.staff-tour-card button{min-height:42px}
+.tour-highlight{position:relative!important;z-index:1001!important;outline:3px solid var(--gold)!important;outline-offset:3px!important;box-shadow:0 0 0 9999px rgb(10 22 27/.66)!important;border-radius:10px}
+.admin-tools{display:grid;gap:8px;margin-top:10px}
+@media(max-width:560px){.staff-tour-card{left:12px;right:12px;bottom:12px;width:auto;padding:20px}.staff-tour-card h2{font-size:22px}}
+@media(prefers-reduced-motion:reduce){.staff-tour-card{scroll-behavior:auto}}
 </style>
 </head>
 <body<% if (screen === "field") { %> class="fieldmode"<% } %>>
@@ -820,8 +833,58 @@ function fresh(){
 let S;try{S=JSON.parse(localStorage.getItem(STORE))||fresh()}catch{S=fresh()}
 S.site=S.site||{contacts:[],board:[],docs:[],spend:[],spendNote:''};
 /* UI-only state (not saved) */
-const U={role:null,user:null,mfa:false,tab:'today',open:null,f:{type:'',status:'',pillar:'',owner:''},focus:null,prefill:'',airplane:false,rp:null,tally:null,lang:'en',me:null,rec:null};
+const U={role:null,user:null,staffId:null,mfa:false,tab:'today',open:null,f:{type:'',status:'',pillar:'',owner:''},focus:null,prefill:'',airplane:false,rp:null,tally:null,lang:'en',me:null,rec:null};
 const STAFF=['Mele (Partnerships)','John (Programs)','Grace (Finance)'];
+/* First-time orientation for staff. Completion is saved per staff account on this browser,
+   and the guide can be replayed from the admin sidebar at any time. */
+const STAFF_TOUR=[
+  {target:'.admin-side',title:'Welcome to Staff admin',copy:'This is the staff workspace for Solomon Rise & Care. Use this guide to find the main areas and learn where to start.'},
+  {target:'[data-tour="account"]',title:'Your account and access',copy:()=>`You are signed in as ${U.user||'staff'} with the ${U.role||'staff'} role. Your role controls which actions you can take; the server checks access whenever you open staff data.`},
+  {target:'[data-tour="navigation"]',title:'Find your way around',copy:'The left menu opens Today, Inquiries, Field Reports, Metrics, University, the Website editor, and more. Some actions are available only to specific roles.'},
+  {target:'[data-tour-item="today"]',title:'Start with Today',copy:'Today collects work that needs attention, such as reports waiting for review, new inquiries, or applications to score.'},
+  {target:'[data-tour-item="inbox"]',title:'Reply to inquiries',copy:'Open Inquiries to read messages and reply to donors. Conversations stay linked to their original inquiry.'},
+  {target:'[data-tour-item="review"]',title:'Review field reports',copy:'Field Reports are submitted by staff in the field. Review the details and consent before approving anything for the public site.'},
+  {target:'[data-tour-item="site"]',title:'Update the public website',copy:'Website editor changes are saved as drafts. Editors and admins review and publish changes so a draft does not go live by accident.'},
+  {target:'[data-tour-item="university"]',title:'Review university projects',copy:'University shows applications and project submissions for staff to review.'},
+  {target:'[data-tour-item="team"]',title:'Manage staff access',copy:()=>U.role==='admin'?'Admins can manage staff accounts and roles here. Give each person only the access they need.':'Team & account includes your sign-in settings. Staff account management is available to admins.'}
+];
+function staffTourKey(){return 'srca-admin-tour-v1-'+String(U.staffId||U.user||'staff').toLowerCase()}
+function closeStaffTour(markComplete=true){
+  document.querySelectorAll('.tour-highlight').forEach(el=>el.classList.remove('tour-highlight'));
+  document.getElementById('staff-tour')?.remove();document.querySelector('.staff-tour-backdrop')?.remove();
+  if(markComplete&&U.tourKey)try{localStorage.setItem(U.tourKey,'done')}catch{}
+  U.tourKey=null;U.tourIndex=null
+}
+function renderStaffTour(){
+  document.querySelectorAll('.tour-highlight').forEach(el=>el.classList.remove('tour-highlight'));
+  const step=U.tourSteps[U.tourIndex],target=document.querySelector(step.target);
+  if(target){target.classList.add('tour-highlight');target.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+  document.getElementById('staff-tour')?.remove();
+  const card=document.createElement('section');card.id='staff-tour';card.className='staff-tour-card';card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-labelledby','staff-tour-title');card.setAttribute('aria-describedby','staff-tour-copy');card.tabIndex=-1;
+  const copy=typeof step.copy==='function'?step.copy():step.copy;
+  card.innerHTML=`<div class="tour-progress">Step ${U.tourIndex+1} of ${U.tourSteps.length}</div><h2 id="staff-tour-title">${step.title}</h2><p id="staff-tour-copy">${copy}</p><div class="staff-tour-actions"><button type="button" class="ghost sm" data-tour-action="skip">Skip tour</button>${U.tourIndex?'<button type="button" class="ghost sm" data-tour-action="previous">Previous</button>':''}<button type="button" class="tour-next" data-tour-action="next">${U.tourIndex===U.tourSteps.length-1?'Finish':'Next'}</button></div>`;
+  const backdrop=document.createElement('div');backdrop.className='staff-tour-backdrop';backdrop.setAttribute('aria-hidden','true');
+  document.body.append(backdrop,card);card.querySelector('[data-tour-action="next"]').focus()
+}
+function startStaffTour(force=false){
+  if(!U.api||!U.user||U.role==='field'||currentScreen()!=='admin')return;
+  U.tourKey=staffTourKey();
+  if(!force){try{if(localStorage.getItem(U.tourKey))return}catch{}}
+  U.tourSteps=U.role==='admin'?STAFF_TOUR:STAFF_TOUR.filter(step=>step.target!=='[data-tour-item="team"]');
+  U.tourIndex=0;renderStaffTour()
+}
+document.addEventListener('click',event=>{
+  const launch=event.target.closest('[data-tour-start]');
+  if(launch){event.preventDefault();startStaffTour(true);return}
+  const action=event.target.closest('[data-tour-action]')?.dataset.tourAction;
+  if(!action||U.tourIndex==null)return;
+  event.preventDefault();
+  if(action==='skip'){closeStaffTour();return}
+  if(action==='previous'){U.tourIndex=Math.max(0,U.tourIndex-1);renderStaffTour();return}
+  if(U.tourIndex>=U.tourSteps.length-1){closeStaffTour();return}
+  U.tourIndex++;renderStaffTour()
+});
+document.addEventListener('keydown',event=>{if(U.tourIndex==null)return;if(event.key==='Escape'){event.preventDefault();closeStaffTour()}else if(event.key==='ArrowRight'){event.preventDefault();if(U.tourIndex<U.tourSteps.length-1){U.tourIndex++;renderStaffTour()}else closeStaffTour()}else if(event.key==='ArrowLeft'&&U.tourIndex>0){event.preventDefault();U.tourIndex--;renderStaffTour()}else if(event.key==='Tab'){const card=document.getElementById('staff-tour'),items=[...card.querySelectorAll('button:not([disabled])')],first=items[0],last=items[items.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}}});
 /* Photos and voice recordings waiting to send are kept in IndexedDB, which can hold far more than
    localStorage (about 5 MB). The rest of the report stays in localStorage. Nothing is dropped: if
    IndexedDB isn't available, everything stays in localStorage as before. */
@@ -1509,10 +1572,10 @@ function afterCheck(r){clearInterval(watchMail.t);if(r.backupCodes){U.newCodes=r
 /* While the "check your email" screen is open, ask every few seconds whether the button in the email was tapped */
 function watchMail(){clearInterval(watchMail.t);watchMail.t=setInterval(async()=>{if(U.step!=='email'||document.hidden)return;
   try{const tr=document.querySelector('form[data-form=mfa] [name=trust]'),r=await api('POST','/api/auth/mfa/check',{trust:tr?tr.checked:true});if(r.approved){toast('You’re signed in');afterCheck(r)}}catch(e){}},4000)}
-async function signedIn(st){U.user=st.name;U.role=st.role;U.step=null;U.useBackup=false;U.tab=adminLandingTab();rememberWho();
+async function signedIn(st){U.user=st.name;U.staffId=st.id;U.role=st.role;U.step=null;U.useBackup=false;U.tab=adminLandingTab();rememberWho();
   const inField=currentScreen()==='field';
   if(st.role==='field'){if(!U.back&&!inField)U.back='field'}else await loadAdmin();
-  if(U.back&&!inField){const g=U.back;U.back=null;navigate(g)}else U.back=null;render();apiSync();loadMine(true)}
+  if(U.back&&!inField){const g=U.back;U.back=null;navigate(g)}else U.back=null;render();startStaffTour();apiSync();loadMine(true)}
 async function loadAdminTabData(tab){
  if(tab==='metrics')U.metrics=await api('GET','/api/admin/metrics');
  if(tab==='updates')await loadNl();
@@ -1536,6 +1599,7 @@ async function restoreStaff(){
   U.authChecked=true;
   if(me.staff&&me.backupCodes){U.newCodes=me.backupCodes;U.pendingStaff=me.staff;U.user=null;U.role=null;return}
   U.user=me.staff?.name||null;
+  U.staffId=me.staff?.id||null;
   U.role=me.staff?.role||null;
   rememberWho();
 }
@@ -1562,6 +1626,7 @@ async function boot(){
     try{if(!U.user)await restoreStaff();if(!MAP.data){await loadPublic();if(currentScreen()==='map')render()}await apiSync()}catch{}
   });
   render();
+  startStaffTour();
 }
 document.addEventListener('click',ev=>{
   const link=ev.target.closest('a[data-screen-link]');
