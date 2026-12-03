@@ -128,6 +128,17 @@ app.use((req, res, next) => {
 // Rate limits for the whole API (see server/limits.js), on top of the tighter limits on sign-in and forms.
 const limits = require('./server/limits');
 app.use('/api', limits.api);
+// Staff permissions can change while a browser still holds a valid session.
+app.use('/api', (req, res, next) => {
+  const staff = req.session.staff;
+  if (!staff) return next();
+  q('SELECT role FROM staff_user WHERE staff_id=$1 AND is_active', [staff.id]).then(([current]) => {
+    if (!current) return req.session.regenerate(next);
+    if (staff.role !== current.role) req.session.staff = { ...staff, role: current.role };
+    next();
+  }).catch(next);
+});
+
 app.use('/api/field', (req, res, next) => (req.method === 'GET' ? next() : limits.field(req, res, next)));
 app.use('/api/admin', (req, res, next) => (req.method === 'GET' ? next() : limits.staffWrites(req, res, next)));
 app.use('/api/auth', require('./server/routes/auth'));
