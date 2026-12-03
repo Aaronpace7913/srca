@@ -946,6 +946,16 @@ document.addEventListener('input',e=>{if(e.target.id==='reply'&&U.open)(U.compos
 setInterval(async()=>{if(!U.api||!U.user||U.role==='field'||document.hidden||currentScreen()!=='admin'||U.tab!=='inbox')return;
   try{const inq=await api('GET','/api/admin/inquiries');const sig=x=>JSON.stringify(x.map(q=>[q.id,q.status,q.owner,q.thread.length]));
     if(sig(inq)!==sig(S.inquiries)){const y=scrollY,f=document.activeElement&&document.activeElement.id;S.inquiries=inq.map(q=>({...q,owner:q.owner||''}));render();scrollTo(0,y);if(f)document.getElementById(f)?.focus()}}catch{}},15000);
+const metricsOpen=()=>U.api&&U.user&&U.role!=='field'&&!document.hidden&&currentScreen()==='admin'&&U.tab==='metrics';
+setInterval(async()=>{
+ if(!metricsOpen())return;
+ try{
+  const next=await api('GET','/api/admin/metrics');
+  if(!metricsOpen()||JSON.stringify(next)===JSON.stringify(U.metrics))return;
+  U.metrics=next;
+  $('#main [data-business-metrics]').innerHTML=businessMetrics(next);
+ }catch{}
+},15000);
 /* Open a ticket straight from the link in a staff email (admin.srcasolomon.org/?ticket=Q-12) */
 const adminLandingTab=()=>currentScreen()==='admin'&&new URLSearchParams(location.search).get('tab')==='site'?'site':'today';
 U.tab=adminLandingTab();
@@ -1437,8 +1447,8 @@ document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.
     accept:()=>{const x=S.inquiries.find(z=>z.id===i),t=triage(x);return api('PATCH',`/api/admin/inquiries/${i}`,{type:t.type,...(STAFF_IDS[t.owner]?{owner:STAFF_IDS[t.owner]}:{}),...(t.spam?{status:'Closed',spam:true}:{})}).then(()=>toast('AI suggestion used'))},
     withdraw:()=>api('POST',`/api/admin/consent/${i}/withdraw`).then(()=>toast('Consent withdrawn — removed from the public site')),
     csv:()=>{location.href='/api/admin/inquiries.csv'},
-    logout:()=>api('POST','/api/auth/logout').then(()=>{U.user=null;U.role=null;U.siteHistory=null;S.apps=[];U.opportunities=[];U.universityStaff=[];U.uview=null;try{localStorage.removeItem(WHO)}catch{};U.step=null;U.signin=null;U.team=null;U.codesShown=null}),
-    tab:()=>b.dataset.tab==='updates'?loadNl().then(()=>{U.tab='updates';U.open=null;U.openReport=null}):b.dataset.tab==='audit'?api('GET','/api/admin/audit').then(r=>{S.audit=r;U.tab='audit';U.open=null;U.openReport=null}):['account','team','settings'].includes(b.dataset.tab)?loadSignin().then(()=>{U.tab='team';U.codesShown=null;U.open=null;U.openReport=null}):['site','content'].includes(b.dataset.tab)?(U.tab='site',U.open=null,U.openReport=null,loadSiteHistory()):null,
+    logout:()=>api('POST','/api/auth/logout').then(()=>{U.user=null;U.role=null;U.siteHistory=null;U.metrics=null;S.apps=[];U.opportunities=[];U.universityStaff=[];U.uview=null;try{localStorage.removeItem(WHO)}catch{};U.step=null;U.signin=null;U.team=null;U.codesShown=null}),
+    tab:()=>b.dataset.tab==='metrics'?api('GET','/api/admin/metrics').then(r=>{U.metrics=r;U.tab='metrics';U.open=null;U.openReport=null}):b.dataset.tab==='updates'?loadNl().then(()=>{U.tab='updates';U.open=null;U.openReport=null}):b.dataset.tab==='audit'?api('GET','/api/admin/audit').then(r=>{S.audit=r;U.tab='audit';U.open=null;U.openReport=null}):['account','team','settings'].includes(b.dataset.tab)?loadSignin().then(()=>{U.tab='team';U.codesShown=null;U.open=null;U.openReport=null}):['site','content'].includes(b.dataset.tab)?(U.tab='site',U.open=null,U.openReport=null,loadSiteHistory()):null,
     'site-history-action':()=>editFromSiteHistory(b.dataset.k,i),
     useBackup:()=>{U.useBackup=!U.useBackup},
     toSignup:()=>{U.step='signup'},toLogin:()=>{U.step=null;clearInterval(watchMail.t)},
@@ -1451,7 +1461,7 @@ document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.
     staffOff:()=>api('PATCH',`/api/admin/staff/${i}`,{active:b.dataset.on==='1'}).then(()=>loadSignin()),
     sync:()=>apiSync(),
   };
-  if(!H[a]||(a==='tab'&&!['audit','account','team','settings','site','content','updates'].includes(b.dataset.tab)))return;
+  if(!H[a]||(a==='tab'&&!['audit','account','team','settings','site','content','updates','metrics'].includes(b.dataset.tab)))return;
   ev.preventDefault();ev.stopImmediatePropagation();
   try{
    await H[a]();

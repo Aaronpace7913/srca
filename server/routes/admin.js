@@ -128,6 +128,30 @@ router.get('/entries', wrap(async (req, res) => {
     m: Object.fromEntries(Object.entries(r.m || {}).map(([k, v]) => [k, +v])), photos: (r.photo_ids || []).map(id => `/api/admin/photo/${id}`) })));
 }));
 
+// Business reports are monthly snapshots. Keep the latest synced report for each location.
+router.get('/metrics', wrap(async (req, res) => {
+  const [{ month }] = await q("SELECT to_char(now() AT TIME ZONE 'Pacific/Guadalcanal', 'YYYY-MM') AS month");
+  const businesses = await q(`
+    WITH latest AS (
+      SELECT DISTINCT ON (fe.place_id, CASE WHEN fe.place_id IS NULL THEN lower(trim(fe.place_label)) END)
+        fe.entry_id, COALESCE(p.name, fe.place_label) AS name, fe.review_status AS status, fe.entry_date AS date
+      FROM field_entry fe LEFT JOIN place p ON p.place_id=fe.place_id
+      WHERE fe.entry_type='business' AND fe.review_status IN ('pending', 'approved')
+        AND fe.entry_date >= $1::date AND fe.entry_date < $1::date + interval '1 month'
+      ORDER BY fe.place_id, CASE WHEN fe.place_id IS NULL THEN lower(trim(fe.place_label)) END,
+        fe.entry_date DESC, COALESCE(fe.updated_at, fe.created_at) DESC, fe.entry_id DESC
+    )
+    SELECT latest.name, latest.status, to_char(latest.date, 'YYYY-MM-DD') AS date,
+      MAX(em.value) FILTER (WHERE m.code='employees')::float AS employees,
+      MAX(em.value) FILTER (WHERE m.code='hours')::float AS hours,
+      MAX(em.value) FILTER (WHERE m.code='revenue')::float AS revenue
+    FROM latest LEFT JOIN entry_metric em ON em.entry_id=latest.entry_id
+    LEFT JOIN metric m ON m.metric_id=em.metric_id
+    GROUP BY latest.entry_id, latest.name, latest.status, latest.date ORDER BY latest.name, latest.entry_id
+  `, [month + '-01']);
+  res.set('Cache-Control', 'no-store').json({ month, businesses });
+}));
+
 router.get('/photo/:id', wrap(async (req, res) => {
   const [p] = await q('SELECT mime_type, data FROM photo WHERE photo_id=$1', [+req.params.id || 0]);
   if (!p) return res.status(404).end();
