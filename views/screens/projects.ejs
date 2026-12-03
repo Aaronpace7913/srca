@@ -1,7 +1,9 @@
 /* ============ UNIVERSITY PROJECT BOARD ============ */
+/* The list and detail view use the same challenge data. U.prob tells us which challenge is open. */
 /* Rubric reviewers use (same four questions the challenges are judged on), 1-5 each, 14+ of 20 is approved. */
 const RUBRIC=[['Real impact','Real impact on a real person','Names a specific person and shows how their life is better.'],['Local fit','Fit with local conditions','Works with cheap phones, spotty data and power, local language and cost.'],['Sustainability & jobs','Sustainability and jobs','Pays its own way and creates local jobs or income.'],['Feasibility','Feasibility for SR&C to support','SR&C or Orchard Charities could realistically help launch it.']];
 const chDetails=u=>u.details||{};
+/* One card gives the title and the quick facts; clicking it opens the complete brief. */
 const challengeCard=u=>{const d=chDetails(u);return `<article class="ch-card${u.featured?' featured':''}" data-content-id="${esc(u.id)}"><div class="ch-top"><span class="tag">${esc(P[u.pillar]||'')}</span>${u.featured?'<span class="tag ok">Featured</span>':''}${d.deadline?`<span class="tag warn">${esc(d.deadline)}</span>`:''}</div>
  <h2 class="as-h3">${esc(u.title)}</h2><p>${esc(u.why)}</p><button class="${u.featured?'':'ghost '}sm" data-act="prob-open" data-id="${esc(u.id)}">Read the challenge &amp; respond →</button></article>`};
 const challengePage=u=>{const d=chDetails(u);return pageHead('University project board',esc(u.title),esc(u.why))+`<section class="band"><div class="wrap ch-page">
@@ -26,7 +28,8 @@ V.projects=()=>{const u=U.prob&&S.problems.find(p=>p.id===U.prob);if(u)return ch
 <div class="ch-grid">${S.problems.map(challengeCard).join('')||'<p class="muted">No open challenges right now. Check back soon.</p>'}</div>
 ${fundedTeams()}</div></section>`};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act="prob-open"],[data-act="prob-back"]');if(!b)return;e.preventDefault();U.prob=b.dataset.act==='prob-open'?b.dataset.id:null;render();scrollTo(0,0);$('#main h1')?.focus?.()});
-/* Read the chosen file as base64 so it can travel with the rest of the form. */
+/* Read the chosen document as a data URL so it can travel with the rest of the application form.
+   The server still checks its type, size, and contents when the form is submitted. */
 const readFile=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result));r.onerror=()=>no(new Error('Could not read that file.'));r.readAsDataURL(f)});
 const fundedTeams=()=>{const a=S.apps.filter(x=>x.status==='Approved');return `<div class="steps" style="margin-top:32px">${[['Respond','Pick a challenge and send a 1–2 page response.'],['Scored','Reviewers score real impact, local fit, sustainability and jobs, and feasibility.'],['Funded at milestones','Each milestone ends with a progress report, then the next payment is released.']].map(([t,d],i)=>`<div><p class="eyebrow">Step ${i+1}</p><h2 class="as-h3">${t}</h2><p>${d}</p></div>`).join('')}</div>
 ${a.length?`<h2 style="margin-top:32px">Funded teams</h2><div class="grid">${a.map(x=>{const u=S.problems.find(p=>p.id===x.problem);return `<div class="card" data-content-id="${esc(x.id.toLowerCase())}"><h2 class="as-h3">${esc(x.team)}</h2><p class="muted">${esc(u?.title)}</p><ol class="stages">${x.milestones.map(m=>`<li class="${m.paid?'done':''}"><span></span>${esc(m.name)} · <span data-content-protected>$${fmt(m.amt)}${m.paid?' — report in, funds released':''}</span></li>`).join('')}</ol></div>`}).join('')}</div>`:''}`};

@@ -1,9 +1,12 @@
 /* SR&C's mission statement, in their own words (company profile, 2026). */
+/* Each mission item stores its heading, short explanation, and icon together. That lets us render
+   all four items with the same layout instead of copying the HTML four times. */
 const MISSION=[
  ['Educational support','from nursery to Form 7, ensuring every child has the chance to learn and grow.','<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg>'],
  ['Housing repair and improvement,','transforming shelters into safe and dignified homes.','<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/></svg>'],
  ['Clean water initiatives,','providing tanks, sinks, and sanitation facilities for healthier living.','<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z"/></svg>'],
  ['Humanitarian aid,','extending assistance in partnership with The Church of Jesus Christ of Latter-day Saints and charitable donors.','<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-4.4-9.3-9A5 5 0 0 1 12 6a5 5 0 0 1 9.3 6c-2.3 4.6-9.3 9-9.3 9z"/></svg>']];
+/* The home screen combines the mission, approved result totals, and routes into the three pillars. */
 V.home=()=>`
 <section class="band hero"><div class="wrap"><div>
  <p class="eyebrow">Honiara, Solomon Islands</p>

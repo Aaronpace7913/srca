@@ -2,6 +2,8 @@
 V.work=()=>pageHead('Our work','Our Three Pillars','Uplift families in the Solomon Islands by bridging the gap between need and opportunity.')+`<section class="band"><div class="wrap grid">
 ${[['education','In the Solomon Islands, families pay school fees. Without help, many children simply can’t attend.'],['needs','WASH stations, home repairs and food support. Local SR&C crews do the building, so this work also creates jobs.'],['jobs','Our new model: a job first, then a business.']].map(([k,t])=>`<a class="pcard" href="#work-${k}">${ph(k,P[k],'3/2')}<div class="in"><h2 class="as-h3">${P[k]}</h2><p>${t}</p><span class="more">Learn more →</span></div></a>`).join('')}</div></section>`;
 /* Each pillar uses the wording from SR&C's deck (slides 4–6). */
+/* PILLAR holds the differences between the three program pages. The same pillar() function below
+   renders all three, so their layout stays consistent when we update it. */
 const PILLAR={
  education:{num:()=>`<b>${contentNumber('children',total('children'))}</b> children and youth in school this year`,intro:'In the Solomon Islands, families pay school fees. Without help, many children simply can’t attend.',
   rows:[['School fees','Nursery through Form 7, the local equivalent of K–12'],['Church funds','An authorized provider of Church P-13 education funds'],['Essentials','Uniforms, books and supplies for families with no income'],['Mentoring','Encouraging both academic and spiritual growth']]},
@@ -21,6 +23,7 @@ const successStories=(k,st)=>`<section class="band alt stories-band"><div class=
  ${st.length?'':`<article class="story-card placeholder" data-content-id="story-placeholder" data-removable="story-placeholder" data-removable-label="Placeholder story"><img data-site-image="story-placeholder" src="/img/${STORY_SLOT[k][0]}.jpg" alt="" loading="lazy" decoding="async">
   <div class="in"><span class="tag">Coming soon</span><h3>${STORY_SLOT[k][1]} is on its way</h3><p>We’re gathering a story from a family in this program, told in their own words and shared with their permission. Check back soon.</p></div></article>`}
  </div></div></section>`;
+/* Filter places and approved public stories by pillar before building the detail page. */
 const pillar=k=>{const d=PILLAR[k],ps=publicPlaces().filter(p=>p.pillar===k),st=publicStories().filter(e=>e.pillar===k);
  return `<section class="band hero pillar-hero"><div class="wrap"><div><p class="eyebrow"><a href="#work" style="color:inherit">Our work</a> › Our Three Pillars</p><h1>${P[k]}</h1><p class="big-quote">${d.num()}</p><p class="lead">${esc(d.intro)}</p></div>
  ${heroShow(PILLAR_SHOW[k],'Photos of '+esc(P[k]))}</div>${waves('#ffffff','hero-waves')}</section>

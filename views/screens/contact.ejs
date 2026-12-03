@@ -1,5 +1,8 @@
 /* ============ CONTACT ============ */
+/* Only contacts with a name get a public card; incomplete staff entries stay off the page. */
 const contactPeople=()=>S.site.contacts.filter(c=>c.name);
+/* A choice on Get involved preselects the matching contact type here. The visitor can still
+   change it before sending, and the server checks the final form values. */
 V.contact=()=>{const t=U.prefill||'donor',cs=contactPeople();return `<section class="band contact"><div class="wrap" style="max-width:680px">
  <p class="eyebrow">Contact</p><h1>Contact us</h1><p class="lead">Send a message and someone from our team in Honiara replies within 2 business days.</p>
  <form class="formcard" data-form="inquiry" novalidate>
@@ -25,5 +28,6 @@ V.contact=()=>{const t=U.prefill||'donor',cs=contactPeople();return `<section cl
  ${cs.length?`<h2 class="as-h3" style="margin-top:24px;font-size:18px">Who you’ll hear from</h2><div id="contactcards" data-content-order>${contactCards(t)}</div>`:''}
 </div></section>`};
 const contactCards=t=>contactPeople().map(c=>`<div class="person ${(c.for||[]).includes(t)?'hl':''}" data-content-id="contact-${c.id}" data-ctype="${esc((c.for||[]).join(' '))}"><div class="avatar" aria-hidden="true">${esc(c.name.split(' ').map(w=>w[0]).join('').slice(0,2))}</div><div><b data-content-source="contacts/${c.id}/name">${esc(c.name)}</b> · <span data-content-source="contacts/${c.id}/role">${esc(c.role)}</span>${c.email?`<br><a href="mailto:${esc(c.email)}" data-content-source="contacts/${c.id}/email" data-content-no-link-edit>${esc(c.email)}</a>`:''}</div></div>`).join('');
-/* Spam check: remember when someone starts filling in the form (bots send it instantly). */
+/* Remember when a person first focuses the form. The server can use the elapsed time as one clue
+   that an instant submission might be automated; it is not the only spam protection. */
 document.addEventListener('focusin',e=>{if(e.target.closest('form[data-form="inquiry"]')&&!U.formStart)U.formStart=Date.now()});

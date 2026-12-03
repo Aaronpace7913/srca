@@ -1,4 +1,5 @@
 /* ============ ABOUT ============ */
+/* We keep the timeline as data so the same card layout can show each part of SR&C's history. */
 const HISTORY=[
  ['2025','Founded','Founded by Corey and Janis Lindley, with local Solomon Islanders, after serving a mission in the Solomon Islands.'],
  ['Microloans','600+ microloans','Loans went to members who had taken the Church’s Starting and Growing a Business class.'],
@@ -7,6 +8,7 @@ const HISTORY=[
 const person=(initials,name,role,color,attrs='')=>`<div class="person"${attrs}><div class="avatar" aria-hidden="true"${color?` style="background:${color}"`:''}>${esc(initials)}</div><div><b>${name}</b><br><span class="muted">${role}</span></div></div>`;
 const initialsOf=n=>String(n||'').split(' ').map(w=>w[0]).join('').slice(0,2);
 /* About: history, board & leadership, legal status, then current partners (the order SR&C asked for). */
+/* The editable details come from S.site; esc() makes sure text is displayed as text, not HTML. */
 V.about=()=>pageHead('About us','Solomon Rise &amp; Care',`<span data-content-source="mission/text">${esc(S.page.mission.live)}</span>`)+`
 <section class="band"><div class="wrap"><div class="about-head"><p class="eyebrow">Our history</p><h2>How we got here</h2></div>
 <div class="split about-founders" style="align-items:center"><div><h3 class="about-sub">Founded by Corey and Janis Lindley</h3>

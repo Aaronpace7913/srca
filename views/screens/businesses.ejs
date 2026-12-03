@@ -1,6 +1,9 @@
 /* ============ OUR BUSINESSES (wording from SR&C deck, slide 7) ============ */
+/* A business moves through these four labels as it gets closer to covering its own costs. */
 const STAGES=['Planning','Open','Covers its costs','Self-sustaining'];
+/* We use the newest approved business report for its worker and revenue figures. */
 const bizLatest=id=>approved().filter(e=>e.ref===id&&e.type==='business').sort((a,b)=>b.date.localeCompare(a.date))[0];
+/* The cards combine each business's saved stage and costs with its latest approved report. */
 V.businesses=()=>pageHead('What’s next','SR&amp;C-owned businesses','Two 6-month pilots to build businesses SR&amp;C owns. Our new model: a job first, then a business.')+`
 <section class="band"><div class="wrap"><div class="grid">${publicPlaces().filter(p=>p.kind==='business').map(p=>{const e=bizLatest(p.id),emp=e?.m.employees||0,rev=e?.m.revenue,st=p.stage||0,pct=p.costs&&rev?Math.min(100,Math.round(rev/p.costs*100)):null;
  return `<article class="pcard" data-content-id="${esc(p.id)}">${ph(p.id,p.name,'3/2')}<div class="in"><p><span class="tag warn" data-content-source="place/${esc(p.id)}/status">${esc(p.status)}</span></p><h2 class="as-h3" data-content-source="place/${esc(p.id)}/name">${esc(p.name)}</h2><p data-content-source="place/${esc(p.id)}/blurb">${esc(p.blurb)}</p>

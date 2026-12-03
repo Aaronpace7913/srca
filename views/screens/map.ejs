@@ -1,4 +1,6 @@
 /* Impact map. Program and report pins use the public API coordinates. */
+/* MAP is the current browser view: loaded map data, the selected pillar filter, and the selected
+   place. Changing the filter updates the pins and the list together. */
 const PCOL={education:'#2E6FB0',needs:'#0E8F94',jobs:'#C8323E'};
 const MAP={data:null,filter:'',sel:null};
 const mapBrowseScroll=new WeakMap();
@@ -11,6 +13,7 @@ const locationLabel=hub=>(hub||'').replace(/\b\w/g,c=>c.toUpperCase());
 const coordinateKey=p=>`${p.lat},${p.lng}`;
 const groupName=items=>[...new Set(items.map(p=>locationLabel(p.hub)).filter(Boolean))].join(' / ')||'Places at this location';
 const reportPins=()=>(MAP.data?.entries||[]).filter(e=>e.type!=='baseline'&&Number.isFinite(e.lat)&&Number.isFinite(e.lng)&&(!MAP.filter||e.pillar===MAP.filter));
+// Group places with identical coordinates so their markers do not sit on top of each other.
 function placeGroups(){
  const groups=new Map();
  for(const p of mapPlaces()){
@@ -66,6 +69,7 @@ const mapReportCard=(e,interactive=false)=>{
 const mapReportShow=reports=>reports.length===1?mapReportCard(reports[0],true):`<div class="rshow" data-rshow data-i="0" role="group" aria-roledescription="carousel" aria-label="Latest field reports">
   <div class="rshow-nav"><button type="button" class="sm ghost" data-rstep="-1" aria-label="Newer report">‹</button><span class="muted" aria-live="polite" data-rpos>1 of ${reports.length}</span><button type="button" class="sm ghost" data-rstep="1" aria-label="Older report">›</button></div>
   ${reports.map((e,i)=>`<div class="rslide" ${i?'hidden':''} aria-roledescription="slide" aria-label="Report ${i+1} of ${reports.length}">${mapReportCard(e,true)}</div>`).join('')}</div>`;
+// The detail card combines a place's description with its latest approved reports.
 function placeCard(p){
  const reports=MAP.data.entries.filter(e=>e.ref===p.id);
  const recent=reports.filter(e=>e.type!=='baseline'&&(!e.story||e.photos?.length)).slice(0,10);
@@ -134,6 +138,7 @@ function refreshMapBrowse(){
  list.innerHTML=placeList(mapPlaces());
  applySiteContent('map',list,'map/browse');
 }
+// Keep the selected pin, list item, and detail panel in sync after a click.
 function selectPlace(id,{focus=false,source,fromCluster=false}={}){
  const p=mapPlace(id);if(!p)return;
  const from=mapTitlePosition(source?.querySelector('[data-map-title]'));
@@ -184,6 +189,7 @@ async function backToPlaces(){
  fadeInMapContent(pane);
  if(!collapsed)animateMapTitle(from,row?.querySelector('[data-map-title]'));
 }
+// Start the interactive map after its HTML exists, then show a usable fallback if Google cannot load.
 function initMap(){
  const stage=$('#mapstage');if(!stage)return;
  applySiteContent('map',$('[data-map-list]'),'map/browse');

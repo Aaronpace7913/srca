@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+<!-- This separate brand guide shows the approved logo, colors, type, and photo rules together.
+     It is a reference page; it does not share the main app's interactive script. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -8,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
+/* The color names below match the brand guide sections, so each swatch uses its real brand color. */
 :root{--lagoon:#0B4F6C;--heart:#8A1C2B;--yellow:#F2B21C;--leaf:#2F6B3A;--sand:#FBF6EC;--ink:#1F2A30;--mute:#5a6870;--line:#e7dfd0}
 *{box-sizing:border-box}
 body{margin:0;font:17px/1.6 "Source Sans 3",system-ui,sans-serif;color:var(--ink);background:#fff}
@@ -40,6 +43,7 @@ ul{padding-left:20px}li{margin:4px 0}
 .nav a{flex:none;text-decoration:none;color:var(--ink);padding:6px 12px;border-radius:99px;font-weight:600;font-size:15px}.nav a:hover{background:var(--sand)}
 .clear{display:inline-block;border:2px dashed var(--heart);padding:28px;border-radius:6px;position:relative}
 .clear::after{content:"Dashed line = minimum clear space (one petal width)";position:absolute;left:0;right:0;bottom:-26px;font-size:13px;color:var(--mute);text-align:center}
+/* Hide the sticky links and keep sections together when somebody prints the guide. */
 @media print{.nav{display:none}.band{padding:28px 0;break-inside:avoid}body{font-size:12pt}}
 </style>
 </head>

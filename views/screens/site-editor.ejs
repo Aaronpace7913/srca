@@ -5,6 +5,7 @@
 const editorPages=['home','about','work','work-education','work-needs','work-jobs','businesses','map','accountability','contact','involved','projects','privacy'];
 const editorPage=page=>editorPages.includes(page)?page:'home';
 const editorColors={ink:'Ink',navy:'Navy',teal:'Teal',green:'Green',red:'Red'};
+/* editor holds temporary screen state: the open view, current draft, editable fields, and selection. */
 const editor={ready:false,view:'site',owner:'mine',draft:{changes:{}},fields:new Map(),selection:null};
 const editorNavigationLocked=()=>editor.view==='site'&&(!!editor.picking||!!editor.imageMode);
 const inlineFields=new WeakMap();
@@ -13,6 +14,7 @@ const formatLabels={size:'Font size',bold:'Bold',underline:'Underline',color:'Te
 let liveContent={};
 const originalFooter=$('#foot').innerHTML;
 
+// A preview checks the draft first, then the live value, then the supplied fallback.
 function contentValue(key,fallback=null){
  const change=SITE_EDIT&&editor.draft.changes[key];
  return change ? (change.value??fallback) : (liveContent[key]??fallback);
@@ -50,6 +52,7 @@ const contentPathPart=element=>{
  const index=[...element.parentElement.children].filter(e=>e.tagName===element.tagName).indexOf(element);
  return element.dataset.contentId||element.tagName.toLowerCase()+'-'+index;
 };
+// Build a stable key so a draft change still points to the right text after a redraw.
 function contentPath(element,root){
  const parts=[];
  for(let node=element;node!==root;node=node.parentElement)parts.unshift(contentPathPart(node));
@@ -254,6 +257,7 @@ function siteHistoryHTML(info,{inAdmin=false}={}){
    <p>Draft by ${esc(h.author||'Former staff')}</p><ul>${Object.entries(h.changes).map(([key,c])=>`<li><b>${esc(c.label)}</b> · ${esc(showValue(c.before,key,c.displayBase,c.choices))} → ${esc(showValue(c.after,key,'Default',c.choices))}</li>`).join('')}</ul>
    ${action('restore','Restore this version to draft',h.id)}</details>`).join('')||'<p>No versions published in Edit Mode yet.</p>'}${missionArchive(info.mission,action)}`;
 }
+// Draw the toolbar and either the actual website preview or the review screen.
 function renderEditor(){
  const bar=$('#site-editor-bar'),ui=$('#site-editor-ui'),main=$('#main');
  if(!editor.ready){
@@ -338,6 +342,7 @@ const editorLists={
  docs:{label:'Reports and documents',fields:{title:'Title',year:'Year',url:'File link'}},
  spend:{label:'Spending',fields:{label:'Category',amount:'Amount (USD)'}},
 };
+// Turn editable database records into the same field shape used for text on a page.
 function sourceFields(){
  const {site,entries}=editor.source;
  const f=(key,label,original,type='text')=>({key,label,original:original??'',source:true,type});
@@ -479,6 +484,7 @@ function syncInlineTools(){
   rgb?'#'+rgb.slice(1).map(n=>(+n).toString(16).padStart(2,'0')).join(''):'#000000';
  positionInlineTools();
 }
+// Let someone type directly on the preview, while keeping the original text for cancel/undo.
 function beginInline(field){
  const marker=field.marker;
  if(!marker?.isConnected||marker.closest('[hidden]'))return;
@@ -651,6 +657,7 @@ async function finishEditorDraft(mode,title){
  $('#site-editor-publish').close();
  location.assign(adminExit()+'?tab=site');
 }
+// Most toolbar buttons come through here so each action uses the same current draft state.
 async function editorAction(button){
  const action=button.dataset.editor,key=button.dataset.editorKey;
  if(action==='discard'){openDiscardDialog();return}

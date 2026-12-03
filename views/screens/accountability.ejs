@@ -1,4 +1,5 @@
 /* ============ ACCOUNTABILITY ============ */
+/* These keys match the report numbers visitors can trace back to approved work. */
 const ACC_K=['children','wash','washPeople','food','employees','loans','homes'];
 const ICK='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>';
 V.accountability=()=>{const tab=U.acc||'results';
@@ -7,6 +8,7 @@ V.accountability=()=>{const tab=U.acc||'results';
  <section class="band" style="padding-top:16px"><div class="wrap"><div class="tabs" role="tablist" aria-label="Accountability tabs">${[['results','Results'],['money','Where the money goes'],['docs','Reports & documents'],['gov','Governance']].map(([k,v])=>`<button role="tab" aria-selected="${tab===k}" class="${tab===k?'on':''}" data-act="acctab" data-t="${k}" data-content-id="${k}">${v}</button>`).join('')}</div>
  <div class="acc-pane" role="tabpanel">${ACC[tab]()}</div></div></section>`};
 const askBtn=(label)=>`<button data-act="prefill" data-type="funder">${label}</button>`;
+/* For one result, show every approved report that contributes to its public total. */
 const srcsHTML=sel=>{if(!sel)return '<p>No results have been published yet.</p>';const es=approved().filter(e=>e.m[sel]).sort((a,b)=>b.date.localeCompare(a.date));return `<h2 class="as-h3" style="font-size:19px;margin:0" data-content-id="${sel.toLowerCase()}">${contentNumber(sel,total(sel))} ${METRIC[sel]}</h2><p class="muted" style="margin:4px 0 0">is the sum of these approved reports:</p>
   ${es.map(e=>`<div class="srcrow" data-content-id="${esc(e.id.toLowerCase())}"><b class="v">${contentNumber(sel,e.m[sel])}</b><span data-content-protected><b>${esc(pname(e))}</b> \u00b7 ${e.date}</span><span class="muted" data-content-protected>${esc(e.by)} \u00b7 ${e.type==='baseline'?'program record':'field report'} ${e.id}</span></div>`).join('')}`};
 const ACC={

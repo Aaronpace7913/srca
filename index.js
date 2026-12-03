@@ -9,12 +9,15 @@ const COOKIE_DOMAIN = process.env.COOKIE_DOMAIN || (PROD && !process.env.ALLOW_A
 const localStart = require.main === module && !PROD;
 const scratchStart = localStart && process.env.SRCA_LOCAL_DATABASE === '1';
 
-// Local npm start targets the same RDS database as Elastic Beanstalk.
+// We make the local database choice explicit. Otherwise a normal class test could accidentally
+// use the AWS database, so development mode needs its own DATABASE_URL and no AWS DB settings.
 if (scratchStart && (!process.env.DATABASE_URL || process.env.DB_HOST || process.env.DB_SECRET_ARN)) {
   console.error('Set DATABASE_URL for the development database and clear DB_HOST and DB_SECRET_ARN.');
   process.exit(1);
 }
 if (localStart && !scratchStart) {
+  // This path is for someone intentionally connecting to AWS from their computer. Check every
+  // required setting before we open a connection so a missing value fails clearly at startup.
   const envFile = path.join(__dirname, '.env.aws');
   if (existsSync(envFile)) process.loadEnvFile(envFile);
   if (process.env.NODE_ENV === 'production') {
@@ -39,6 +42,8 @@ const { db, q, sessionPool } = require('./server/db');
 const googleMaps = require('./server/google-maps');
 
 const app = express();
+// EJS makes the HTML we send first; the browser script inside the view then handles navigation
+// and updates without needing a separate HTML file for every screen.
 app.set('views', path.join(__dirname, 'views'));
 app.set('view engine', 'ejs');
 app.locals.siteTitle = 'Solomon Rise & Care';
@@ -80,6 +85,7 @@ app.use((req, res, next) => {
 
 // Request size limits: field reports carry a few photos already shrunk to ~100 KB each on the phone,
 // and university teams upload a 1-2 page document. Everything else is small, so anything larger is refused.
+// Express checks these in order, so the special upload routes get their larger limit first.
 app.use('/api/field', express.json({ limit: '8mb' }));
 app.use('/api/public/applications', express.json({ limit: '6mb' }));
 app.use('/api/admin/site-editor', express.json({ limit: '2mb' }));
@@ -129,6 +135,8 @@ app.use((req, res, next) => {
 const limits = require('./server/limits');
 app.use('/api', limits.api);
 // Staff permissions can change while a browser still holds a valid session.
+// We look up the account on each API request so disabling a user or changing a role takes effect
+// without waiting for that person's cookie to expire.
 app.use('/api', (req, res, next) => {
   const staff = req.session.staff;
   if (!staff) return next();
@@ -142,6 +150,8 @@ app.use('/api', (req, res, next) => {
 app.use('/api/field', (req, res, next) => (req.method === 'GET' ? next() : limits.field(req, res, next)));
 app.use('/api/admin', (req, res, next) => (req.method === 'GET' ? next() : limits.staffWrites(req, res, next)));
 app.use('/api/auth', require('./server/routes/auth'));
+// Each route file owns one part of the product. The specific site-editor route must come before
+// the broader /api/admin route so its requests reach the right handler.
 app.use('/api/public', require('./server/routes/public'));
 app.use('/api/field', require('./server/routes/field'));
 app.use('/api/admin/site-editor', require('./server/routes/site-editor'));
@@ -149,6 +159,8 @@ app.use('/api/admin', require('./server/routes/admin'));
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
 app.use(require('./server/routes/screens'));
+// Static assets are the files the browser needs directly, such as images, fonts, and the offline
+// service worker. The worker itself is never cached for a week because browsers need updates.
 app.use(express.static(path.join(__dirname, 'public'), {
   maxAge: '7d',
   setHeaders(res, file) {
@@ -169,6 +181,8 @@ app.use((err, req, res, next) => {
 
 const port = process.env.PORT || 8080; // Beanstalk's Node platform expects 8080
 if (require.main === module) {
+  // When tests import this file, they get the configured app without opening a listening port.
+  // Running `node index.js` starts the database checks and then the actual web server.
   const listen = () => {
     if (localStart) return app.listen(port, 'localhost', () => console.log(`SR&C running at http://localhost:${port} using the ${scratchStart ? 'development' : 'configured AWS'} database`));
     return app.listen(port, () => console.log(`SR&C running on port ${port}`));

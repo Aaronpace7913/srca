@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+<!-- This is the shared page shell. The server fills in page metadata with EJS, then the browser
+     script below draws whichever public, admin, or field screen the address asks for. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -18,6 +20,7 @@
 <link rel="preload" href="/fonts/source-sans-3-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <title><%= typeof pageTitle!=='undefined'?pageTitle:siteTitle %></title>
 <style>
+/* One set of base colors and spacing keeps the public pages, admin area, and field app related. */
 /* Fonts are hosted with the site (about 90 KB in all, cached after the first visit). Text shows straight away in a system font while they load. */
 @font-face{font-family:'Lora';font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/lora-latin-600-normal.woff2) format('woff2')}
 @font-face{font-family:'Lora';font-style:normal;font-weight:700;font-display:swap;src:url(/fonts/lora-latin-700-normal.woff2) format('woff2')}
@@ -760,6 +763,7 @@ button.google-cluster-item:is(:hover,:focus-visible){z-index:1;filter:none}
 
 <style><%- include('screens/site-editor-style') %></style>
 <script>
+/* EJS inserts server settings here as JSON so the browser knows which site and mode it is on. */
 /* Web addresses of the three sites (null when running on one address, e.g. localhost) */
 const SITE=<%- JSON.stringify(typeof site!=='undefined'?site:null) %>,SITEURLS=<%- JSON.stringify(typeof siteUrls!=='undefined'?siteUrls:null) %>;
 const SITE_EDIT=<%- JSON.stringify(typeof siteEditor!=='undefined'&&siteEditor) %>;
@@ -786,6 +790,8 @@ const PLACES=[ /* hub = where SR&C's own materials place the work. Wording from 
   {id:'her',hub:'makira',kind:'business',name:'HER Project',pillar:'jobs',lat:-10.6,lng:161.85,metrics:['employees','revenue','served'],status:'Possible pilot',startDate:'Possible pilot',stage:0,costs:null,blurb:'With World Vision: women make and sell reusable sanitary pads, paired with menstrual health education for girls in Makira Province.'}
 ];
 const STORE='srca-proto-v3';
+/* fresh() supplies sample data when we run the front end as a demo. Real server data is loaded
+   later in API mode; this sample data helps the screens work without a database. */
 const MS=['Proposal','Midpoint progress report','Final report and handoff'];
 function fresh(){
   const S={entries:[],queue:[],inquiries:[],consents:[],apps:[],overrides:[],audit:[],sentLog:[],
@@ -820,6 +826,8 @@ function fresh(){
 let S;try{S=JSON.parse(localStorage.getItem(STORE))||fresh()}catch{S=fresh()}
 S.site=S.site||{contacts:[],board:[],docs:[],spend:[],spendNote:''};
 /* UI-only state (not saved) */
+/* U holds temporary choices like the open tab and current field step. S holds the data shown on
+   the page. Keeping these apart makes it clearer what should survive a redraw. */
 const U={role:null,user:null,mfa:false,tab:'today',open:null,f:{type:'',status:'',pillar:'',owner:''},focus:null,prefill:'',airplane:false,rp:null,tally:null,lang:'en',me:null,rec:null};
 const STAFF=['Mele (Partnerships)','John (Programs)','Grace (Finance)'];
 /* Photos and voice recordings waiting to send are kept in IndexedDB, which can hold far more than
@@ -839,6 +847,7 @@ const mediaReady=(async()=>{if(!MEDIA.ok||!S.queue.some(q=>q.media))return;try{f
 const log=what=>S.audit.unshift({when:new Date().toLocaleString(),who:U.user?U.user+' ('+U.role+')':'Website',what});
 
 /* ============ helpers ============ */
+/* esc() turns special characters into safe text before we put user or database values into HTML. */
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=q=>document.querySelector(q);
 const place=r=>PLACES.find(p=>p.id===r)||{name:r,metrics:[]};
@@ -848,6 +857,8 @@ const bdays=from=>{let d=new Date(from),n=0;const t=new Date();while(d<t){d.setD
 const fmt=n=>Number(n||0).toLocaleString();
 const can=r=>({field:-1,viewer:0,editor:1,admin:2}[U.role]??-2)>=({field:-1,viewer:0,editor:1,admin:2}[r]);
 const approved=()=>S.entries.filter(e=>e.status==='approved');
+/* Public totals add up approved entries only. A report waiting for review should not change the
+   numbers visitors see. */
 const total=k=>approved().reduce((s,e)=>s+(+e.m[k]||0),0);
 const asOf=()=>approved().map(e=>e.date).sort().pop();
 const publicStories=()=>approved().filter(e=>e.story&&(U.api?e.postToStories:S.consents.some(c=>c.entry===e.id&&!c.withdrawn&&(!c.child||c.guardian))));
@@ -928,6 +939,8 @@ const pageHead=(eyebrow,title,lead)=>`<section class="band alt phead" style="pad
 const statLink=(href,metric,label,suf='')=>{const n=total(metric);return `<a href="${href}" data-content-id="${metric.toLowerCase()}"><b data-content-result="${metric}" data-count="${n}" data-suf="${suf}">${fmt(n)}${suf}</b>${label}</a>`};
 const SRC='<p class="src">Source: SR&amp;C program data, November 2026</p>';
 const V={};
+/* Each screen file adds a render function to V. The router below calls the one for the current
+   address, then puts its HTML into #main. */
 <%- include('screens/home') %><%- include('screens/work') %><%- include('screens/involved') %><%- include('screens/projects') %><%- include('screens/conversation') %><%- include('screens/privacy') %><%- include('screens/thanks') %><%- include('screens/contact') %><%- include('screens/about') %><%- include('screens/businesses') %><%- include('screens/map') %><%- include('screens/accountability') %>/* ============ MOTION: page enter, scroll reveal, count-up ============ */
 const motionOK=()=>!!window.matchMedia&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver' in window;
 function countUp(el){const end=+el.dataset.count,t0=performance.now(),suf=el.dataset.suf||'';const f=now=>{const p=Math.min(1,(now-t0)/1300),v=Math.round(end*(1-(1-p)**3));el.textContent=v.toLocaleString()+suf;if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
@@ -1046,6 +1059,8 @@ document.addEventListener('pointerdown',event=>{
 });
 
 /* ============ ROUTER ============ */
+/* A redraw replaces #main with the selected screen. After that, we reconnect page features such
+   as the map, photo reel, contact form, and editor controls to the new HTML. */
 function render(){
   const r=currentScreen();
   if(SITE_EDIT&&(!editor.ready||editor.view!=='site')){renderEditor();return}
@@ -1119,6 +1134,8 @@ addEventListener('popstate',updateScreen);
 addEventListener('hashchange',updateScreen);
 
 /* ============ EVENTS ============ */
+/* These listeners handle the demo version of the app, where changes live in this browser. API
+   mode has its own handlers below and sends real changes to the server. */
 let submits=[];
 document.addEventListener('change',async ev=>{const t=ev.target;
   if(t.name==='type'&&t.type==='radio')formToggle();
@@ -1201,6 +1218,8 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.ser
    Handlers below run in the capture phase, so in API mode they take over before the demo
    handlers further up; in demo mode they do nothing.
    ===================================================================== */
+/* All real requests go through api(), which sends JSON, includes the session cookie, and turns
+   server errors into messages the screen can show. */
 const api=async(method,url,body)=>{const r=await fetch(url,{method,headers:{'content-type':'application/json'},credentials:'same-origin',body:body?JSON.stringify(body):undefined});
   const j=(r.headers.get('content-type')||'').includes('json')?await r.json():null;if(!r.ok){const e=new Error((j&&j.error)||({429:'Too many tries. Please wait 10 minutes and try again.',502:'The site is restarting. Please try again in a minute.',503:'The site is busy. Please try again in a minute.',504:'The connection is slow. Please try again.'}[r.status])||'Something went wrong. Please try again.');e.status=r.status;throw e}return j};
 const STAFF_IDS={};
@@ -1478,6 +1497,8 @@ async function restoreStaff(){
   U.role=me.staff?.role||null;
   rememberWho();
 }
+/* On startup, restore the staff session, load public data, and resume queued field reports when
+   the server is reachable. The field screen can still render from saved browser data offline. */
 async function boot(){
   U.api=true;
   if(SITE_EDIT){await openSiteEditor();return}

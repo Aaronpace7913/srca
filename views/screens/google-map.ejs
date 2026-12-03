@@ -1,4 +1,5 @@
 /* Google basemap. Show the loading message until Google has usable tiles and markers. */
+/* We load the Google library once and reuse it when the visitor leaves and returns to the map. */
 let googleLibraries, googleView, googleUnavailable=false;
 const googleMapActive=()=>!!googleView?.ready;
 const googlePosition=({lat,lng})=>({lat,lng});
@@ -26,6 +27,7 @@ function loadGoogleLibraries(apiKey){
  return googleLibraries;
 }
 
+// Remove listeners and markers when the map screen goes away so returning does not stack copies.
 function disposeGoogleMap(){
  if(!googleView)return;
  closeGoogleCluster();
@@ -50,6 +52,7 @@ function failGoogleMap(view){
  showMapUnavailable(view.stage);
 }
 
+// Wait for both the map and its tiles before calling it ready; a loaded script alone is not a map.
 async function initGoogleMap(stage){
  const config=MAP.data?.googleMaps,element=stage.querySelector('#googlemap');
  if(!config||!element)return;
@@ -108,6 +111,7 @@ function closeGoogleCluster(view=googleView){
  cluster.overlay.setMap(null);
 }
 
+// Places sharing coordinates get one marker; opening it spreads their choices into a small circle.
 function toggleGoogleCluster(view,key,items,marker){
  const alreadyOpen=view.cluster?.key===key;
  closeGoogleCluster(view);
@@ -180,6 +184,7 @@ function refreshGooglePinSelection(){
  }
 }
 
+// Draw report pins and place pins separately so each can open the right detail card.
 function drawGooglePins(){
  const view=googleView;
  view.markers.forEach(marker=>{marker.map=null;});

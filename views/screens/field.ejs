@@ -10,6 +10,8 @@
      Each report has an ID made on the phone, so a retry can never create a duplicate.
    - The connection badge is live: it pings the server, not just the phone's "online" flag.
    - No extra images or fonts; icons are inline SVG; photos are shrunk on the phone before sending. */
+/* FL holds the English and Pijin words together. ft() chooses the current language and falls back
+   to English if a translation is missing, so a missing word never leaves an empty button. */
 const FL={en:{title:'SR&C Field',online:'Online',offline:'No signal',checking:'Checking…',sim:'No signal (test)',
   tabNew:'New report',tabWait:'Not sent yet',tabSent:'Sent',
   allSent:'All your reports are sent',waitingN:'saved on this phone, not sent yet',autoSend:'They will send by themselves when you have signal. You don’t need to do anything.',sendNow:'Send now',
@@ -103,6 +105,8 @@ const recordsFor=(kind,p)=>{if(kind==='story')return '';if(kind==='business')ret
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 
 /* ---------- live connection status ---------- */
+/* A phone can say it is online while the server is unreachable. We check the actual health route
+   before telling someone that their report can be sent. */
 U.net=navigator.onLine===false?'offline':'checking';
 async function checkNet(){
   if(U.airplane){U.net='offline';return paintNet()}
@@ -164,6 +168,8 @@ function sentTab(){const list=sentReports().map(e=>({...e,_s:e.status}));
  ${list.length?reportList(list):`<p class="fempty">${ft('sentNone')}</p>`}`}
 
 /* ---------- the report ---------- */
+/* A new report starts with a phone-generated ID. Keeping that ID on retries helps the server
+   recognize the same report if the connection drops halfway through a send. */
 const newReport=type=>({si:type?'where':'kind',err:'',cid:uid(),ref:'',placeLabel:'',pillar:'',type:type||'',date:today(),m:{},est:false,photos:[],oldPhotos:0,voice:null,story:'',note:'',people:[],lat:null,lng:null,acc:null,gps:'wait',edit:null});
 function startReport(type){U.rp=newReport(type);const last=(S.myPlaces||[]).find(x=>x.ref?placesFor(type).some(p=>p.id===x.ref):type!=='business');if(last){if(last.ref)U.rp.ref=last.ref;else{U.rp.ref='__other';U.rp.placeLabel=last.name;U.rp.pillar=last.pillar||''}}
  if(U.rp.ref&&U.rp.ref!=='__other')U.rp.pillar=place(U.rp.ref).pillar;render();scrollTo(0,0);locate()}
@@ -211,6 +217,8 @@ function counter(k,req){const f=U.rp;return `<div class="counter"><label for="c-
 const MAX_REPORT_PHOTOS=10;
 const needPeople=f=>f.photos.length||f.oldPhotos||f.voice||(f.type==='story');
 /* The steps this report needs, in order. Steps appear or disappear with the answers. */
+/* We only ask for the extra screens that apply: numbers for measurable work, story text for a
+   story, and consent details when the report includes media or a story. */
 const STEPS=f=>['kind','where',...(numsFor(f).length?['nums']:[]),...(f.type==='story'?['story']:[]),'photos',...(needPeople(f)?['people']:[]),'check'];
 /* What is missing on one step (or '' if it's fine) */
 function stepProblem(f,id){
@@ -293,6 +301,7 @@ function saveReport(){const f=U.rp;
  const i=S.queue.findIndex(q=>q.cid===f.cid);if(i>=0)S.queue[i]=rec;else S.queue.push(rec);
  U.rp=null;U.ftab='wait';save();toast(U.api&&!U.user?ft('savedSignIn'):online()?ft('savedOn'):ft('savedOff'));render();scrollTo(0,0);if(online())setTimeout(sync,400)}
 /* Photos are resized to 1024 px and saved as ~60% JPEG on the phone, before anything is sent. */
+/* Smaller photos use less data and are more likely to finish uploading on a weak connection. */
 async function compress(file){const img=await createImageBitmap(file);const k=Math.min(1,1024/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.6)}
 /* re-render the report without losing scroll position or the keyboard */
 function refreshF(){const y=scrollY,a=document.activeElement?.id;render();scrollTo(0,y);if(a)document.getElementById(a)?.focus()}

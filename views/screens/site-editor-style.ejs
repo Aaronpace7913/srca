@@ -1,9 +1,11 @@
+/* Styles for the website editor only. index.ejs includes this inside a style tag. */
 :root{--editor-toolbar-blue:#174d69}
 .content-color-ink{color:var(--ink)}
 .content-color-navy{color:var(--navy)}
 .content-color-teal{color:var(--teal)}
 .content-color-green{color:var(--green)}
 .content-color-red{color:var(--red)}
+/* Keep the toolbar visible while somebody scrolls the real page they are editing. */
 #site-editor-dock{position:fixed;top:calc(var(--editor-header-height,0px) + 10px);left:50%;translate:-50% 0;
  z-index:35;width:min(680px,calc(100% - 28px))}
 #site-editor-dock:has(#site-editor-bar[hidden]){display:none}
@@ -41,6 +43,7 @@ button.ed-tool:disabled{opacity:.42;cursor:default}
 .ed-order{list-style:none;padding:0;margin:8px 0 0}
 .ed-order li{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:5px 0}
 .ed-order button{min-height:34px;padding:3px 9px}
+/* The dashed outline shows which page items can be selected in picking mode. */
 .editor-picking [data-editor-pick]{outline:1px dashed var(--teal);outline-offset:2px;cursor:crosshair}
 .editor-picking [data-editor-pick]:not(.ed-inline-active):hover{background:var(--blush);color:var(--ink)}
 .editor-picking [data-editor-pick].ed-inline-active{outline:2px solid var(--navy);outline-offset:3px;cursor:text;background:transparent}
@@ -80,6 +83,7 @@ button.ed-color-wheel:hover{filter:none}
 .ed-change-undo{justify-self:end}
 .ed-conflict-actions{grid-column:1/-1;padding-top:8px;border-top:1px solid var(--line)}
 .ed-conflict-actions p{margin:0}
+/* A conflict gets a stronger border so reviewers can spot a stale draft value. */
 .ed-conflict{border:2px solid var(--red)}
 .ed-merge{flex:1 1 100%}
 .ed-change summary{cursor:pointer}

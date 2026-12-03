@@ -1,4 +1,5 @@
 /* ============ STAFF ADMIN ============ */
+/* TABS defines the left menu. The matching A[name] function below builds the selected page. */
 const TABS=[['today','Today'],['inbox','Inquiries'],['review','Field Reports'],['university','University'],['site','Website editor'],['updates','Donor updates'],['team','Team & account'],['audit','Audit Log']];
 const TAB_ALIAS={settings:'team',account:'team',content:'site',ai:'updates'};
 const ROLE_INFO={admin:['Admin','Can do everything, including staff accounts and exports.'],editor:['Editor','Can approve reports, answer inquiries and publish website changes.'],viewer:['Viewer','Can view staff pages and send website drafts for review.'],field:['Field app only','Can send field reports.']};
@@ -7,6 +8,7 @@ const reportFilters={status:'',program:'',from:'',to:'',sort:'date',direction:-1
 const staffReports=()=>U.api?(U.reports||[]):S.entries.filter(e=>e.type!=='baseline');
 const reportProgram=e=>e.pillar||PLACES.find(p=>p.id===e.ref)?.pillar||'unassigned';
 const reportProgramLabel=e=>P[reportProgram(e)]||'Unassigned';
+/* These counts are the small badges beside tabs, so staff can see work waiting for them. */
 const counts=()=>({today:todo().length,inbox:S.inquiries.filter(q=>q.status!=='Closed'&&(q.status==='New'||lastFrom(q).from==='donor')).length,review:S.entries.filter(e=>e.status==='pending'||e.conflict).length,university:S.apps.filter(a=>a.status==='Submitted').length});
 V.admin=()=>{
   if(!U.user)return `<div class="demo-note"><b>Demo.</b> Any email and password work here, and the data is sample data kept in this browser. The real Staff admin is at <a href="https://srcasolomon.org/#admin">srcasolomon.org</a>.</div><section class="band"><div class="wrap form" style="max-width:440px"><h1>Staff login</h1><p class="muted">For SR&amp;C staff and board. Donors don’t need an account.</p>
@@ -104,6 +106,8 @@ function qDetail(q){const dis=can('editor')?'':'disabled',mine=q.owner===U.user,
    <div class="row" style="gap:6px;flex-wrap:nowrap"><input id="note" placeholder="Add a note" aria-label="Note for other staff" style="flex:1;min-width:0"><button class="sm" data-act="note" data-id="${q.id}" ${dis}>Add</button></div></section>
  </aside></div>`}
 const RSTAT=[['pending','Pending'],['approved','Approved'],['rejected','Rejected']];
+/* One report review card shows the facts, consent, and separate publication choices for the map
+   photos and story cover. Approval is a staff decision, not something field staff set. */
 const reviewCard=(e,dis)=>`<div class="card" data-report-review style="margin:12px 0"><div class="row" style="justify-content:space-between;align-items:flex-start"><div style="flex:1;min-width:220px"><b>${esc(pname(e))}</b>${!e.ref&&e.placeLabel?' <span class="tag warn">New place</span>':''}${e.edited?' <span class="tag">Edited</span>':''} · ${esc(kindLabel(e.type))} · ${e.date}${e.pillar?' · '+esc(P[e.pillar]||e.pillar):''}<br>${mline(e.m)}${e.note?'<br>'+esc(e.note):''}
  <div class="muted">${e.id} · recorded by ${esc(e.by)} · ${e.lat!=null?`GPS ${(+e.lat).toFixed(3)}, ${(+e.lng).toFixed(3)}${e.approx?' (project location; phone GPS wasn’t available)':''}`:'no location'}</div>
  ${(e.people&&e.people.length)?`<div class="muted">Consent: ${e.people.map(p=>`${esc(p.name)} ${p.agreed?'✓ agreed':'✗ not agreed'}${p.child?` (under 18; guardian: ${esc(p.guardian||'—')})`:''}`).join(' · ')}</div>`:e.consentBy?`<div class="muted">Consent: ${esc(e.consentBy)}</div>`:''}</div>
@@ -123,6 +127,7 @@ const reviewCard=(e,dis)=>`<div class="card" data-report-review style="margin:12
       ${U.api?`<label class="row"><input type="checkbox" data-map-photo="${photoId}" ${e.mapPhotoIds?.includes(photoId)?'checked':''} ${dis}>Show photo ${index+1} on map</label>`:''}</div>`;
   }).join('')}</div>`:''}
  <div class="row" style="margin-top:8px">${e.voice?`<audio controls src="${e.voice}" style="max-width:260px"></audio>`:''}</div></div>`;
+// Put consent next to the report being reviewed so publication decisions have needed context.
 function reportConsent(e){
   const c=S.consents.find(item=>item.entry===e.id);
   if(!c)return '<p class="muted">No consent recorded.</p>';
@@ -259,6 +264,7 @@ document.addEventListener('input',e=>{if(!e.target.closest('form[data-form="nlSe
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act="nlStart"]');if(!b)return;e.preventDefault();const d=U.nlDraft||(U.nlDraft={});
  if(d.body&&!confirmReplace())return;d.body=nlStarter(+b.dataset.days);d.subject=d.subject||`What your support did in the last ${b.dataset.days} days`;U.nlArmed=false;render()});
 const confirmReplace=()=>{if(U.nlReplaceArmed){U.nlReplaceArmed=false;return true}U.nlReplaceArmed=true;toast('This replaces your message. Tap the button again to replace it.');setTimeout(()=>U.nlReplaceArmed=false,5000);return false};
+/* The audit log is a record of staff actions. Search only filters the rows on this screen. */
 A.audit=()=>{const qq=(U.auditQ||'').toLowerCase(),rows=S.audit.filter(a=>!qq||(a.who+' '+a.what+' '+a.when).toLowerCase().includes(qq));
  return `<h1>Audit log</h1><p class="lead-sm">Every sign-in, approval, reply, export and account change, newest first. Entries can’t be edited.</p>
  <div class="admin-filters"><label for="audit-q">Search<input id="audit-q" type="search" value="${esc(U.auditQ||'')}" placeholder="A name, Q-12, E-40, approved…" data-act="auditQ"></label></div>

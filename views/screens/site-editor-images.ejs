@@ -25,6 +25,7 @@ function markRemoved(element,removed){
  if(element.matches('.hslide')){const show=element.closest('[data-show]');element.remove();if(show&&!show.querySelector('.hslide.on')){const first=show.querySelector('.hslide');if(first){first.classList.add('on');if(first.dataset.src){first.src=first.dataset.src;delete first.dataset.src}}}return}
  element.remove();
 }
+// Apply the draft's hide/show choices to removable cards, photos, and stories on this page.
 function applySiteRemovals(root,scope,insideMapDetail){
  for(const el of root.querySelectorAll('[data-removable]')){
   if(!insideMapDetail&&el.closest('[data-map-detail]'))continue;
@@ -63,6 +64,7 @@ function applyHeroOrder(root,scope){
  }
 }
 /* After deleting or reordering, keep the looping copy of each photo reel in step with the real one. */
+// The photo reel duplicates items for a smooth loop; keep both visible copies consistent.
 function syncReelCopies(root){
  for(const track of root.querySelectorAll('.reel-track')){
   track.querySelectorAll(':scope>.reel-item[aria-hidden="true"]').forEach(x=>x.remove());
@@ -178,6 +180,7 @@ function queueImagePositions(){
  if(imagePositionFrame)return;
  imagePositionFrame=requestAnimationFrame(()=>{imagePositionFrame=0;positionImageTools()});
 }
+// Remember the image being edited so the picker and crop tools change that image only.
 function selectSiteImage(image){
  if(!imageFields.has(image)||image.closest('[aria-hidden="true"]'))return;
  clearImageSelection();
@@ -276,6 +279,7 @@ async function savePhotoCrop(alt){
  clearImageSelection();
  renderEditor();
 }
+// Connect the image toolbar once; newly rendered images are found when the page redraws.
 function installImageEditor(){
  const dialog=$('#site-editor-image');
  dialog.addEventListener('keydown',event=>{
