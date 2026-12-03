@@ -1,49 +1,69 @@
-# Solomon Rise & Care (SR&C) — INTEX Fall 2026
+# Solomon Rise & Care (SR&C)
 
-Website, staff admin and offline field app for **Solomon Rise & Care**, a non-profit in the Solomon Islands working on education, clean water & shelter, and job creation.
+BYU INTEX Fall 2026 project for Solomon Rise & Care Association, a nonprofit in the Solomon Islands focused on education, clean water and shelter, and job creation.
 
-**Website:** https://srcasolomon.org/
-
-## What's here
-
-| Path | What it is |
+| Site | What it does |
 | --- | --- |
-| `index.js` | Node.js and Express entry point. |
-| `views/index.ejs` | The public site, staff admin and offline field app. |
-| `views/screens/` | EJS partials for the public, staff and field screens. |
-| `public/img/` | Photos from SR&C's deck, cropped and compressed to about 100 KB each. |
-| `public/brand/` | Logo and brand kit: guide (`/brand/`, PDF), logos in SVG/PNG/PDF, editable source. See `public/brand/README.md`. |
-| `public/manifest.json`, `sw.js`, `icon-*.png`, `favicon.ico` | Make the field app installable on Android ("Add to Home screen") and able to open with no signal. |
+| [Public website](https://srcasolomon.org/) | Shows the programs, approved impact results, project locations, and success stories. Visitors can send inquiries or submit university applications. |
+| [Staff admin](https://admin.srcasolomon.org/) | Staff review field reports, handle inquiries and applications, edit public content, and manage accounts according to their roles. |
+| [Field app](https://field.srcasolomon.org/) | Staff record activities, counts, location, and optional media. Reports saved offline sync when the device reconnects and the user is signed in. |
 
-## Try it
+One Node.js and Express app serves all three sites. EJS renders the interface, Knex connects to PostgreSQL, and `express-session` stores staff sessions in PostgreSQL through `connect-pg-simple`.
 
-- **Public site:** the stats on Home are *added up from approved field reports*. SR&C's real figures (977 children, 105 WASH stations, 110 employees, 65 women fed, 600+ microloans) are seeded as "baseline" reports.
-- **Staff admin:** `/admin`. Sign in with a staff account and authenticator code.
-- **Field app:** `/field`. Save a report with location, activity, counts, and optional media. Offline reports queue on the device and sync once connected and signed in.
-- **Requirements map:** `/checklist`. Lists every requirement and where it lives.
-- Synced reports and staff data are saved in PostgreSQL.
+## Run locally
 
-## Design decisions
+Use Node.js 20.12 or newer, npm, and a separate PostgreSQL development database. Create an empty database named `srca_dev` and replace the example credentials below with your local credentials. Run these commands from the repository root in macOS Terminal or another POSIX shell.
 
-- **No donor accounts.** Donors get a private "magic link" to their conversation instead of a password. Staff reply from the admin inbox; replies go out by email.
-- **Separate staff login.** Staff log in at `/admin` (linked only from the footer), with MFA. Donors never see it.
-- **The field app is a PWA, not a Kotlin app.** The brief asks for "a mobile web app (installable as a progressive web app)". It shares the same server and database as the website and works on any cheap Android through Chrome.
-- **System fonts, inline icons, lazy photos.** This keeps first load small on slow 3G.
+```bash
+npm ci
+export SRCA_LOCAL_DATABASE=1
+export DATABASE_URL='postgresql://YOUR_LOCAL_USER:YOUR_LOCAL_PASSWORD@localhost:5432/srca_dev'
+export INIT_ADMIN_EMAIL='admin@example.test'
+export INIT_ADMIN_PASSWORD='replace-with-a-strong-local-password'
+npm start
+```
 
-## Server and database
+Open [localhost:8080](http://localhost:8080) for the public site, [/admin](http://localhost:8080/admin) for staff sign-in, or [/field](http://localhost:8080/field) for field reporting. On an empty development database, startup creates the schema, loads baseline data, and creates the first admin if the two `INIT_ADMIN_*` variables are set. Use an authenticator app to complete staff sign-in.
 
-Express renders EJS and serves the API from `index.js`. Application queries use Knex with PostgreSQL. Staff sessions are stored in PostgreSQL using `express-session` and `connect-pg-simple`. See **[docs/SERVER.md](docs/SERVER.md)** to run it and test it.
+The default local startup mode without `SRCA_LOCAL_DATABASE=1` expects AWS database settings and can connect to live RDS. Use the development mode above for routine work. See [server setup](docs/SERVER.md) for details on authorized RDS access and optional integrations.
 
-## Still to build (team)
+## Test
 
-IndexedDB + background photo upload · ERD + normalization spreadsheet (IS 402) · real email (SPF/DKIM/DMARC) · AI API · AWS Beanstalk deployment (IS 404) · handoff docs.
+Create a separate, disposable PostgreSQL database named `srca_test` and point `DATABASE_URL` to it when running the API suite.
 
-## Working together
+```bash
+DATABASE_URL='postgresql://YOUR_LOCAL_USER:YOUR_LOCAL_PASSWORD@localhost:5432/srca_test' npm test
+```
 
-1. `git checkout -b feature/<name>`
-2. Push, open a pull request into `main`, and get a teammate to review it.
-3. Merge. Merged PRs are required for IS 404.
+**The test suite resets its target database.** Use a database you can safely discard and keep production database settings out of the test shell.
+
+## Field reporting and publication
+
+- To install the field app, open it online first. On iPhone, use Safari’s **Share → Add to Home Screen**. On Android, use Chrome’s **Install app** or **Add to Home screen** option.
+- Staff reports stay in review until approved. A reviewer can choose up to three photos for the map and separately choose whether to post a story and which photo to use as its cover. Review names, notes, photos, and coordinates before publishing.
+- Staff sign-in uses MFA, and API permissions reflect the account’s current role and active status. Protect devices used for offline reporting because unsynced reports are stored on the device.
+
+## Deployment and configuration
+
+Changes merged to `main` feed the `srca-production-deploy` AWS CodePipeline pipeline in `us-west-2`. Check that the pipeline succeeded for the expected commit, then check the live site and the feature you changed. [The health endpoint](https://srcasolomon.org/api/health) checks that the app is responding.
+
+Production runs on Elastic Beanstalk with RDS PostgreSQL. Google Maps uses `GOOGLE_MAPS_API_KEY` and `GOOGLE_MAPS_MAP_ID`. Email supports Amazon SES or SMTP, and staff AI tools use the server-side `OPENAI_API_KEY`. Keep credentials in environment settings or AWS Secrets Manager. Use [`.env.example`](.env.example) as a reference for AWS-connected development.
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| [`index.js`](index.js) | Express entry point, routing, sessions, and middleware |
+| [`views/`](views/) | EJS layout and screen partials |
+| [`server/`](server/) | API routes, database access, migrations, and tests |
+| [`db/`](db/) | PostgreSQL schema and baseline seed data |
+| [`public/`](public/) | Images, fonts, brand assets, icons, and service worker |
+| [`infra/`](infra/) | AWS provisioning and maintenance scripts |
+
+## Contributing
+
+Create a feature branch, test your change, and open a pull request into `main` for teammate review.
 
 ## AI disclosure
 
-The prototype was generated with Claude (Anthropic) from the INTEX requirements, the SR&C deck and the team's FigJam board. The team reviews, tests and extends it.
+The initial prototype was generated with Claude from the INTEX requirements, the SR&C deck, and the team’s FigJam board. The team reviews, tests, and extends the implementation.
