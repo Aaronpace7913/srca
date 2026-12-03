@@ -1,5 +1,5 @@
 /* ============ STAFF ADMIN ============ */
-const TABS=[['today','Today'],['inbox','Inquiries'],['review','Field Reports'],['metrics','Metrics'],['university','University'],['site','Website editor'],['updates','Donor updates'],['team','Team & account'],['audit','Audit Log']];
+const TABS=[['today','Today'],['inbox','Inquiries'],['review','Field Reports'],['metrics','Metrics'],['university','Student Proposals'],['site','Website editor'],['updates','Donor updates'],['team','Team & account'],['audit','Audit Log']];
 const TAB_ALIAS={settings:'team',account:'team',content:'site',ai:'updates'};
 const ROLE_INFO={admin:['Admin',''],editor:['Editor','Can approve reports, answer inquiries and publish website changes.'],viewer:['Viewer','Can view staff pages and send website drafts for review.'],field:['Field app only','Can send field reports.']};
 const roleBadge=r=>`<span class="role-pill role-${esc(r||'viewer')}">${esc((ROLE_INFO[r]||[r])[0])}</span>`;
@@ -45,7 +45,7 @@ function todo(){const T=[];const dis=can('editor')?'':'disabled';
   S.entries.filter(e=>e.status==='pending'&&!e.conflict).forEach(e=>T.push({g:'reports',c:'var(--gold)',t:`<b>${esc(pname(e))}</b> · ${mline(e.m)||esc(kindLabel(e.type))} <span class="muted">· ${esc(e.date||'')} · by ${esc(e.by)}</span>`,b:`<button class="sm ok" data-act="approve" data-id="${e.id}" ${dis}>Approve</button><button class="sm bad" data-act="reject" data-id="${e.id}" ${dis}>Reject</button><button class="sm ghost" data-act="open-report" data-id="${esc(e.id)}">Look first</button>`}));
   S.inquiries.filter(late).forEach(q=>T.push({g:'inbox',c:'var(--red)',t:`⚠ <b>${esc(q.name)}</b> has had no staff reply for ${waitDays(q)} business days`,b:`<button class="sm" data-act="open" data-id="${q.id}">Reply</button>`}));
   S.inquiries.filter(q=>!late(q)&&q.status!=='Closed'&&lastFrom(q).from==='donor').forEach(q=>{const t=triage(q);T.push({g:'inbox',c:'var(--blue)',t:`${t.spam?'Likely spam: ':'New message from '}<b>${esc(q.name)}</b>${q.owner?` <span class="muted">· ${esc(q.owner)} has it</span>`:''}`,b:t.spam?`<button class="sm ghost" data-act="spam" data-id="${q.id}" ${dis}>Close as spam</button>`:`<button class="sm" data-act="open" data-id="${q.id}">Open</button>`})});
-  S.apps.filter(a=>a.status==='Submitted').forEach(a=>T.push({g:'other',c:'var(--teal)',t:`University response from <b>${esc(a.team)}</b> to score`,b:`<button class="sm" data-act="tab" data-tab="university">Review</button>`}));
+  S.apps.filter(a=>a.status==='Submitted').forEach(a=>T.push({g:'other',c:'var(--teal)',t:`Student proposal from <b>${esc(a.team)}</b>`,b:`<a class="btn sm" href="${esc(proposalUrl(a.id))}">Review Proposal</a>`}));
   S.consents.filter(c=>c.child&&!c.guardian&&!c.withdrawn).forEach(c=>T.push({g:'other',c:'var(--gold)',t:`Child photo ${c.entry} needs a guardian’s consent`,b:`<button class="sm" data-act="open-report" data-id="${esc(c.entry)}">Review report</button>`}));
   return T}
 const todoRow=x=>`<div class="todo"><div class="row" style="flex:1;min-width:220px;flex-wrap:nowrap"><span class="ic" style="background:${x.c}"></span><span>${x.t}</span></div><div class="row">${x.b}</div></div>`;

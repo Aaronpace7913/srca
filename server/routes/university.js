@@ -86,6 +86,18 @@ async function application(t, req, lock = false) {
   if (!row) throw error(404, 'Application not found.');
   return row;
 }
+router.delete('/applications/:id', requireRole('admin'), wrap(async (req, res) => {
+  await tx(async t => {
+    const a = await application(t, req, true);
+    if (a.status !== 'Approved' && a.status !== 'Declined') {
+      throw error(409, 'Only awarded or declined proposals can be deleted.');
+    }
+    // Foreign keys remove the saved rubric, milestones, and report revisions with the proposal.
+    await t('DELETE FROM university_application WHERE application_id=$1', [a.application_id]);
+    await log(t, req, `Deleted ${a.status.toLowerCase()} proposal A-${a.application_id}`);
+  });
+  res.json({ ok: true });
+}));
 router.get('/applications/:id/document', wrap(async (req, res) => {
   const a = await application(q, req);
   if (!a.doc_data) throw error(404, 'No document.');
@@ -111,14 +123,21 @@ router.post('/applications/:id/score', wrap(async (req, res) => {
   if (scores.includes(0)) throw error(400, 'Score each criterion with a whole number from 1 to 5.');
   await tx(async t => {
     const a = await application(t, req, true);
-    if (a.status !== 'Submitted' || a.reviewed_at) throw error(409, 'The review is already complete.');
+    if (a.status !== 'Submitted') throw error(409, 'The proposal decision has already been recorded.');
+    const reviewedAt = a.reviewed_at?.toISOString() || null;
+    if ((b.reviewedAt || null) !== reviewedAt) {
+      throw error(409, 'This review has changed. Reload the proposal before saving.');
+    }
+    if (reviewedAt) {
+      await t('DELETE FROM rubric_score WHERE application_id=$1', [a.application_id]);
+    }
     for (const [i, criterion] of criteria.entries()) {
       await t('INSERT INTO rubric_score (application_id, criterion, score, reviewer_id) VALUES ($1,$2,$3,$4)',
         [a.application_id, criterion, scores[i], staff(req).id]);
     }
     await t('UPDATE university_application SET review_note=$2, reviewed_by=$3, reviewed_at=now() WHERE application_id=$1',
       [a.application_id, clean(b.note, 2000) || null, staff(req).id]);
-    await log(t, req, `Scored application A-${a.application_id}`);
+    await log(t, req, `${reviewedAt ? 'Edited review for' : 'Scored'} application A-${a.application_id}`);
   });
   res.json({ total: scores.reduce((sum, n) => sum + n, 0) });
 }));

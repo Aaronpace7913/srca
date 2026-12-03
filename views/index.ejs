@@ -590,6 +590,13 @@ details.more summary::before{content:"+ "}details.more[open] summary::before{con
 /* ---- admin: university review ---- */
 .app{margin:12px 0;background:var(--bg);border:1px solid var(--line)}
 .app-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.proposal-decision{margin:16px 0}
+.proposal-decision-form{margin-top:16px}
+.proposal-back{display:inline-block;margin-bottom:16px}
+.proposal-empty>p{max-width:none;margin:0}
+.proposal-grid .proposal-delete-cell{width:56px;text-align:end}
+.proposal-grid td .proposal-delete{width:32px;min-height:32px;padding:0;text-align:center;text-decoration:none;color:var(--red);border:1px solid var(--line);background:var(--bg);font-size:20px}
+.proposal-grid td .proposal-delete:hover{border-color:var(--red);background:var(--blush)}
 .app-ch{margin:10px 0 4px}.app-pitch{margin:0 0 10px;font-size:16px}
 .rubric{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .rubric .as-h4,.app .as-h4{font-size:17px;margin:0 0 8px}
@@ -1259,7 +1266,7 @@ async function loadAdmin(){
     can('admin') ? api('GET','/api/admin/opportunities') : [],
   ]);
   S.consents=cons;S.apps=apps;S.page.mission={live:mission.live||S.page.mission.live,draft:mission.draft,history:mission.history};
-  U.opportunities=opportunities;U.universityStaff=staff.filter(person=>person.role!=='field');
+  U.opportunities=opportunities;
   S.overrides=S.overrides||[];
   S.entries=S.entries.filter(e=>e.status==='approved').concat(reports.filter(e=>e.status==='pending'));
   S.inquiries=inq.map(q=>({...q,owner:q.owner||''}));
@@ -1426,9 +1433,16 @@ document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target
             Object.fromEntries([...group.querySelectorAll('[name]')].map(input=>[input.name,input.value])));
         }
         if(body.reportDecision==='revise')path=path.replace(/approve$/,'revise');
+        if(path.endsWith('/decision')){
+          const action=body.decision==='Approved'?'Accept':'Reject';
+          if(!window.confirm(`${action} this proposal? ${proposalDecisionWarning}`))return;
+        }
         const result=await api('POST','/api/admin'+path,body);
+        if(path.endsWith('/score'))U.editProposalReview=null;
         toast(result.total ? `Rubric review saved · ${result.total}/20` : 'Saved');
         await refresh();
+        if(path.endsWith('/decision'))$('#proposal-decision-summary')?.focus();
+        if(path.endsWith('/score'))$('[data-edit-proposal-review]')?.focus();
       }catch(e){err.textContent=e.message}
       finally{btn.disabled=false}
       return;
@@ -1446,6 +1460,27 @@ document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target
 },true);
 
 document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=b.dataset.id;
+  if(a==='delete-proposal'){
+    ev.preventDefault();ev.stopImmediatePropagation();
+    const proposal=S.apps.find(app=>app.id===i);
+    if(b.disabled||!can('admin')||!proposal||!['Approved','Declined'].includes(proposal.status))return;
+    if(!window.confirm(`Permanently delete the proposal from ${proposal.team}? Its document, review, and any award or milestone records will also be deleted. This can’t be undone.`))return;
+    b.disabled=true;
+    try{
+      await api('DELETE','/api/admin/applications/'+encodeURIComponent(i));
+      S.apps=S.apps.filter(app=>app.id!==i);
+      render();
+      ($('[data-act="delete-proposal"]')||$('#student-proposals-title'))?.focus();
+      toast('Proposal deleted');
+    }catch(e){fail(e)}
+    finally{b.disabled=false}
+    return;
+  }
+  if(a==='tab'&&currentScreen()==='admin'&&proposalFromUrl()){
+    ev.preventDefault();ev.stopImmediatePropagation();
+    location.href=screenPath('admin')+'?tab='+encodeURIComponent(b.dataset.tab);
+    return;
+  }
   const H={
     approve:()=>{
       const card=b.closest('[data-report-review]');
@@ -1475,7 +1510,7 @@ document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.
     accept:()=>{const x=S.inquiries.find(z=>z.id===i),t=triage(x);return api('PATCH',`/api/admin/inquiries/${i}`,{type:t.type,...(STAFF_IDS[t.owner]?{owner:STAFF_IDS[t.owner]}:{}),...(t.spam?{status:'Closed',spam:true}:{})}).then(()=>toast('AI suggestion used'))},
     withdraw:()=>api('POST',`/api/admin/consent/${i}/withdraw`).then(()=>toast('Consent withdrawn — removed from the public site')),
     csv:()=>{location.href='/api/admin/inquiries.csv'},
-    logout:()=>api('POST','/api/auth/logout').then(()=>{U.user=null;U.role=null;U.siteHistory=null;U.metrics=null;S.apps=[];U.opportunities=[];U.universityStaff=[];U.uview=null;try{localStorage.removeItem(WHO)}catch{};U.step=null;U.signin=null;U.team=null;U.codesShown=null}),
+    logout:()=>api('POST','/api/auth/logout').then(()=>{U.user=null;U.role=null;U.siteHistory=null;U.metrics=null;S.apps=[];U.opportunities=[];U.uview=null;try{localStorage.removeItem(WHO)}catch{};U.step=null;U.signin=null;U.team=null;U.codesShown=null}),
     tab:async()=>{
       const key=b.dataset.tab;
       const tab=U.role==='field'?key:(TAB_ALIAS[key]||key);

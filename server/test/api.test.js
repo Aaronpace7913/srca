@@ -186,6 +186,8 @@ const ok = m => console.log('  ✓', m);
   assert.equal((await postAs('/api/public/applications', {...application, consent: false})).status, 400);
   assert.equal((await postAs('/api/public/applications', {...application, doc: {name:'x.pdf', data:'QQ=='}})).status, 400);
   assert.equal((await postAs('/api/public/applications', application)).status, 200);
+  const secondTeam = {...application, team: 'Second team', contact: 'second@byu.edu'};
+  assert.equal((await postAs('/api/public/applications', secondTeam, 4)).status, 200);
   assert.equal((await admin('POST', '/api/admin/opportunities', {...opportunity,id:posted.id,open:false})).status, 200);
   assert.equal((await postAs('/api/public/applications', application, 2)).status, 400);
   await require('../migrate')();
@@ -197,6 +199,7 @@ const ok = m => console.log('  ✓', m);
   const ap = r.body.find(a => a.team === application.team);
   assert.ok(ap && ap.status === 'Submitted' && ap.hasDoc && ap.docPages === 1 && !('doc_data' in ap));
   const path = '/api/admin/applications/' + ap.id;
+  assert.equal((await admin('DELETE', path)).status, 409);
   assert.equal((await pub('GET', path + '/document')).status, 401);
   assert.equal((await viewer('GET', path + '/document')).status, 404);
   assert.deepEqual((await viewer('GET', '/api/admin/applications')).body, []);
@@ -212,9 +215,20 @@ const ok = m => console.log('  ✓', m);
   assert.equal((await admin('POST', path + '/decision', award)).status, 409);
   r = await viewer('POST', path + '/score', score);
   assert.equal(r.body.total, 17);
+  const originalReview = (await admin('GET', '/api/admin/applications')).body.find(a => a.id === ap.id);
+  const revisedScore = {...score, Feasibility: 5, note: 'Confirmed the timeline.', reviewedAt: originalReview.reviewedAt};
+  r = await admin('POST', path + '/score', revisedScore);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.total, 18);
+  assert.equal((await viewer('POST', path + '/score', revisedScore)).status, 409);
+  const updatedReview = (await admin('GET', '/api/admin/applications')).body.find(a => a.id === ap.id);
+  assert.equal(updatedReview.score, 18);
+  assert.equal(updatedReview.note, revisedScore.note);
+  assert.equal(updatedReview.reviewer, 'Test Admin');
   assert.equal((await viewer('POST', path + '/decision', award)).status, 403);
   assert.equal((await admin('POST', path + '/decision', {...award,amount:'3000.00'})).status, 400);
   assert.equal((await admin('POST', path + '/decision', award)).status, 200);
+  assert.equal((await admin('POST', path + '/score', {...revisedScore, reviewedAt: updatedReview.reviewedAt})).status, 409);
   assert.deepEqual((await viewer('GET', '/api/admin/applications')).body, []);
   ok('assigned viewer can review the proposal, award decisions require admins and a balanced milestone schedule');
 
@@ -235,6 +249,21 @@ const ok = m => console.log('  ✓', m);
   assert.equal(finished.revisions[0].report, progress.report);
   r = await pub('GET', '/api/public/site'); assert.ok(!('funded' in r.body));
   ok('team reports stay private, revisions are retained, and funding release requires report approval');
+
+  const declined = (await admin('GET', '/api/admin/applications')).body.find(a => a.team === secondTeam.team);
+  const declinedPath = '/api/admin/applications/' + declined.id;
+  assert.equal((await admin('POST', declinedPath + '/score', score)).status, 200);
+  assert.equal((await admin('POST', declinedPath + '/decision', {decision:'Declined',note:'Demo decision.'})).status, 200);
+  assert.equal((await viewer('DELETE', path)).status, 403);
+  assert.equal((await admin('DELETE', path)).status, 200);
+  assert.equal((await admin('DELETE', declinedPath)).status, 200);
+  assert.equal((await admin('GET', path + '/document')).status, 404);
+  assert.deepEqual((await admin('GET', '/api/admin/applications')).body, []);
+  const [deleted] = await require('../db').q(`SELECT
+    NOT EXISTS (SELECT 1 FROM rubric_score) AND NOT EXISTS (SELECT 1 FROM milestone)
+    AND NOT EXISTS (SELECT 1 FROM milestone_report_revision) AS clean`);
+  assert.ok(deleted.clean);
+  ok('only admins can delete decided proposals, including their rubric scores and milestone records');
   }
 
   r = await viewer('POST', '/api/auth/password', { current: 'wrong-password-123', next: 'a-brand-new-password' }); assert.equal(r.status, 401);
