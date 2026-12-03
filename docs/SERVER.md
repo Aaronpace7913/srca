@@ -33,6 +33,8 @@ Local `npm start` connects to the same RDS database as the live Elastic Beanstal
 
 Startup checks database access with a read-only query. Changes submitted through the local website, including reports and approvals, use the live database. The old `.env` file is ignored by `npm start`. Shell environment variables take precedence over `.env.aws`. Keep both files out of Git. Use only a scratch database for `npm run db:setup` and `npm test`, which reset their target database.
 
+If startup reports that the Universities schema update is pending, run `npm run db:migrate:university` using the same AWS configuration and a database role with permission to alter the Universities tables. This command applies the Universities update in one transaction and preserves existing records. Then restart the app.
+
 To test publishing from a local browser, set `SRCA_LOCAL_DATABASE=1` and point `DATABASE_URL` at a separate development PostgreSQL database before running `npm start`. This mode skips `.env.aws` and runs the normal setup/migrations against that database. On a fresh database, use `INIT_ADMIN_EMAIL` and `INIT_ADMIN_PASSWORD` to create the first test account. Sign in at `/admin` and open **Settings → Site Content**.
 
 Edit Mode keeps one draft per staff account. Viewers can save and submit drafts. Editors and admins can review submitted drafts and publish, with a field-by-field check against changes published since the draft began. A release records its author, publisher, and before-and-after values. Reverting a release stages its earlier values in your draft for review. Result corrections update the approved source record so public totals remain traceable. Editorial changes are stored in PostgreSQL.

@@ -173,13 +173,17 @@ if (require.main === module) {
     if (localStart) return app.listen(port, 'localhost', () => console.log(`SR&C running at http://localhost:${port} using the ${scratchStart ? 'development' : 'configured AWS'} database`));
     return app.listen(port, () => console.log(`SR&C running on port ${port}`));
   };
-  // Verify access before listening locally. Only the deployed app runs bootstrap/migrations.
-  const ready = localStart && !scratchStart ? q('SELECT 1 FROM public.place LIMIT 0') : require('./server/bootstrap')();
+  // Local startup against shared RDS checks compatibility without applying schema changes.
+  const ready = localStart && !scratchStart
+    ? q('SELECT 1 FROM public.place LIMIT 0').then(require('./server/university-schema').verifyUniversitySchema)
+    : require('./server/bootstrap')();
   ready.then(listen, async error => {
     console.error('Database startup failed:', error.message);
     // Keep the deployed health endpoint available during transient database outages.
     if (PROD) return listen();
-    console.error('Check your AWS sign-in, .env.aws settings, and network access to RDS (VPN or tunnel).');
+    if (error.code !== 'UNIVERSITY_SCHEMA_PENDING') {
+      console.error('Check your AWS sign-in, .env.aws settings, and network access to RDS (VPN or tunnel).');
+    }
     await Promise.allSettled([db.destroy(), sessionPool.end()]);
     process.exitCode = 1;
   });

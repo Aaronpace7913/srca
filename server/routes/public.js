@@ -100,11 +100,10 @@ router.get('/site', wrap(async (req, res) => {
     board: await q('SELECT board_member_id AS id, full_name AS name, role FROM board_member ORDER BY board_member_id'),
     docs: await q('SELECT document_id AS id, title, doc_year AS year, url FROM document ORDER BY document_id'),
     spend: await q('SELECT spending_line_id AS id, label, amount::float AS amount FROM spending_line ORDER BY spending_line_id'),
-    // Approved university teams and their milestone progress (no emails or scores).
-    funded: await q(`SELECT 'A-'||a.application_id AS id, 'u'||a.problem_id AS problem, a.team_name AS team, 'Approved' AS status,
-      COALESCE((SELECT json_agg(json_build_object('name',m.name,'amt',m.amount::float,'paid',m.funds_released_at IS NOT NULL) ORDER BY m.seq) FROM milestone m WHERE m.application_id=a.application_id),'[]') AS milestones
-      FROM university_application a WHERE a.status='Approved' ORDER BY a.created_at`),
-    problems: await q(`SELECT 'u'||problem_id AS id, title, why, pl.code AS pillar, COALESCE(details,'{}'::jsonb) AS details, featured FROM university_problem up JOIN pillar pl USING (pillar_id) WHERE is_open ORDER BY featured DESC, problem_id`),
+    problems: await q(`SELECT 'u'||problem_id AS id, title, why, pl.code AS pillar, COALESCE(details,'{}'::jsonb) AS details,
+      deadline::text AS deadline, featured FROM university_problem up JOIN pillar pl USING (pillar_id)
+      WHERE is_open AND (deadline IS NULL OR deadline >= (now() AT TIME ZONE 'UTC')::date)
+      ORDER BY featured DESC, problem_id`),
   });
 }));
 
@@ -210,7 +209,6 @@ function readDoc(doc) {
   let mime = null;
   if (head.subarray(0, 5).toString('latin1') === '%PDF-') mime = 'application/pdf';
   else if (head[0] === 0x50 && head[1] === 0x4b && ext === 'docx') mime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-  else if (head.readUInt32BE(0) === 0xd0cf11e0 && ext === 'doc') mime = 'application/msword';
   if (!mime) return { error: 'Please attach a PDF or Word (.docx) file.' };
   // Rough page count for PDFs, shown to reviewers (Word files are checked by the reviewer).
   let pages = null;
@@ -219,18 +217,50 @@ function readDoc(doc) {
 }
 const docLimit = rateLimit({ windowMs: 60 * 60 * 1000, limit: +process.env.APPLY_RATE_LIMIT || 5, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many applications from here. Please try again in an hour.' } });
 router.post('/applications', formLimit, docLimit, wrap(async (req, res) => {
-  const b = req.body || {}, pid = +String(b.problem || '').replace(/\D/g, '');
+  const b = req.body || {};
+  const pid = typeof b.problem === 'string' && /^u[1-9]\d{0,9}$/.test(b.problem) ? Number(b.problem.slice(1)) : 0;
   if (b.website) return res.json({ ok: true }); // honeypot
   const team = clean(b.team, 200), contact = clean(b.contact, 200).toLowerCase(), pitch = clean(b.pitch, 1000), uni = clean(b.university, 200);
-  if (!pid || !team || !isEmail(contact) || !pitch) return res.status(400).json({ error: 'Please fill in your team, email and a short summary.' });
-  const [open] = await q('SELECT 1 FROM university_problem WHERE problem_id=$1 AND is_open', [pid]);
-  if (!open) return res.status(400).json({ error: 'This challenge is closed.' });
+  if (!pid || pid > 2147483647 || !team || !uni || !isEmail(contact) || !pitch || b.consent !== true) {
+    return res.status(400).json({ error: 'Fill in your team, university, email and summary, and confirm your consent.' });
+  }
   const doc = readDoc(b.doc);
   if (doc.error) return res.status(400).json({ error: doc.error });
-  const [dup] = await q(`SELECT 1 FROM university_application WHERE problem_id=$1 AND lower(contact_email)=$2 AND created_at > now() - interval '1 day'`, [pid, contact]);
-  if (dup) return res.status(409).json({ error: 'We already have a response from this email for this challenge today.' });
-  await q(`INSERT INTO university_application (problem_id, team_name, contact_email, pitch, university, doc_name, doc_mime, doc_size, doc_pages, doc_data)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, [pid, team, contact, pitch, uni || null, doc.name, doc.mime, doc.buf.length, doc.pages, doc.buf]);
+  const result = await tx(async t => {
+    const [open] = await t(`SELECT 1 FROM university_problem WHERE problem_id=$1 AND is_open
+      AND (deadline IS NULL OR deadline >= (now() AT TIME ZONE 'UTC')::date) FOR UPDATE`, [pid]);
+    if (!open) return 400;
+    const [dup] = await t(`SELECT 1 FROM university_application WHERE problem_id=$1 AND lower(contact_email)=$2
+      AND created_at > now() - interval '1 day'`, [pid, contact]);
+    if (dup) return 409;
+    await t(`INSERT INTO university_application (problem_id, team_name, contact_email, pitch, university,
+      doc_name, doc_mime, doc_size, doc_pages, doc_data, consent_at)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,now())`, [pid, team, contact, pitch, uni, doc.name, doc.mime, doc.buf.length, doc.pages, doc.buf]);
+    return 200;
+  });
+  if (result === 400) return res.status(400).json({ error: 'This opportunity is closed.' });
+  if (result === 409) return res.status(409).json({ error: 'We already have a response from this email for this challenge today.' });
+  res.json({ ok: true });
+}));
+
+// The shared link keeps its code in the URL fragment. Only this POST sends it to the server.
+router.post('/milestone-reports', formLimit, wrap(async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  const { code, report, consent } = req.body || {};
+  if (typeof code !== 'string' || !/^[a-f0-9]{64}$/.test(code) ||
+      typeof report !== 'string' || !report.trim() || report.length > 10000 || consent !== true) {
+    return res.status(400).json({ error: 'Use a valid invitation link, add your report, and confirm consent.' });
+  }
+  const result = await tx(async t => {
+    const [m] = await t(`UPDATE milestone SET report_text=$2, report_received_at=now()
+      WHERE report_code=$1 AND report_text IS NULL AND report_approved_at IS NULL AND funds_released_at IS NULL
+      AND EXISTS (SELECT 1 FROM university_application a WHERE a.application_id=milestone.application_id AND a.status='Approved')
+      RETURNING application_id, seq`, [code, report.trim()]);
+    if (!m) return false;
+    await t('INSERT INTO audit_log (action) VALUES ($1)', [`Team submitted report for A-${m.application_id} milestone ${m.seq}`]);
+    return true;
+  });
+  if (!result) return res.status(409).json({ error: 'This link is unavailable or a report is already waiting for review.' });
   res.json({ ok: true });
 }));
 

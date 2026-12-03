@@ -635,7 +635,7 @@ footer{padding:18px max(5vw,18px) 20px}
 @media(max-width:900px){.paths{grid-template-columns:1fr}}
 .path{background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px}
 .path h2{font-size:24px;margin:6px 0 0}.path p{margin:0}
-.path>button,.path>.row{margin-top:auto}
+.path>button,.path>.btn{margin-top:auto}
 .pico{width:64px;height:64px;border-radius:18px;background:var(--blush);color:var(--teal);display:grid;place-items:center}
 .ticks{list-style:none;padding:0;margin:10px 0 14px;display:grid;gap:6px;font-size:15px}
 .ticks li{display:flex;gap:8px}.ticks li::before{content:"\2713";color:var(--green);font-weight:700}
@@ -832,8 +832,9 @@ let mediaChain=Promise.resolve();
 function saveMedia(){if(!MEDIA.ok)return;const items=S.queue.map(q=>[q.cid,{photos:q.photos||[],voice:q.voice||null}]);
   mediaChain=mediaChain.then(async()=>{for(const [k,v] of items)await MEDIA.put(k,v);const keep=new Set(items.map(x=>x[0]));for(const k of await MEDIA.keys())if(!keep.has(k))await MEDIA.del(k)}).catch(()=>{MEDIA.ok=false;save()})}
 const save=()=>{if(MEDIA.ok)saveMedia();
-  const slim=MEDIA.ok?{...S,queue:S.queue.map(q=>({...q,photos:[],voice:null,media:(q.photos||[]).length||q.voice?1:0}))}:S;
-  try{localStorage.setItem(STORE,JSON.stringify(slim))}catch{try{localStorage.setItem(STORE,JSON.stringify({...S,queue:S.queue.map(q=>({...q,photos:[],voice:null,media:1})),entries:[],mineCache:[]}))}catch{}}};
+  const cache={...S,apps:[]}; // proposals, reviews and invitation codes stay in memory
+  const slim=MEDIA.ok?{...cache,queue:S.queue.map(q=>({...q,photos:[],voice:null,media:(q.photos||[]).length||q.voice?1:0}))}:cache;
+  try{localStorage.setItem(STORE,JSON.stringify(slim))}catch{try{localStorage.setItem(STORE,JSON.stringify({...cache,queue:S.queue.map(q=>({...q,photos:[],voice:null,media:1})),entries:[],mineCache:[]}))}catch{}}};
 /* Put the photos back onto waiting reports when the app opens. Syncing waits for this. */
 const mediaReady=(async()=>{if(!MEDIA.ok||!S.queue.some(q=>q.media))return;try{for(const q of S.queue){if(!q.media)continue;const m=await MEDIA.get(q.cid);if(m){q.photos=m.photos||[];q.voice=m.voice||null}delete q.media}}catch{}})();
 const log=what=>S.audit.unshift({when:new Date().toLocaleString(),who:U.user?U.user+' ('+U.role+')':'Website',what});
@@ -1157,7 +1158,6 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-ac
    reject(){e().status='rejected';log(`${i} rejected`);render()},
    keep(){const x=e(),v=x.conflict[+b.dataset.i];x.history=x.conflict;Object.assign(x,{m:v.m,note:v.note,by:v.by,status:'approved'});delete x.conflict;log(`${x.id} conflict resolved (kept ${v.by}'s version)`);render()},
    withdraw(){const c=S.consents.find(x=>x.id===i);c.withdrawn=true;log(`Consent ${c.id} withdrawn — removed from site`);render()},
-   release(){const ap=S.apps.find(x=>x.id===i);ap.milestones[+b.dataset.i].paid=true;log(`${ap.id} milestone funds released`);render()},
    donor(){const d=+$('#per').value,cut=day(d),es=approved().filter(x=>x.date>=cut&&x.type!=='baseline'&&!x.story);
      $('#donorbox').innerHTML=`<h3 style="margin-top:14px">Draft — staff must approve before sending</h3><p>Here’s what your support made possible in the last ${d} days:</p><ul>${es.map(x=>`<li>${esc(pname(x))}: ${mline(x.m)} <span class="muted">[${x.id}]</span></li>`).join('')||'<li class="muted">No new approved reports in this period.</li>'}</ul>${publicStories().filter(x=>x.date>=cut).map(x=>`<blockquote>${esc(x.note)} <span class="muted">[${x.id}]</span></blockquote>`).join('')}`},
    net(){U.airplane=!U.airplane;checkNet();render()},
@@ -1189,8 +1189,6 @@ document.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target,fd
   if(kind==='donorReply'){const q=S.inquiries.find(x=>x.id===U.me);q.thread.push({from:'donor',text:fd.get('text'),date:day(0)});if(q.status==='Closed')q.status='In conversation';toast('Sent — '+(q.owner||'the team')+' has been notified');render()}
   if(kind==='site'){const k=f.dataset.k,r={};SITE_FORMS[k].forEach(([x])=>r[x]=String(fd.get(x)||'').trim());if(k==='contacts')r.for=fd.getAll('for');if(k==='spend')r.amount=+r.amount||0;S.site[k].push(r);log(`Added to ${k}: ${Object.values(r)[0]}`);toast('Saved \u2014 now on the public site');render()}
   if(kind==='apply'){S.apps.push({id:'A-'+(++S.nid),problem:f.dataset.id,team:fd.get('team'),contact:fd.get('contact'),pitch:fd.get('pitch'),status:'Submitted',milestones:[]});toast('Application received');f.reset();save()}
-  if(kind==='score'){const ap=S.apps.find(x=>x.id===f.dataset.id),u=S.problems.find(p=>p.id===ap.problem);ap.score=RUBRIC.map(r=>r[0]).reduce((s,k)=>s+ +fd.get(k),0);const amt=+fd.get('amount')||0;ap.status=ap.score>=14?'Approved':'Declined';
-    if(ap.status==='Approved')ap.milestones=u.milestones.map(n=>({name:n,amt:Math.round(amt/u.milestones.length),paid:false}));log(`${ap.id} scored ${ap.score}/20 → ${ap.status}`);render()}
 });
 /* installable app + offline: only on the real (https) site */
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('/sw.js').catch(()=>{})}catch{}}
@@ -1213,15 +1211,19 @@ async function loadPublic(){
   if(site.mission)S.page.mission.live=site.mission;
   S.site={contacts:site.contacts,board:site.board,docs:site.docs,spend:site.spend,spendNote:''};
   S.problems=site.problems.map(p=>({...p,milestones:MS}));
-  S.apps=site.funded||[]; /* approved university teams, shown on the project board */
+  S.apps=[];
 }
 async function loadAdmin(){
   if(U.role==='field')return; /* field-only accounts use the field app, not Staff admin */
   const [reports,inq,staff]=await Promise.all([api('GET','/api/admin/entries?status=all'),api('GET','/api/admin/inquiries'),api('GET','/api/admin/staff')]);
   U.reports=reports;
   /* Everything Staff admin shows comes from the database, so the live site never shows the demo's sample data. */
-  const [cons,apps,mission]=await Promise.all([api('GET','/api/admin/consents'),api('GET','/api/admin/applications'),api('GET','/api/admin/content/mission')]);
+  const [cons,apps,mission,opportunities]=await Promise.all([
+    api('GET','/api/admin/consents'),api('GET','/api/admin/applications'),api('GET','/api/admin/content/mission'),
+    can('admin') ? api('GET','/api/admin/opportunities') : [],
+  ]);
   S.consents=cons;S.apps=apps;S.page.mission={live:mission.live||S.page.mission.live,draft:mission.draft,history:mission.history};
+  U.opportunities=opportunities;U.universityStaff=staff.filter(person=>person.role!=='field');
   S.overrides=S.overrides||[];
   S.entries=S.entries.filter(e=>e.status==='approved').concat(reports.filter(e=>e.status==='pending'));
   S.inquiries=inq.map(q=>({...q,owner:q.owner||''}));
@@ -1333,7 +1335,7 @@ async function loadMine(force){if(!U.api||!U.user)return;if(!force&&Date.now()-(
     if(!same&&currentScreen()==='field'&&!U.rp&&!U.tally)render()}catch{}}
 
 document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target,kind=f.dataset.form;
-  const mine=['addStaff','signup','login','mfa','inquiry','donorReply','site','apply','score','password','staffChat','profile','nlSend'];if(!mine.includes(kind))return;
+  const mine=['addStaff','signup','login','mfa','inquiry','donorReply','site','apply','university','milestoneReport','password','staffChat','profile','nlSend'];if(!mine.includes(kind))return;
   ev.preventDefault();ev.stopImmediatePropagation();const fd=new FormData(f);
   if(kind==='staffChat'){
     const button=f.querySelector('button'), status=f.querySelector('[role="status"]');
@@ -1369,13 +1371,38 @@ document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target
     if(kind==='profile'){const er=f.querySelector('#perr')||$('#perr');try{const r=await api('PATCH','/api/auth/me',{name:fd.get('name')});U.user=r.staff.name;rememberWho();toast('Name saved');render()}catch(e){if(er)er.textContent=e.message}return}
     if(kind==='password'){const err=f.querySelector('#ferr');if(fd.get('next')!==fd.get('again')){err.textContent='The two new passwords don’t match.';return}
       await api('POST','/api/auth/password',{current:fd.get('current'),next:fd.get('next')});f.reset();err.textContent='';toast('Password changed')}
-    if(kind==='score'){const b={};[...RUBRIC.map(r=>r[0]),'amount','note'].forEach(k=>b[k]=fd.get(k));const r=await api('POST',`/api/admin/applications/${f.dataset.id}/score`,b);toast(`Scored ${r.total}/20 — ${r.status}`);await refresh()}
+    if(kind==='university'||kind==='milestoneReport'){
+      const btn=f.querySelector('button:not([type="button"])'), err=f.querySelector('[role="alert"]');
+      if(btn.disabled)return;
+      btn.disabled=true;err.textContent='';
+      try{
+        if(kind==='milestoneReport'){
+          await api('POST','/api/public/milestone-reports',{code:reportInvitation(),report:fd.get('report'),consent:fd.has('consent')});
+          f.innerHTML='<p role="status">Report submitted for SRCA review.</p>';
+          return;
+        }
+        let path=f.dataset.path;
+        const body=Object.fromEntries(fd);
+        if(path==='/opportunities')body.open=fd.has('open');
+        if(path.endsWith('/decision')&&body.decision==='Approved'){
+          body.amount=f.querySelector('[name="amount"]').value;
+          body.milestones=[...f.querySelectorAll('[data-award-milestone]:not([disabled])')].map(group=>
+            Object.fromEntries([...group.querySelectorAll('[name]')].map(input=>[input.name,input.value])));
+        }
+        if(body.reportDecision==='revise')path=path.replace(/approve$/,'revise');
+        const result=await api('POST','/api/admin'+path,body);
+        toast(result.total ? `Rubric review saved · ${result.total}/20` : 'Saved');
+        await refresh();
+      }catch(e){err.textContent=e.message}
+      finally{btn.disabled=false}
+      return;
+    }
     if(kind==='apply'){const file=fd.get('doc'),err=f.querySelector('#ferr'),btn=f.querySelector('button');
       if(!file||!file.size){err.textContent='Please attach your 1–2 page response.';return}
       if(file.size>4*1024*1024){err.textContent='Please keep the file under 4 MB.';return}
       if(!/\.(pdf|docx)$/i.test(file.name)){err.textContent='Please attach a PDF or Word (.docx) file.';return}
       btn.disabled=true;btn.textContent='Sending…';
-      try{await api('POST','/api/public/applications',{problem:f.dataset.id,team:fd.get('team'),university:fd.get('university'),contact:fd.get('contact'),pitch:fd.get('pitch'),website:fd.get('website'),doc:{name:file.name,data:await readFile(file)}});
+      try{await api('POST','/api/public/applications',{problem:f.dataset.id,team:fd.get('team'),university:fd.get('university'),contact:fd.get('contact'),pitch:fd.get('pitch'),consent:fd.has('consent'),website:fd.get('website'),doc:{name:file.name,data:await readFile(file)}});
         f.reset();err.textContent='';toast('Response received. Thank you!');f.innerHTML='<div class="mailnote"><span aria-hidden="true">✅</span><div><b>We got your response.</b><p style="margin:4px 0 0">SR&amp;C reviewers will score it and email your team.</p></div></div>'}
       catch(e){err.textContent=e.message;btn.disabled=false;btn.textContent='Send our response'}return}
   }catch(e){const err=f.querySelector('#ferr')||f.querySelector('[role=alert]');if(err)err.textContent=e.message;else fail(e)}
@@ -1409,9 +1436,8 @@ document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.
     spam:()=>api('PATCH',`/api/admin/inquiries/${i}`,{status:'Closed',spam:true}),
     accept:()=>{const x=S.inquiries.find(z=>z.id===i),t=triage(x);return api('PATCH',`/api/admin/inquiries/${i}`,{type:t.type,...(STAFF_IDS[t.owner]?{owner:STAFF_IDS[t.owner]}:{}),...(t.spam?{status:'Closed',spam:true}:{})}).then(()=>toast('AI suggestion used'))},
     withdraw:()=>api('POST',`/api/admin/consent/${i}/withdraw`).then(()=>toast('Consent withdrawn — removed from the public site')),
-    release:()=>{const ap=S.apps.find(x=>x.id===i),m=ap.milestones[+b.dataset.i];return api('POST',`/api/admin/applications/${i}/milestones/${m.seq}/release`).then(()=>toast('Report logged and funds released'))},
     csv:()=>{location.href='/api/admin/inquiries.csv'},
-    logout:()=>api('POST','/api/auth/logout').then(()=>{U.user=null;U.role=null;U.siteHistory=null;try{localStorage.removeItem(WHO)}catch{};U.step=null;U.signin=null;U.team=null;U.codesShown=null}),
+    logout:()=>api('POST','/api/auth/logout').then(()=>{U.user=null;U.role=null;U.siteHistory=null;S.apps=[];U.opportunities=[];U.universityStaff=[];U.uview=null;try{localStorage.removeItem(WHO)}catch{};U.step=null;U.signin=null;U.team=null;U.codesShown=null}),
     tab:()=>b.dataset.tab==='updates'?loadNl().then(()=>{U.tab='updates';U.open=null;U.openReport=null}):b.dataset.tab==='audit'?api('GET','/api/admin/audit').then(r=>{S.audit=r;U.tab='audit';U.open=null;U.openReport=null}):['account','team','settings'].includes(b.dataset.tab)?loadSignin().then(()=>{U.tab='team';U.codesShown=null;U.open=null;U.openReport=null}):['site','content'].includes(b.dataset.tab)?(U.tab='site',U.open=null,U.openReport=null,loadSiteHistory()):null,
     'site-history-action':()=>editFromSiteHistory(b.dataset.k,i),
     useBackup:()=>{U.useBackup=!U.useBackup},
@@ -1480,6 +1506,12 @@ async function restoreStaff(){
 }
 async function boot(){
   U.api=true;
+  S.apps=[];
+  // Remove proposals cached by older versions without touching the offline report queue.
+  try {
+    const cache=JSON.parse(localStorage.getItem(STORE));
+    if(cache?.apps?.length)localStorage.setItem(STORE,JSON.stringify({...cache,apps:[]}));
+  } catch {}
   if(SITE_EDIT){await openSiteEditor();return}
   U.token=new URLSearchParams(location.search).get('c');
   if(!navigator.onLine)render();

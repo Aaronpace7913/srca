@@ -139,13 +139,14 @@ async function syncChallenges() {
   for (const c of list) {
     const args = [c.slug, c.title, c.why, c.pillar, JSON.stringify(c.details), !!c.featured];
     const [hit] = await q(`UPDATE university_problem SET slug=$1, title=$2, why=$3, pillar_id=(SELECT pillar_id FROM pillar WHERE code=$4), details=$5::jsonb, featured=$6, is_open=TRUE
-      WHERE slug=$1 OR (slug IS NULL AND title=$7) RETURNING problem_id`, [...args, c.oldTitle || c.title]);
-    if (!hit) await q(`INSERT INTO university_problem (slug, title, why, pillar_id, details, featured) VALUES ($1,$2,$3,(SELECT pillar_id FROM pillar WHERE code=$4),$5::jsonb,$6)`, args);
+      WHERE NOT managed_by_staff AND (slug=$1 OR (slug IS NULL AND title=$7)) RETURNING problem_id`, [...args, c.oldTitle || c.title]);
+    if (!hit) await q(`INSERT INTO university_problem (slug, title, why, pillar_id, details, featured) VALUES ($1,$2,$3,(SELECT pillar_id FROM pillar WHERE code=$4),$5::jsonb,$6) ON CONFLICT (slug) DO NOTHING`, args);
   }
-  await q(`UPDATE university_problem SET is_open=FALSE WHERE slug IS NULL OR NOT (slug = ANY($1))`, [list.map(c => c.slug)]);
+  await q(`UPDATE university_problem SET is_open=FALSE WHERE NOT managed_by_staff AND (slug IS NULL OR NOT (slug = ANY($1)))`, [list.map(c => c.slug)]);
 }
 
 module.exports = async function migrate() {
   for (const sql of STEPS) await q(sql);
+  await require('./university-schema').migrateUniversity();
   await syncChallenges();
 };

@@ -13,7 +13,7 @@
 BEGIN;
 
 DROP TABLE IF EXISTS login_challenge, trusted_device, staff_backup_code, app_setting, audit_log, spending_line, document, board_member, site_contact,
-  milestone, rubric_score, university_application, university_problem,
+  milestone_report_revision, milestone, rubric_score, university_application, university_problem,
   page_version, page_content, inquiry_note, inquiry_message, inquiry_support, inquiry_pillar,
   inquiry, contact, consent_person, consent, photo, entry_metric, field_entry, metric, place, pillar,
   staff_user, session CASCADE;

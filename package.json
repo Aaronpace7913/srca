@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node index.js",
     "db:setup": "node server/scripts/db-setup.js",
+    "db:migrate:university": "node server/scripts/migrate-university.js",
     "create-admin": "node server/scripts/create-admin.js",
     "test": "node server/test/api.test.js"
   },

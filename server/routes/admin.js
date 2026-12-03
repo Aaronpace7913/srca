@@ -350,52 +350,7 @@ router.get('/consents', wrap(async (req, res) => {
     FROM consent c JOIN field_entry fe USING (entry_id) LEFT JOIN place p ON p.place_id=fe.place_id ORDER BY c.consent_id DESC`));
 }));
 
-// ---------- university applications: review each 1-2 page response with the rubric ----------
-const MILESTONES = ['Proposal', 'Midpoint progress report', 'Final report and handoff'];
-const { RUBRIC } = require('../challenges');
-router.get('/applications', wrap(async (req, res) => {
-  const rows = await q(`SELECT a.application_id, 'u'||a.problem_id AS problem, a.team_name AS team, a.university, a.contact_email AS contact, a.pitch, a.status,
-      to_char(a.created_at,'YYYY-MM-DD') AS date, a.doc_name AS "docName", a.doc_size AS "docSize", a.doc_pages AS "docPages", (a.doc_data IS NOT NULL) AS "hasDoc",
-      a.review_note AS note, su.full_name AS reviewer, a.funding_total::float AS funding,
-      (SELECT SUM(score)::int FROM rubric_score r WHERE r.application_id=a.application_id) AS score,
-      COALESCE((SELECT json_object_agg(criterion, score) FROM rubric_score r WHERE r.application_id=a.application_id),'{}') AS scores,
-      COALESCE((SELECT json_agg(json_build_object('seq',m.seq,'name',m.name,'amt',m.amount::float,'paid',m.funds_released_at IS NOT NULL) ORDER BY m.seq) FROM milestone m WHERE m.application_id=a.application_id),'[]') AS milestones
-    FROM university_application a LEFT JOIN staff_user su ON su.staff_id=a.reviewed_by ORDER BY a.created_at DESC`);
-  res.json(rows.map(r => ({ ...r, id: 'A-' + r.application_id })));
-}));
-// The team's document, for reviewers. Sent as a download so it never runs in the admin site.
-router.get('/applications/:id/document', wrap(async (req, res) => {
-  const id = +String(req.params.id).replace(/\D/g, '');
-  const [d] = await q('SELECT doc_name, doc_mime, doc_data FROM university_application WHERE application_id=$1', [id]);
-  if (!d || !d.doc_data) return res.status(404).json({ error: 'No document.' });
-  await audit(req, `Opened the document for A-${id}`);
-  res.set('Cache-Control', 'private, no-store').set('X-Content-Type-Options', 'nosniff').type(d.doc_mime).attachment(d.doc_name).send(d.doc_data);
-}));
-router.post('/applications/:id/score', requireRole('editor'), wrap(async (req, res) => {
-  const id = +String(req.params.id).replace(/\D/g, ''), b = req.body || {}, crit = RUBRIC.map(r => r[0]);
-  const sc = crit.map(k => Math.round(+b[k]));
-  if (sc.some(n => !(n >= 1 && n <= 5))) return res.status(400).json({ error: 'Score each part of the rubric from 1 to 5.' });
-  const total = sc.reduce((a, n) => a + n, 0), amount = Math.max(0, +b.amount || 0), status = total >= 14 ? 'Approved' : 'Declined';
-  if (status === 'Approved' && !amount) return res.status(400).json({ error: 'This scores 14 or more, so it will be approved. Add the funding amount first.' });
-  await tx(async t => {
-    const [a] = await t(`SELECT status FROM university_application WHERE application_id=$1 FOR UPDATE`, [id]);
-    if (!a || a.status !== 'Submitted') throw Object.assign(new Error('This application was already scored.'), { status: 409, expose: true });
-    for (let i = 0; i < crit.length; i++) await t('INSERT INTO rubric_score (application_id, criterion, score, reviewer_id) VALUES ($1,$2,$3,$4)', [id, crit[i], sc[i], req.session.staff.id]);
-    await t('UPDATE university_application SET status=$2, funding_total=$3, review_note=$4, reviewed_by=$5, reviewed_at=now() WHERE application_id=$1', [id, status, status === 'Approved' ? amount : null, clean(b.note, 2000) || null, req.session.staff.id]);
-    if (status === 'Approved') for (let i = 0; i < MILESTONES.length; i++)
-      await t('INSERT INTO milestone (application_id, seq, name, amount) VALUES ($1,$2,$3,$4)', [id, i + 1, MILESTONES[i], Math.round(amount / MILESTONES.length)]);
-  });
-  await audit(req, `Application A-${id} scored ${total}/20`, status);
-  res.json({ ok: true, total, status });
-}));
-router.post('/applications/:id/milestones/:seq/release', requireRole('admin'), wrap(async (req, res) => {
-  const id = +String(req.params.id).replace(/\D/g, ''), seq = +req.params.seq;
-  const r = await q(`UPDATE milestone SET report_received_at=COALESCE(report_received_at, now()), funds_released_at=now()
-    WHERE application_id=$1 AND seq=$2 AND funds_released_at IS NULL RETURNING name`, [id, seq]);
-  if (!r.length) return res.status(409).json({ error: 'Already released.' });
-  await audit(req, `A-${id} milestone funds released`, r[0].name);
-  res.json({ ok: true });
-}));
+router.use(require('./university'));
 
 // ---------- donor updates (newsletter) ----------
 // Who gets it: everyone who contacted SR&C as a donor or foundation, or was marked Partner/Donor,

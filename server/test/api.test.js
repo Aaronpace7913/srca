@@ -165,25 +165,77 @@ const ok = m => console.log('  ✓', m);
   r = await admin('GET', '/api/admin/consents'); assert.ok(r.body.some(c => c.who.includes('Mary K.'))); ok('Consent tab lists real consent records');
   assert.equal((await admin('POST', '/api/admin/site/board', { name: 'Direct write', role: 'Chair' })).status, 404);
   assert.equal((await admin('PUT', '/api/admin/content/mission', { body: 'Direct write', publish: true })).status, 404);
-  r = await pub('GET', '/api/public/site'); const prob = r.body.problems[0].id;
+  {
+  r = await pub('GET', '/api/public/site');
   assert.ok(r.body.problems.every(p => !p.featured && !p.details.prizes) && r.body.problems[0].details.cover.length === 6 && r.body.problems.length >= 5); ok('project board lists full challenge briefs');
-  const postAs = (p, body) => fetch(BASE + p, { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '10.8.8.' + Math.floor(Math.random() * 200) }, body: JSON.stringify(body) }).then(async x => ({ status: x.status, body: await x.json() }));
+  const postAs = (p, body, source = 1) => fetch(BASE + p, {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '10.8.8.' + source },
+    body: JSON.stringify(body),
+  }).then(async x => ({ status: x.status, body: await x.json() }));
+  const opportunity = { title: 'Improve shop records', why: 'Manual bookkeeping takes time.', pillar: 'jobs',
+    eligibility: 'University student teams', work: 'Prototype a ledger', funding: 'Up to USD 3,000',
+    requiredMilestones: 'Prototype and handoff', deadline: '2099-12-31', open: true };
+  assert.equal((await viewer('POST', '/api/admin/opportunities', opportunity)).status, 403);
+  assert.equal((await admin('POST', '/api/admin/opportunities', opportunity)).status, 200);
+  r = await pub('GET', '/api/public/site');
+  const posted = r.body.problems.find(p => p.title === opportunity.title);
+  assert.ok(posted && posted.details.work === opportunity.work);
   const pdf = Buffer.from('%PDF-1.4\n1 0 obj<</Type /Page>>endobj\n%%EOF').toString('base64');
-  r = await postAs('/api/public/applications', { problem: prob, team: 'BYU IS team', contact: 'team@byu.edu', pitch: 'Offline PWA' }); assert.equal(r.status, 400);
-  r = await postAs('/api/public/applications', { problem: prob, team: 'BYU IS team', contact: 'team@byu.edu', pitch: 'Offline PWA', doc: { name: 'x.pdf', data: Buffer.from('<script>').toString('base64') } }); assert.equal(r.status, 400);
-  r = await postAs('/api/public/applications', { problem: prob, team: 'BYU IS team', university: 'BYU', contact: 'team@byu.edu', pitch: 'Offline PWA', doc: { name: 'Our response.pdf', data: 'data:application/pdf;base64,' + pdf } }); assert.equal(r.status, 200);
-  ok('teams must attach a real PDF or Word file; a fake file is refused');
-  r = await admin('GET', '/api/admin/applications'); const ap = r.body.find(a => a.team === 'BYU IS team'); assert.ok(ap && ap.status === 'Submitted' && ap.hasDoc && ap.docPages === 1 && !('doc_data' in ap));
-  r = await admin('GET', `/api/admin/applications/${ap.id}/document`); assert.ok(String(r.body).startsWith('%PDF'));
-  assert.equal((await pub('GET', `/api/admin/applications/${ap.id}/document`)).status, 401); ok('reviewers can download the document; the public can’t');
-  const score = { 'Real impact': 5, 'Local fit': 4, 'Sustainability & jobs': 4, Feasibility: 4, amount: 3000, note: 'Strong local fit.' };
-  r = await viewer('POST', `/api/admin/applications/${ap.id}/score`, score); assert.equal(r.status, 403);
-  r = await admin('POST', `/api/admin/applications/${ap.id}/score`, score);
-  assert.equal(r.body.status, 'Approved'); assert.equal(r.body.total, 17);
-  r = await admin('POST', `/api/admin/applications/${ap.id}/milestones/1/release`); assert.equal(r.status, 200);
-  r = await pub('GET', '/api/public/site'); const ft = r.body.funded.find(a => a.team === 'BYU IS team');
-  assert.ok(ft && ft.milestones.length === 3 && ft.milestones[0].paid && !ft.milestones[1].paid && !('contact' in ft));
-  ok('university response: scored 17/20 with the rubric → approved, milestone 1 funds released, shown on the public board');
+  const application = { problem: posted.id, team: 'BYU IS team', university: 'BYU', contact: 'team@byu.edu',
+    pitch: 'Offline PWA', consent: true, doc: { name: 'Our response.pdf', data: 'data:application/pdf;base64,' + pdf } };
+  assert.equal((await postAs('/api/public/applications', {...application, consent: false})).status, 400);
+  assert.equal((await postAs('/api/public/applications', {...application, doc: {name:'x.pdf', data:'QQ=='}})).status, 400);
+  assert.equal((await postAs('/api/public/applications', application)).status, 200);
+  assert.equal((await admin('POST', '/api/admin/opportunities', {...opportunity,id:posted.id,open:false})).status, 200);
+  assert.equal((await postAs('/api/public/applications', application, 2)).status, 400);
+  await require('../migrate')();
+  r = await pub('GET', '/api/public/site');
+  assert.ok(!r.body.problems.some(p => p.id === posted.id));
+  ok('opportunities can be posted and closed, intake checks consent and documents, and closure survives startup sync');
+
+  r = await admin('GET', '/api/admin/applications');
+  const ap = r.body.find(a => a.team === application.team);
+  assert.ok(ap && ap.status === 'Submitted' && ap.hasDoc && ap.docPages === 1 && !('doc_data' in ap));
+  const path = '/api/admin/applications/' + ap.id;
+  assert.equal((await pub('GET', path + '/document')).status, 401);
+  assert.equal((await viewer('GET', path + '/document')).status, 404);
+  assert.deepEqual((await viewer('GET', '/api/admin/applications')).body, []);
+  const staffList = (await admin('GET', '/api/admin/staff')).body;
+  const reviewer = staffList.find(person => person.role === 'viewer');
+  const score = { 'Real impact': 5, 'Local fit': 4, 'Sustainability & jobs': 4, Feasibility: 4, note: 'Strong local fit.' };
+  assert.equal((await viewer('POST', path + '/score', score)).status, 404);
+  assert.equal((await admin('POST', path + '/assign', {reviewer: reviewer.id})).status, 200);
+  r = await viewer('GET', path + '/document'); assert.ok(String(r.body).startsWith('%PDF'));
+  const award = {decision:'Approved', note:'Selected for field fit.', amount:'3000.01',
+    milestones:[{name:'Prototype',due:'2099-12-31',deliverable:'Tested ledger',amount:'1000'},
+      {name:'Handoff',due:'2100-01-01',deliverable:'Training and documentation',amount:'2000.01'}]};
+  assert.equal((await admin('POST', path + '/decision', award)).status, 409);
+  r = await viewer('POST', path + '/score', score);
+  assert.equal(r.body.total, 17);
+  assert.equal((await viewer('POST', path + '/decision', award)).status, 403);
+  assert.equal((await admin('POST', path + '/decision', {...award,amount:'3000.00'})).status, 400);
+  assert.equal((await admin('POST', path + '/decision', award)).status, 200);
+  assert.deepEqual((await viewer('GET', '/api/admin/applications')).body, []);
+  ok('assigned viewer can review the proposal, award decisions require admins and a balanced milestone schedule');
+
+  const approved = (await admin('GET', '/api/admin/applications')).body.find(a => a.id === ap.id);
+  const milestone = path + '/milestones/1';
+  const progress = {code:approved.milestones[0].code, report:'Prototype was tested.', consent:true};
+  const release = {reference:'Transfer 123'};
+  assert.equal((await admin('POST', milestone + '/release', release)).status, 409);
+  assert.equal((await postAs('/api/public/milestone-reports', progress, 3)).status, 200);
+  assert.equal((await postAs('/api/public/milestone-reports', progress, 3)).status, 409);
+  assert.equal((await admin('POST', milestone + '/revise', {note:'Add test results.'})).status, 200);
+  assert.equal((await postAs('/api/public/milestone-reports', {...progress,report:'Tested with three volunteers.'}, 3)).status, 200);
+  assert.equal((await admin('POST', milestone + '/approve', {note:'Deliverable accepted.'})).status, 200);
+  assert.equal((await admin('POST', milestone + '/release', release)).status, 200);
+  assert.equal((await admin('POST', milestone + '/release', release)).status, 409);
+  const finished = (await admin('GET', '/api/admin/applications')).body.find(a => a.id === ap.id).milestones[0];
+  assert.ok(finished.releasedAt && finished.approvedAt && finished.reference === release.reference && !finished.code);
+  assert.equal(finished.revisions[0].report, progress.report);
+  r = await pub('GET', '/api/public/site'); assert.ok(!('funded' in r.body));
+  ok('team reports stay private, revisions are retained, and funding release requires report approval');
+  }
 
   r = await viewer('POST', '/api/auth/password', { current: 'wrong-password-123', next: 'a-brand-new-password' }); assert.equal(r.status, 401);
   r = await viewer('POST', '/api/auth/password', { current: 'correct-horse-battery', next: 'short' }); assert.equal(r.status, 400);

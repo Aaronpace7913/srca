@@ -1,0 +1,127 @@
+const universityFields = (fields, values = {}) => fields.map(([name, label, type, max]) => {
+  const value = esc(values[name] ?? '');
+  const attributes = `name="${name}" ${max ? 'maxlength="' + max + '"' : ''} required`;
+  return `<label><span>${label}</span>${type === 'textarea'
+    ? `<textarea ${attributes} rows="3">${value}</textarea>`
+    : `<input ${attributes} type="${type}" value="${value}" ${type === 'number' ? 'min="0.01" step="0.01"' : ''}>`}</label>`;
+}).join('');
+const universityAction = (path, contents, button) => `<form data-form="university" data-path="${path}">${contents}
+  <p role="alert" class="err"></p><button class="sm">${button}</button></form>`;
+const usd = value => new Intl.NumberFormat('en-US', {style:'currency', currency:'USD'}).format(value);
+
+function opportunityForm(o = {}) {
+  const fields = [
+    ['title','Title','text',200], ['why','Problem','textarea',2000], ['eligibility','Who can apply','textarea',2000],
+    ['work','Expected work','textarea',2000], ['funding','Available funding','text',2000],
+    ['requiredMilestones','Required milestones','textarea',2000], ['deadline','Application deadline (end of day UTC)','date'],
+  ];
+  return `<details class="card"><summary>${o.id ? esc(o.title) + (o.open ? ' · Published' : ' · Closed') : 'Add opportunity'}</summary>
+    ${universityAction('/opportunities', `
+      ${o.id ? `<input type="hidden" name="id" value="${esc(o.id)}">` : ''}
+      <label>Pillar <select name="pillar" required>${Object.entries(P).map(([key, label]) =>
+        `<option value="${key}" ${key === o.pillar ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></label>
+      ${universityFields(fields, {...o.details, ...o})}
+      <label><input type="checkbox" name="open" ${o.open ? 'checked' : ''}> Publish and accept applications through the deadline</label>
+    `, 'Save opportunity')}</details>`;
+}
+
+function awardDecision(a) {
+  const path = `/applications/${a.id}/decision`;
+  const note = universityFields([['note','Decision reason','textarea',2000]]);
+  return `<details><summary>Approve and set award milestones</summary>
+    ${universityAction(path, `<input type="hidden" name="decision" value="Approved">
+      ${universityFields([['amount','Total award (USD)','number']])}
+      ${[1,2,3].map(i => `<fieldset data-award-milestone ${i === 1 ? '' : 'disabled hidden'}>
+        <legend>Milestone ${i}</legend>${universityFields([
+        ['name','Milestone name','text',150],['due','Due date','date'],['deliverable','Expected deliverable','textarea',2000],['amount','Release amount (USD)','number'],
+      ])}</fieldset>`).join('')}
+      <button type="button" class="sm ghost" data-add-milestone>Add milestone</button>
+      ${note}`, 'Approve award')}</details>
+    <details><summary>Decline application</summary>
+      ${universityAction(path, `<input type="hidden" name="decision" value="Declined">${note}`, 'Decline application')}</details>`;
+}
+
+function milestoneCard(a, m) {
+  const path = `/applications/${a.id}/milestones/${m.seq}/`;
+  const reportUrl = `${SITEURLS?.public || location.origin}/projects#report=${m.code}`;
+  return `<section class="note" style="margin:10px 0">
+    <h4>${esc(m.name)} · ${usd(m.amt)}</h4>
+    ${m.due ? `<p>Due ${esc(m.due)}</p>` : ''}
+    ${m.deliverable ? `<p style="white-space:pre-wrap">${esc(m.deliverable)}</p>` : ''}
+    ${m.report ? `<details><summary>Progress report received ${esc(m.receivedAt?.slice(0,10))}</summary><p style="white-space:pre-wrap">${esc(m.report)}</p></details>` : ''}
+    ${(m.revisions || []).map(r => `<details><summary>Earlier report received ${esc(r.receivedAt?.slice(0,10))}</summary>
+      <p style="white-space:pre-wrap">${esc(r.report)}</p><p>Revision requested: ${esc(r.note)}</p></details>`).join('')}
+    ${m.reviewNote ? `<p>Review note: ${esc(m.reviewNote)}</p>` : ''}
+    ${m.releasedAt ? `<p class="tag ok">Release recorded ${esc(m.releasedAt.slice(0,10))}</p>${m.reference ? `<p>Payment reference: ${esc(m.reference)}</p>` : ''}`
+      : m.approvedAt ? `<p class="tag ok">Report approved ${esc(m.approvedAt.slice(0,10))}</p>
+        ${universityAction(path + 'release', universityFields([['reference','Payment reference','text',200]]) +
+          '<p class="muted">Record the release after SRCA completes the payment.</p>', 'Record funding release')}`
+      : m.report ? universityAction(path + 'approve', universityFields([['note','Report review note','textarea',2000]]) +
+        '<label>Outcome <select name="reportDecision"><option value="approve">Approve report</option><option value="revise">Request revision</option></select></label>', 'Save report review')
+      : m.code ? `<label>Private report link to share with the team
+          <input type="text" readonly value="${esc(reportUrl)}"></label>`
+      : universityAction(path + 'link', '', 'Create private report link')}
+    </section>`;
+}
+
+function universityApplication(a) {
+  const path = '/applications/' + esc(a.id);
+  return `<article class="card app">
+    <div class="app-head"><div><h2 class="as-h3">${esc(a.team)}</h2>
+    <p class="muted">${esc(a.university || '')} · <a href="mailto:${esc(a.contact)}">${esc(a.contact)}</a> · ${esc(a.date || '')}</p></div>
+    <span class="tag ${a.status === 'Approved' ? 'ok' : a.status === 'Declined' ? 'bad' : 'warn'}">
+      ${a.status === 'Submitted' ? (a.reviewedAt ? 'Decision pending' : 'Needs review') : esc(a.status)}</span></div>
+    <h3 class="as-h4">${esc(a.title || S.problems.find(p => p.id === a.problem)?.title || 'Opportunity')}</h3>
+    <p style="white-space:pre-wrap">${esc(a.pitch)}</p>
+    ${a.hasDoc ? `<a class="btn ghost sm" href="/api/admin${path}/document" download>${esc(a.docName || 'Download proposal')}</a>` : ''}
+    ${a.status === 'Submitted' && !a.reviewedAt ? `
+      ${can('admin') ? universityAction(path + '/assign', `<label>Assigned reviewer <select name="reviewer">
+        <option value="">Unassigned</option>${(U.universityStaff || []).map(person =>
+          `<option value="${person.id}" ${a.assignedReviewer === person.id ? 'selected' : ''}>${esc(person.name)}</option>`).join('')}</select></label>`, 'Save assignment') : ''}
+      ${universityAction(path + '/score', `<h3 class="as-h4">Score with the rubric</h3>
+        ${RUBRIC.map(([key, label, help]) => `<fieldset class="rub"><legend><b>${esc(label)}</b><span class="muted">${esc(help)}</span></legend>
+        <div class="rub-pick">${[1,2,3,4,5].map(n => `<label><input type="radio" name="${esc(key)}" value="${n}" required><span>${n}</span></label>`).join('')}</div></fieldset>`).join('')}
+        <p class="muted">1 = missing · 3 = solid · 5 = outstanding</p>
+        <p aria-live="polite" data-rub-total></p>
+        <label>Internal review comments <textarea name="note" rows="3" maxlength="2000"></textarea></label>`, 'Submit rubric review')}
+    ` : `
+      <h3 class="as-h4">Rubric review${a.score == null ? '' : ' · ' + a.score + '/20'}</h3>
+      <ul>${Object.entries(a.scores || {}).map(([key, score]) => `<li>${esc(key)} · ${score}/5</li>`).join('')}</ul>
+      <p>${a.reviewer ? 'Reviewed by ' + esc(a.reviewer) : ''}</p>
+      ${a.note ? `<p style="white-space:pre-wrap">${esc(a.note)}</p>` : ''}
+    `}
+    ${can('admin') && a.status === 'Submitted' && a.reviewedAt ? awardDecision(a) : ''}
+    ${a.decisionNote ? `<p>Decision reason: ${esc(a.decisionNote)}</p>` : ''}
+    ${a.funding != null ? `<h3 class="as-h4">Award · ${usd(a.funding)}</h3>` : ''}
+    ${(a.milestones || []).map(m => milestoneCard(a,m)).join('')}
+  </article>`;
+}
+
+A.university = () => {
+  const view = can('admin') ? U.uview || 'review' : 'review';
+  const tabs = can('admin') ? [['review','Applications'],['funded','Awards'],['declined','Declined'],['opps','Opportunities']] : [['review','Assigned applications']];
+  const status = {review:'Submitted',funded:'Approved',declined:'Declined'};
+  const apps = S.apps.filter(a => a.status === status[view]);
+  return `<h1>Universities</h1>
+    <div class="row" style="gap:6px;margin:10px 0 14px">${tabs.map(([key, label]) =>
+      `<button class="qchip ${key === view ? 'on' : ''}" data-act="uview" data-k="${key}">${label}
+        ${key === 'opps' ? '' : '<b>' + S.apps.filter(a => a.status === status[key]).length + '</b>'}</button>`).join('')}</div>
+    ${view === 'opps' && can('admin') ? opportunityForm() + (U.opportunities || []).map(opportunityForm).join('')
+      : apps.map(universityApplication).join('') || '<div class="card empty"><p>No applications here yet.</p></div>'}`;
+};
+
+document.addEventListener('click', e => {
+  const button = e.target.closest('[data-add-milestone]');
+  if (!button) return;
+  const hidden = button.form.querySelectorAll('[data-award-milestone][hidden]');
+  hidden[0].hidden = hidden[0].disabled = false;
+  button.hidden = hidden.length === 1;
+  hidden[0].querySelector('input').focus();
+});
+document.addEventListener('change', e => {
+  const form = e.target.closest('form[data-path$="/score"]');
+  if (!form) return;
+  const picked = [...form.querySelectorAll('input[type=radio]:checked')];
+  form.querySelector('[data-rub-total]').textContent = picked.length
+    ? `Score so far: ${picked.reduce((sum, input) => sum + Number(input.value), 0)}/20` : '';
+});
