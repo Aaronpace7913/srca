@@ -4,6 +4,13 @@
 const { q } = require('./db');
 
 const STEPS = [
+  `CREATE TABLE IF NOT EXISTS program_monthly_budget (
+    month DATE NOT NULL CHECK (EXTRACT(DAY FROM month) = 1),
+    pillar_id SMALLINT NOT NULL REFERENCES pillar(pillar_id),
+    planned NUMERIC(14,2) CHECK (planned >= 0),
+    actual NUMERIC(14,2) CHECK (actual >= 0),
+    PRIMARY KEY (month, pillar_id)
+  )`,
   // Existing NULL values retain legacy publication. New reports and photos start private.
   `ALTER TABLE field_entry ADD COLUMN IF NOT EXISTS post_to_stories BOOLEAN`,
   `ALTER TABLE field_entry ALTER COLUMN post_to_stories SET DEFAULT FALSE`,

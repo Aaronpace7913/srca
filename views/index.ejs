@@ -1434,8 +1434,37 @@ async function loadMine(force){if(!U.api||!U.user)return;if(!force&&Date.now()-(
     if(!same&&currentScreen()==='field'&&!U.rp&&!U.tally)render()}catch{}}
 
 document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target,kind=f.dataset.form;
-  const mine=['addStaff','signup','login','mfa','inquiry','donorReply','site','apply','university','milestoneReport','password','staffChat','profile','nlSend'];if(!mine.includes(kind))return;
+  const mine=['addStaff','signup','login','mfa','inquiry','donorReply','site','apply','university','milestoneReport','password','staffChat','profile','nlSend','budgetMonth','programBudget'];if(!mine.includes(kind))return;
   ev.preventDefault();ev.stopImmediatePropagation();const fd=new FormData(f);
+  if(kind==='budgetMonth'||kind==='programBudget'){
+    const button=f.querySelector('button');
+    if(button.disabled)return;
+    button.disabled=true;
+    const status=f.querySelector('[role="status"]');
+    try{
+      if(kind==='budgetMonth'){
+        const month=String(fd.get('month'));
+        const budget=await api('GET','/api/admin/budget/'+encodeURIComponent(month));
+        if(!f.isConnected)return;
+        U.budget=budget;
+        const section=f.closest('[data-monthly-budget]');
+        section.innerHTML=monthlyBudget(budget);
+        section.querySelector('#budget-month')?.focus();
+      }else{
+        const { month, program }=f.dataset;
+        const saved=await api('PUT',`/api/admin/budget/${month}/${encodeURIComponent(program)}`,{planned:fd.get('planned'),actual:fd.get('actual')});
+        if(U.budget?.month!==month)return;
+        const row=U.budget.programs.find(p=>p.code===program);
+        Object.assign(row,saved);
+        if(!f.isConnected)return;
+        f.querySelector('[data-budget-balance]').textContent=budgetBalance(saved.planned,saved.actual);
+        f.closest('[data-monthly-budget]').querySelector('[data-budget-summary]').innerHTML=budgetSummary(U.budget.programs);
+        status.textContent='Saved.';
+      }
+    }catch(e){if(status)status.textContent=e.message;else fail(e)}
+    finally{button.disabled=false}
+    return;
+  }
   if(kind==='staffChat'){
     const button=f.querySelector('button'), status=f.querySelector('[role="status"]');
     if(button.disabled)return;
@@ -1538,7 +1567,7 @@ document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.
     accept:()=>{const x=S.inquiries.find(z=>z.id===i),t=triage(x);return api('PATCH',`/api/admin/inquiries/${i}`,{type:t.type,...(STAFF_IDS[t.owner]?{owner:STAFF_IDS[t.owner]}:{}),...(t.spam?{status:'Closed',spam:true}:{})}).then(()=>toast('AI suggestion used'))},
     withdraw:()=>api('POST',`/api/admin/consent/${i}/withdraw`).then(()=>toast('Consent withdrawn — removed from the public site')),
     csv:()=>{location.href='/api/admin/inquiries.csv'},
-    logout:()=>api('POST','/api/auth/logout').then(()=>{U.user=null;U.role=null;U.siteHistory=null;U.metrics=null;S.apps=[];U.opportunities=[];U.universityStaff=[];U.uview=null;try{localStorage.removeItem(WHO)}catch{};U.step=null;U.signin=null;U.team=null;U.codesShown=null}),
+    logout:()=>api('POST','/api/auth/logout').then(()=>{U.user=null;U.role=null;U.siteHistory=null;U.metrics=null;U.budget=null;S.apps=[];U.opportunities=[];U.universityStaff=[];U.uview=null;try{localStorage.removeItem(WHO)}catch{};U.step=null;U.signin=null;U.team=null;U.codesShown=null}),
     tab:async()=>{
       const key=b.dataset.tab;
       const tab=U.role==='field'?key:(TAB_ALIAS[key]||key);
@@ -1593,7 +1622,10 @@ async function signedIn(st){U.user=st.name;U.staffId=st.id;U.role=st.role;U.step
   if(st.role==='field'){if(!U.back&&!inField)U.back='field'}else await loadAdmin();
   if(U.back&&!inField){const g=U.back;U.back=null;navigate(g)}else U.back=null;render();startStaffTour();apiSync();loadMine(true)}
 async function loadAdminTabData(tab){
- if(tab==='metrics')U.metrics=await api('GET','/api/admin/metrics');
+ if(tab==='metrics'){
+  U.metrics=await api('GET','/api/admin/metrics');
+  U.budget=await api('GET','/api/admin/budget/'+(U.budget?.month||U.metrics.month));
+ }
  if(tab==='updates')await loadNl();
  if(tab==='audit'&&can('editor'))S.audit=await api('GET','/api/admin/audit');
  if(tab==='team'||tab==='account')await loadSignin();
