@@ -1,6 +1,7 @@
 const { isDeepStrictEqual: equal } = require('node:util');
 const { q } = require('./db');
 const { eligiblePhoto, libraryPhotoId } = require('./site-photos');
+const { PUBLIC_PATHS } = require('./hosts');
 
 const empty = { values: {} };
 async function published(query = q, lock = false) {
@@ -9,11 +10,42 @@ async function published(query = q, lock = false) {
 }
 
 const palette = ['ink', 'navy', 'teal', 'green', 'red'];
-const pages = 'home|about|work(?:-education|-needs|-jobs)?|businesses|map|accountability|involved|contact|projects|privacy';
+const pages = PUBLIC_PATHS.join('|');
 const visualKey = new RegExp(`^(?:${pages}|navigation|footer)/(?:[a-z0-9_-]+/)*[a-z0-9_-]+/(text|color|size|bold|underline|order|link|image|hidden)$`);
 const navItems = ['home', 'about', 'work-menu', 'businesses', 'map', 'accountability', 'contact', 'involved'];
 const sourceKey = /^(?:mission\/text|place\/[a-z0-9_-]+\/(?:name|blurb|status|startDate|stage)|story\/E-\d+\/note|result\/E-\d+\/[a-zA-Z]+|(?:board|contacts|docs|spend)\/\d+\/(?:name|role|email|title|year|url|label|amount))$/;
-const recordKey = /^record\/(board|contacts|docs|spend)\/([1-9]\d{0,9})$/;
+const recordKey = /^record\/(board|contacts|docs|spend|problems)\/([1-9]\d{0,9})$/;
+const problemDetails = ['eligibility','work','funding','requiredMilestones','person','problem'];
+const problemLists = ['constraints','judged','prizes'];
+function invalidProblemField(value, { requireBrief = false } = {}) {
+  const text = (v, max) => typeof v === 'string' && v.length <= max;
+  const list = (v, check) => Array.isArray(v) && v.length <= 15 && v.every(check);
+  const details = value?.details;
+  if (!['jobs','needs','education'].includes(value?.pillar)) return 'pillar';
+  if (!text(value.title, 200) || !value.title.trim()) return 'title';
+  if (!text(value.why, 2000) || !value.why.trim()) return 'why';
+  if (requireBrief) {
+    for (const key of ['person','problem']) {
+      if (!text(details?.[key], 2000) || !details[key].trim()) return key;
+    }
+    if (!list(details?.constraints, item => text(item, 500) && !!item.trim()) || !details.constraints.length) return 'constraints';
+  }
+  if (value.deadline !== null) {
+    if (typeof value.deadline !== 'string' || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value.deadline)) return 'deadline';
+    const deadline = new Date(value.deadline);
+    if (!Number.isFinite(+deadline) || deadline.toISOString().slice(0,10) !== value.deadline) return 'deadline';
+  }
+  if (typeof value.featured !== 'boolean') return 'featured';
+  for (const key of problemDetails) if (!text(details?.[key], 2000)) return key;
+  for (const key of ['constraints','cover','judged','prizes']) {
+    const validItem = key === 'cover'
+      ? item => Array.isArray(item) && item.length === 2 && text(item[0], 150) && !!item[0].trim()
+          && text(item[1], 500) && !!item[1].trim()
+      : item => text(item, 500) && !!item.trim();
+    if (!list(details?.[key], validItem)) return key;
+  }
+  return null;
+}
 const number = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 999999999999 && Math.round(value * 100) / 100 === value;
 const link = value => /^(?:\/(?![\/\\])[^\\\s]*|#[\w-]+|https?:\/\/[^\s\\]+|mailto:[^\s]+|tel:[+\d -]+)$/.test(value);
 function valid(key, value) {
@@ -23,6 +55,7 @@ function valid(key, value) {
     const [, kind, id] = record;
     if (Number(id) > 2147483647) return false;
     if (value === null) return true;
+    if (kind === 'problems') return !invalidProblemField(value) && Object.keys(value).length === 6 && Object.keys(value.details).length === 10;
     const fields = Object.keys(lists[kind][2]);
     return value && typeof value === 'object' && Object.keys(value).length === fields.length &&
       fields.every(field => Object.hasOwn(value, field) && (field === 'for'
@@ -67,7 +100,7 @@ const lists = {
 };
 const contactTypes = ['donor', 'funder', 'university', 'business', 'other'];
 async function reserveRecord(query, kind) {
-  const config = Object.hasOwn(lists, kind) && lists[kind];
+  const config = kind === 'problems' ? ['university_problem', 'problem_id'] : Object.hasOwn(lists, kind) && lists[kind];
   if (!config) return null;
   const [row] = await query('SELECT nextval(pg_get_serial_sequence($1,$2))::int AS id', config.slice(0, 2));
   return row.id;
@@ -76,6 +109,28 @@ const placeFields = { name: 'name', blurb: 'blurb', status: 'status_label', star
 async function source(query, key, lock) {
   const [kind, id, field] = key.split('/');
   const suffix = lock ? ' FOR UPDATE' : '';
+  if (kind === 'record' && id === 'problems') {
+    const [row] = await query(`SELECT up.title, up.why, p.code AS pillar, up.deadline::text AS deadline,
+      up.featured, up.details, up.is_open FROM university_problem up JOIN pillar p USING (pillar_id)
+      WHERE up.problem_id=$1${lock ? ' FOR UPDATE OF up' : ''}`, [field]);
+    const { is_open: open, details, ...value } = row || {};
+    // Seeded challenges predate the editor and omit empty brief fields.
+    const brief = Object.fromEntries([
+      ...problemDetails.map(key => [key, details?.[key] ?? '']),
+      ...[...problemLists, 'cover'].map(key => [key, details?.[key] ?? []]),
+    ]);
+    return {
+      value: open ? { ...value, details: brief } : null,
+      write(next) {
+        if (next === null) return query('UPDATE university_problem SET is_open=FALSE, managed_by_staff=TRUE WHERE problem_id=$1', [field]);
+        return query(`INSERT INTO university_problem (problem_id,title,why,pillar_id,deadline,featured,details,is_open,managed_by_staff)
+          OVERRIDING SYSTEM VALUE VALUES ($1,$2,$3,(SELECT pillar_id FROM pillar WHERE code=$4),$5,$6,$7,TRUE,TRUE)
+          ON CONFLICT (problem_id) DO UPDATE SET title=EXCLUDED.title, why=EXCLUDED.why, pillar_id=EXCLUDED.pillar_id,
+          deadline=EXCLUDED.deadline, featured=EXCLUDED.featured, details=EXCLUDED.details, is_open=TRUE, managed_by_staff=TRUE`,
+        [field,next.title,next.why,next.pillar,next.deadline,next.featured,JSON.stringify(next.details)]);
+      },
+    };
+  }
   if (kind === 'record') {
     const [table, pk, fields] = lists[id];
     const names = Object.keys(fields);
@@ -144,4 +199,4 @@ async function inspect(query, changes, live, lock = false) {
   return checked;
 }
 
-module.exports = { equal, published, valid, visualKey, inspect, reserveRecord };
+module.exports = { equal, published, valid, visualKey, inspect, reserveRecord, invalidProblemField };

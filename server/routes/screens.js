@@ -25,8 +25,7 @@ async function bootData(screen) {
 const scriptJson = v => JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 
 const screens = [
-  'about', 'work', 'work-education', 'work-needs', 'work-jobs', 'businesses',
-  'map', 'accountability', 'contact', 'involved', 'projects', 'privacy',
+  ...PUBLIC_PATHS.filter(screen => screen !== 'home'),
   'conversation', 'thanks', 'admin', 'field', 'checklist',
 ];
 
@@ -48,16 +47,16 @@ function page(screen) {
     // new backup codes are waiting to be shown; the page then asks the API, which shows them once.
     const me = req.session && !req.session.showCodes ? scriptJson({ staff: req.session.mfaPassed ? req.session.staff : null }) : null;
     res.set('Cache-Control', 'private, no-cache'); // the page can carry the signed-in name: never share it between people
-    sendPage(res, next, { screen, site, siteUrls: site ? urls : null, staffCode, boot, me, ...meta(screen, site) });
+    sendPage(res, next, { screen, site, siteUrls: site ? urls : null, staffCode, boot, me, publicPages: PUBLIC_PATHS, ...meta(screen, site) });
   };
 }
 
 router.get(['/', '/index.html', '/home'], (req, res, next) => page('home')(req, res, next));
 router.get('/site-editor', (req, res, next) => {
   const site = siteOf(req);
-  if (site === 'public' || site === 'field') return res.redirect(urls.admin + '/site-editor');
+  if (site === 'public' || site === 'field') return res.redirect(urls.admin + req.originalUrl);
   res.set('Cache-Control', 'no-store');
-  sendPage(res, next, { screen: 'admin', site, siteUrls: site ? urls : null, staffCode: true, ...meta('admin', site), siteEditor: true });
+  sendPage(res, next, { screen: 'admin', site, siteUrls: site ? urls : null, staffCode: true, publicPages: PUBLIC_PATHS, ...meta('admin', site), siteEditor: true });
 });
 for (const screen of screens) router.get('/' + screen, (req, res, next) => page(screen)(req, res, next));
 

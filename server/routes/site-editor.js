@@ -7,7 +7,8 @@
 const router = require('express').Router();
 const { tx, q } = require('../db');
 const { requireRole, wrap } = require('../lib');
-const { equal, published, valid, inspect, reserveRecord } = require('../site-content');
+const { equal, published, valid, inspect, reserveRecord, invalidProblemField } = require('../site-content');
+const { COVER, JUDGED } = require('../challenges');
 const { eligiblePhotos, photoId, websiteSlugs, websitePhotoLibrary, importWebsitePhotos } = require('../site-photos');
 
 router.use(requireRole('viewer'), (req, res, next) => {
@@ -102,7 +103,10 @@ router.get('/draft/:owner', owner, wrap(async (req, res) => {
 // The database write happens later in the same transaction, so a half-finished draft cannot be saved.
 async function applyDraftEdit(query, live, changes, edit) {
   const { key, value, label, baseline, action } = edit || {};
-  if (typeof key !== 'string' || !['edit', 'undo', 'rebase'].includes(action) || !valid(key, action === 'undo' ? changes[key]?.value : value)) {
+  const removingProblem = action === 'remove-problem' && typeof key === 'string' &&
+    key.startsWith('record/problems/') && value === null;
+  if (typeof key !== 'string' || (!removingProblem && !['edit', 'undo', 'rebase'].includes(action)) ||
+      !valid(key, action === 'undo' ? changes[key]?.value : value)) {
     return problem(400, 'Enter a valid value for this field.');
   }
   if (action === 'undo') delete changes[key];
@@ -119,7 +123,7 @@ async function applyDraftEdit(query, live, changes, edit) {
     if (action === 'rebase' && (!old || !equal(row.current, edit.expected))) {
       return problem(409, 'The published value changed again. Review the latest value.');
     }
-    const base = action === 'rebase' ? row.current : old ? old.base : baseline;
+    const base = action === 'rebase' ? row.current : old ? old.base : removingProblem ? row.current : baseline;
     if (!valid(key, base)) {
       return problem(400, 'Reload the editor before editing this field.');
     }
@@ -160,8 +164,15 @@ router.put('/draft/:owner', owner, wrap(async (req, res) => send(res, await tx(a
 router.post('/records/:kind', wrap(async (req, res) => send(res, await tx(async query => {
   const staffId = req.session.staff.id;
   const kind = req.params.kind;
-  const { revision, value } = req.body;
-  if (value === null || !valid('record/' + kind + '/1', value)) return problem(400, 'Enter valid values for this record.');
+  const { revision, value: submitted } = req.body;
+  const value = kind === 'problems' && submitted && typeof submitted === 'object'
+    ? { ...submitted, details: { cover: COVER, judged: JUDGED, ...submitted.details } }
+    : submitted;
+  const field = kind === 'problems' ? invalidProblemField(value, { requireBrief: true }) : null;
+  if (field || value === null || !valid('record/' + kind + '/1', value)) {
+    if (kind === 'problems') return problem(400, 'Check the value in this field.', { field });
+    return problem(400, 'Enter valid values for this record.');
+  }
   await query('SELECT pg_advisory_xact_lock(73187, $1)', [staffId]);
   const draft = await getDraft(query, staffId, true);
   if (draft.revision !== revision) return stale();

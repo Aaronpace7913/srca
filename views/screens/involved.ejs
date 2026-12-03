@@ -11,6 +11,6 @@ V.involved=()=>pageHead('Get involved','Choose how you’d like to help','Explor
   <ul class="ticks">${publicPlaces().filter(p=>p.kind==='business').map(p=>`<li data-content-id="${esc(p.id)}" data-content-source="place/${esc(p.id)}/name">${esc(p.name)}</li>`).join('')}</ul>
   <button data-act="prefill" data-type="business">Talk to us about partnering</button></div>
  <div class="path"><div class="pico">${ICO.uni}</div><h2>Universities</h2><p>Browse real challenges facing communities in the Solomon Islands. If you’re part of a university student team, you can propose a solution. Selected teams receive funding as they complete project milestones.</p>
-  <ul class="ticks">${S.problems.slice(0,3).map(u=>`<li>${esc(u.title)}</li>`).join('')}</ul>
+  <ul class="ticks" data-content-ignore>${S.problems.slice(0,3).map(u=>`<li>${esc(u.title)}</li>`).join('')}</ul>
   <a class="btn" href="/projects">See all problems</a></div>
 </div></div></section>`;

@@ -2,8 +2,19 @@
    This file turns the normal public website into an editing screen. We reuse the real pages so the
    preview stays accurate. Clicking text, an image, or a list item records a small draft change; it
    does not touch the live website until someone with permission publishes the whole draft. */
-const editorPages=['home','about','work','work-education','work-needs','work-jobs','businesses','map','accountability','contact','involved','projects','privacy'];
+const editorPages=<%- JSON.stringify(publicPages) %>;
 const editorPage=page=>editorPages.includes(page)?page:'home';
+function publicPageFromLink(href){
+ if(href.startsWith('#'))return editorPages.includes(href.slice(1))?href.slice(1):null;
+ if(!href.startsWith('/')&&!/^https?:\/\//i.test(href))return null;
+ let url;
+ try{url=new URL(href,location.origin)}catch{return null}
+ const publicOrigin=SITEURLS?.public;
+ if(url.origin!==location.origin&&url.origin!==publicOrigin)return null;
+ if(url.search||url.hash)return null;
+ const page=url.pathname.replace(/^\/|\/$/g,'')||'home';
+ return editorPages.includes(page)?page:null;
+}
 const editorColors={ink:'Ink',navy:'Navy',teal:'Teal',green:'Green',red:'Red'};
 const editor={ready:false,view:'site',owner:'mine',draft:{changes:{}},fields:new Map(),selection:null};
 const editorNavigationLocked=()=>editor.view==='site'&&(!!editor.picking||!!editor.imageMode);
@@ -26,9 +37,16 @@ function previewSources(){
  S.site={contacts:site.contacts.map(r=>({...r})),board:site.board.map(r=>({...r})),docs:site.docs.map(r=>({...r})),
   spend:site.spend.map(r=>({...r})),spendNote:''};
  S.page.mission.live=site.mission;
+ S.problems=[...site.problems];
  for(const [key,change] of Object.entries(editor.draft.changes)){
   const [kind,id,field]=key.split('/');
   if(kind==='record'){
+   if(id==='problems'){
+    const problemId='u'+field;
+    S.problems=S.problems.filter(problem=>problem.id!==problemId);
+    if(change.value!==null)S.problems.push({...change.value,id:problemId});
+    continue;
+   }
    const index=S.site[id].findIndex(record=>String(record.id)===field);
    if(change.value===null){if(index>=0)S.site[id].splice(index,1)}
    else if(index<0)S.site[id].push({id:Number(field),...change.value});
@@ -70,7 +88,9 @@ function applySiteContent(page,only=null,onlyScope=page+'/detail'){
  if(!editing&&!Object.keys(liveContent).length)return;
  if(editing&&!only)editor.fields.clear();
  const pane=page==='accountability'?(U.acc||'results'):'';
- const roots=only?[[only,onlyScope]]:[[$('#main'),page],[$('#pnav'),'navigation'],[$('#foot'),'footer']];
+ const challenge=page==='projects'&&S.problems.find(problem=>problem.id===U.prob);
+ const pageScope=challenge?page+'/challenge-'+challenge.id:page;
+ const roots=only?[[only,onlyScope]]:[[$('#main'),pageScope],[$('#pnav'),'navigation'],[$('#foot'),'footer']];
  for(const [root,scope] of roots){
   if(!root)continue;
   applySiteImages(root,scope,!!only);
@@ -132,9 +152,9 @@ function applySiteContent(page,only=null,onlyScope=page+'/detail'){
     const key=path+'/link',original=el.getAttribute('href'),href=contentValue(key);
     if(editing)editor.fields.set(key,{key,type:'link',label:'Link · '+contentLabel(el),original:el.dataset.screenLink?'#'+el.dataset.screenLink:original});
     if(href){
-     const route=href.startsWith('#')?href.slice(1):href.replace(/^\//,'');
-     if(editorPages.includes(route)||href==='/'){
-      el.dataset.screenLink=href==='/'?'home':route;el.href=screenPath(el.dataset.screenLink);
+     const route=publicPageFromLink(href);
+     if(route){
+      el.dataset.screenLink=route;el.href=screenPath(route);
      }else{delete el.dataset.screenLink;el.href=href}
     }
    }
@@ -196,6 +216,13 @@ const editorKey=(key)=>`data-editor-key="${esc(key)}"`;
 const restoreSkippedNotice=count=>`${count} ${count===1?'change was':'changes were'} skipped because the content is unavailable or already has a draft edit.`;
 const noRestoreChanges=result=>result.skipped.length?restoreSkippedNotice(result.skipped.length):'There are no changes to restore for this version.';
 function showValue(value,key,fallback='Default',choices=[]){
+ if(key.startsWith('record/problems/')&&value){
+  const {title,why,pillar,deadline,featured,details}=value;
+  return [title,P[pillar],why,deadline?'Deadline: '+deadline:'',featured?'Featured':'',
+   ...Object.entries(details).map(([field,entry])=>[projectProblemLabels[field],Array.isArray(entry)?entry.map(item=>
+    Array.isArray(item)?item.join(' · '):item).join('; '):entry]).filter(([,entry])=>entry).map(([label,entry])=>label+': '+entry),
+  ].filter(Boolean).join('\n');
+ }
  if(key.startsWith('record/'))return value===null?'No record':Object.entries(value||{}).map(([field,entry])=>
   field[0].toUpperCase()+field.slice(1)+': '+(Array.isArray(entry)?entry.join(', '):entry)).join('\n');
  if(value===null||value===undefined)return fallback||'Default';
@@ -383,7 +410,7 @@ function collectionHTML(){
   ${editor.collection===3&&editor.owner==='mine'?`<label>Add a record<select data-editor-record-list><option value="">Choose a list</option>
    ${Object.entries(editorLists).map(([key,list])=>`<option value="${key}" ${editor.addList===key?'selected':''}>${list.label}</option>`).join('')}</select></label>
    ${editor.addList?recordForm(editor.addList):''}
-   ${Object.entries(editor.draft.changes).filter(([key,c])=>key.startsWith('record/')&&c.base===null&&c.value!==null).map(([key,c])=>
+   ${Object.entries(editor.draft.changes).filter(([key,c])=>Object.hasOwn(editorLists,key.split('/')[1])&&key.startsWith('record/')&&c.base===null&&c.value!==null).map(([key,c])=>
     `<details><summary>New · ${esc(c.label)}</summary>${recordForm(key.split('/')[1],key,c.value)}</details>`).join('')}`:''}</div>`;
 }
 function fieldHTML(field){
@@ -621,6 +648,96 @@ function openDiscardDialog(showSummary=true){
  dialog.showModal();
  dialog.querySelector('[autofocus]').focus();
 }
+const projectProblemLabels={
+ eligibility:'Who can apply',work:'Expected work',funding:'Available funding',requiredMilestones:'Required milestones',
+ person:'The person',problem:'What holds them back',constraints:'Things to design for',
+ cover:'What the proposal should cover',judged:'Judging criteria',prizes:'Prizes and support',
+};
+const problemRequiredMarker='<span class="ed-problem-required" aria-hidden="true">*</span>';
+const requiredProblemBrief=['person','problem','constraints'];
+function openProblemDialog(pillar){
+ const dialog=$('#site-editor-problem');
+ dialog.innerHTML=`<header><h2 id="ed-problem-title">Create new problem</h2>
+  <p>The problem will appear on the public board when this draft is published.</p></header>
+  <form id="ed-problem-form" class="ed-discard-list" data-editor-form="create-problem" novalidate>
+   <label>Focus area ${problemRequiredMarker}<select name="pillar" required><option value="">Select a focus area</option>
+    ${['jobs','needs','education'].map(key=>`<option value="${key}" ${key===pillar?'selected':''}>${esc(P[key])}</option>`).join('')}</select></label>
+   <label>Title ${problemRequiredMarker}<input name="title" maxlength="200" required autofocus></label>
+   <label>Short description for the board ${problemRequiredMarker}
+    <small class="muted">Describe who needs help and what problem you want teams to solve.</small>
+    <textarea name="why" required maxlength="2000" rows="3"></textarea></label>
+   ${requiredProblemBrief.map(key=>`<label>${projectProblemLabels[key]} ${problemRequiredMarker}
+    ${key==='person'?'<small class="muted">Describe the person or group this challenge is meant to help, and give a little context about their situation.</small>':''}
+    ${key==='constraints'?'<small class="muted">Enter one item per line. Up to 15 items, 500 characters each.</small>':''}
+    <textarea name="${key}" required maxlength="${key==='constraints'?7514:2000}" rows="3"></textarea></label>`).join('')}
+   <p class="muted">The standard proposal guidelines and judging criteria are added automatically.</p>
+   <details class="ed-problem-details"><summary>Optional details</summary>
+   <label>Application deadline (end of day UTC) <input type="date" name="deadline"></label>
+   <label><input type="checkbox" name="featured"> Feature this problem</label>
+   ${Object.entries(projectProblemLabels).filter(([key])=>key!=='cover'&&key!=='judged'&&!requiredProblemBrief.includes(key)).map(([key,label])=>{
+    const hint=key==='prizes'?'Enter one item per line. Up to 15 items, 500 characters each.':'';
+    return `<label>${label} ${hint?`<small class="muted">${hint}</small>`:''}
+      <textarea name="${key}" maxlength="${hint?7500:2000}" rows="2"></textarea></label>`;
+   }).join('')}</details>
+  </form><div class="ed-dialog-actions"><p class="ed-dialog-error" role="alert"></p><div class="row">
+   <button type="submit" form="ed-problem-form">Save Problem</button>
+   <button type="button" class="ghost" data-editor="close-problem">Cancel</button>
+  </div></div>`;
+ dialog.showModal();
+}
+function clearProblemError(form){
+ form.querySelector('#ed-problem-field-error')?.remove();
+ const previous=form.querySelector('[aria-describedby="ed-problem-field-error"]');
+ previous?.removeAttribute('aria-invalid');
+ previous?.removeAttribute('aria-describedby');
+}
+function showProblemError(field,message){
+ const details=field.closest('details');
+ if(details)details.open=true;
+ const error=document.createElement('span');
+ error.id='ed-problem-field-error';
+ error.className='ed-problem-field-error';
+ error.setAttribute('role','alert');
+ error.textContent=message;
+ field.insertAdjacentElement('afterend',error);
+ field.setAttribute('aria-invalid','true');
+ field.setAttribute('aria-describedby',error.id);
+ field.scrollIntoView({block:'center'});
+ field.focus({preventScroll:true});
+}
+async function saveProblemDraft(form){
+ clearProblemError(form);
+ form.closest('dialog').querySelector('.ed-dialog-error').textContent='';
+ const listFields=['constraints','prizes'];
+ for(const field of form.elements){
+  if(!field.willValidate)continue;
+  const value=field.value.trim();
+  const lines=value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+  const error=field.required&&!value?'missing field':
+   !field.validity.valid?'Enter a valid value.':
+   listFields.includes(field.name)&&(lines.length>15||lines.some(line=>line.length>500))?
+    'Use up to 15 items of 500 characters each.':'';
+  if(error){showProblemError(field,error);return}
+ }
+ const data=new FormData(form), text=key=>String(data.get(key)||'').trim();
+ const lines=key=>text(key).split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+ const details=Object.fromEntries(Object.keys(projectProblemLabels)
+  .filter(key=>key!=='cover'&&key!=='judged').map(key=>[key,text(key)]));
+ for(const key of listFields)details[key]=lines(key);
+ const value={title:text('title'),why:text('why'),pillar:text('pillar'),deadline:text('deadline')||null,featured:data.has('featured'),details};
+ try{
+  editor.draft=await editorApi('POST','/records/problems',{revision:editor.draft.revision,value});
+ }catch(error){
+  const field=[...form.elements].find(item=>item.name===error.field);
+  if(!field)throw error;
+  showProblemError(field,error.message);
+  return;
+ }
+ $('#site-editor-problem').close();
+ editor.message='Problem added to your draft.';
+ render();
+ $(`[data-editor="create-problem"][data-editor-key="${value.pillar}"]`)?.focus();
+}
 function openDraftTitleDialog(publishing){
  const dialog=$('#site-editor-publish');
  dialog.innerHTML=`<header><h2 id="ed-publish-title">Name these changes</h2>
@@ -653,6 +770,22 @@ async function finishEditorDraft(mode,title){
 }
 async function editorAction(button){
  const action=button.dataset.editor,key=button.dataset.editorKey;
+ if(action==='create-problem'){openProblemDialog(key);return}
+ if(action==='remove-problem'){
+  const problem=S.problems.find(item=>item.id===key);
+  if(!problem||editor.owner!=='mine')return;
+  const recordKey='record/problems/'+problem.id.slice(1);
+  const draftOnly=editor.draft.changes[recordKey]?.base===null;
+  const warning=draftOnly?'This will discard the problem from your draft. This can’t be undone.':
+   'This will remove the problem from the public board and close applications when you publish. Once published, this can’t be undone from the board. Existing proposals will be kept.';
+  if(!window.confirm(`Remove “${problem.title}”?\n\n${warning}`))return;
+  await updateDraft(recordKey,null,'remove-problem',{label:problem.title});
+  editor.message=draftOnly?'Problem removed from your draft.':'Removal saved to your draft.';
+  renderEditor();
+  $(`[data-editor="create-problem"][data-editor-key="${problem.pillar}"]`)?.focus();
+  return;
+ }
+ if(action==='close-problem'){$('#site-editor-problem').close();return}
  if(action==='discard'){openDiscardDialog();return}
  if(action==='cancel-review-discard'){openDiscardDialog(false);return}
  if(action==='cancel-discard'){$('#site-editor-discard').close();return}
@@ -800,7 +933,7 @@ if(SITE_EDIT){
    editor.inline.format.color=event.target.value;syncInlineTools();return;
   }
   const form=event.target.closest('[data-editor-form]');
-  if(form&&!form.matches('.ed-publish-form,.ed-image-form')){editor.unsaved=true;editor.dirtyForm=form}
+  if(form&&!form.matches('.ed-publish-form,.ed-image-form,#ed-problem-form')){editor.unsaved=true;editor.dirtyForm=form}
  });
  document.addEventListener('click',event=>{
   const button=event.target.closest('button[data-editor],a[data-editor="site"]');
@@ -841,7 +974,8 @@ if(SITE_EDIT){
   if(editor.ready&&editor.view==='site'&&(anchor||event.target.closest('button'))&&!leaveEditorField()){
    event.preventDefault();event.stopImmediatePropagation();return;
   }
-  if(editor.ready&&editor.view==='site'&&anchor&&!editorPages.includes(anchor.dataset.screenLink)){
+  const localAnchor=anchor?.getAttribute('href').startsWith('#')&&document.getElementById(anchor.hash.slice(1));
+  if(editor.ready&&editor.view==='site'&&anchor&&!localAnchor&&!editorPages.includes(anchor.dataset.screenLink)){
    anchor.target='_blank';anchor.rel='noopener noreferrer';
    event.stopImmediatePropagation();
   }
@@ -869,6 +1003,7 @@ if(SITE_EDIT){
  document.addEventListener('submit',event=>{
   const form=event.target,mode=form.dataset.editorForm;
   event.preventDefault();event.stopImmediatePropagation();
+  if(mode==='create-problem'){runEditor(()=>saveProblemDraft(form));return}
   if(mode==='publish'||mode==='save-named-draft'){
    const title=form.elements.title.value.trim();
    if(!title){$('.ed-dialog[open] .ed-dialog-error').textContent='Enter a draft title.';form.elements.title.focus();return}

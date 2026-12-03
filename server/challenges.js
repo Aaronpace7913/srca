@@ -80,6 +80,8 @@ module.exports = [
     },
   },
 ];
+module.exports.COVER = COVER;
+module.exports.JUDGED = JUDGED;
 module.exports.RUBRIC = [
   ['Real impact', 'Real impact on a real person', 'Names a specific person and shows how their life is better.'],
   ['Local fit', 'Fit with local conditions', 'Works with cheap phones, spotty data and power, local language and cost.'],
