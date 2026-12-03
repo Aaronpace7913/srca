@@ -10,6 +10,8 @@ This BYU INTEX Fall 2026 project supports Solomon Rise & Care Association, a non
 | [Staff admin](https://admin.srcasolomon.org/) | Staff review field reports, handle inquiries and applications, edit public content, and manage accounts according to their roles. |
 | [Field app](https://field.srcasolomon.org/) | Staff record activities, counts, location, and optional media. Reports saved offline sync when the device reconnects and the user is signed in. |
 
+**Branding assets.** In the code ZIP, open [`public/brand/`](public/brand/) for the [PDF brand guide](public/brand/SRC-brand-guide.pdf), logos and icons in [SVG](public/brand/logo/svg/), [PNG](public/brand/logo/png/), and [PDF](public/brand/logo/pdf/), and the [editable logo source](public/brand/source/srca-logo-full-EDITABLE.svg). See the [branding README](public/brand/README.md) for file details.
+
 ### Behavioral requirements
 
 | Requirement | Status | Where to find it |
