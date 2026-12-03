@@ -750,6 +750,28 @@ button.google-cluster-item:is(:hover,:focus-visible){z-index:1;filter:none}
 .acc-pane,.srcs{transition:opacity .16s ease}
 .tabs button{transition:color .2s,border-color .25s}
 .mtiles button{transition:border-color .2s,box-shadow .2s,transform .2s}.mtiles button:hover{transform:translateY(-2px)}
+/* First-visit staff walkthrough */
+.staff-tour-backdrop{position:fixed;inset:0;z-index:1000;background:rgb(10 22 27/.66)}
+.staff-tour-card{position:fixed;z-index:1002;right:max(18px,calc((100vw - 1120px)/2));bottom:22px;width:min(430px,calc(100vw - 36px));padding:24px;background:var(--bg);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 60px rgb(0 0 0/.32);color:var(--ink)}
+.staff-tour-card h2{font-size:25px;margin:5px 0 10px}
+.staff-tour-card p{margin:0 0 16px}
+.staff-tour-card .tour-progress{font-size:13px;color:var(--mute);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.staff-tour-actions{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.staff-tour-actions .tour-next{margin-left:auto}
+.staff-tour-card button{min-height:42px}
+.admin-side.tour-highlight-context{z-index:1001!important}
+.admin-side.tour-highlight{position:relative!important;z-index:1001!important}
+.tour-highlight:not(.admin-side){position:relative!important;z-index:1002!important;outline:3px solid var(--gold)!important;outline-offset:3px!important;box-shadow:0 0 0 9999px rgb(10 22 27/.66)!important;border-radius:10px}
+.admin-side.tour-highlight{outline:3px solid var(--gold)!important;outline-offset:3px!important;box-shadow:0 0 0 9999px rgb(10 22 27/.66)!important;border-radius:10px}
+.admin-tools{display:grid;gap:8px;margin-top:10px}
+@media(max-width:560px){.staff-tour-card{left:12px;right:12px;bottom:12px;width:auto;padding:20px}.staff-tour-card h2{font-size:22px}}
+@media(prefers-reduced-motion:reduce){.staff-tour-card{scroll-behavior:auto}}
+.budget-headline{font-size:clamp(1.4rem,3vw,2rem);font-weight:750;color:var(--navy);margin:0 0 8px}
+.budget-warning{padding:8px 12px;border-left:4px solid var(--red);background:var(--bg);color:var(--red);font-weight:700}
+.password-input{display:flex;align-items:stretch;gap:6px}
+.password-input input{flex:1;min-width:0}
+.password-input button{display:grid;place-items:center;padding:0 11px}
+.password-input [data-password-slash][hidden]{display:none}
 </style>
 </head>
 <body<% if (screen === "field") { %> class="fieldmode"<% } %>>
@@ -842,8 +864,60 @@ function fresh(){
 let S;try{S=JSON.parse(localStorage.getItem(STORE))||fresh()}catch{S=fresh()}
 S.site=S.site||{contacts:[],board:[],docs:[],spend:[],spendNote:''};
 /* UI-only state (not saved) */
-const U={role:null,user:null,mfa:false,tab:'today',open:null,f:{type:'',status:'',pillar:'',owner:''},focus:null,prefill:'',airplane:false,rp:null,tally:null,lang:'en',me:null,rec:null};
+const U={role:null,user:null,staffId:null,mfa:false,tab:'today',open:null,f:{type:'',status:'',pillar:'',owner:''},focus:null,prefill:'',airplane:false,rp:null,tally:null,lang:'en',me:null,rec:null};
 const STAFF=['Mele (Partnerships)','John (Programs)','Grace (Finance)'];
+/* First-time orientation for staff. Completion is saved per staff account on this browser,
+   and the guide can be replayed from the admin sidebar at any time. */
+const STAFF_TOUR=[
+  {target:'.admin-side',title:'Welcome to Staff admin',copy:'This is the staff workspace for Solomon Rise & Care. Use this guide to find the main areas and learn where to start.'},
+  {target:'[data-tour="account"]',title:'Your account and access',copy:()=>`You are signed in as ${U.user||'staff'} with the ${U.role||'staff'} role. Your role controls which actions you can take; the server checks access whenever you open staff data.`},
+  {target:'[data-tour="navigation"]',title:'Find your way around',copy:'The left menu opens Today, Inquiries, Field Reports, Metrics, University, the Website editor, and more. Some actions are available only to specific roles.'},
+  {target:'[data-tour-item="today"]',title:'Start with Today',copy:'Today collects work that needs attention, such as reports waiting for review, new inquiries, or applications to score.'},
+  {target:'[data-tour-item="inbox"]',title:'Reply to inquiries',copy:'Open Inquiries to read messages and reply to donors. Conversations stay linked to their original inquiry.'},
+  {target:'[data-tour-item="review"]',title:'Review field reports',copy:'Field Reports are submitted by staff in the field. Review the details and consent before approving anything for the public site.'},
+  {target:'[data-tour-item="site"]',title:'Update the public website',copy:'Website editor changes are saved as drafts. Editors and admins review and publish changes so a draft does not go live by accident.'},
+  {target:'[data-tour-item="university"]',title:'Review university projects',copy:'University shows applications and project submissions for staff to review.'},
+  {target:'[data-tour-item="team"]',title:'Manage staff access',copy:()=>U.role==='admin'?'Admins can manage staff accounts and roles here. Give each person only the access they need.':'Team & account includes your sign-in settings. Staff account management is available to admins.'}
+];
+function staffTourKey(){return 'srca-admin-tour-v1-'+String(U.staffId||U.user||'staff').toLowerCase()}
+function closeStaffTour(markComplete=true){
+  document.querySelectorAll('.tour-highlight').forEach(el=>el.classList.remove('tour-highlight'));
+  document.querySelectorAll('.tour-highlight-context').forEach(el=>el.classList.remove('tour-highlight-context'));
+  document.getElementById('staff-tour')?.remove();document.querySelector('.staff-tour-backdrop')?.remove();
+  if(markComplete&&U.tourKey)try{localStorage.setItem(U.tourKey,'done')}catch{}
+  U.tourKey=null;U.tourIndex=null
+}
+function renderStaffTour(){
+  document.querySelectorAll('.tour-highlight').forEach(el=>el.classList.remove('tour-highlight'));
+  document.querySelectorAll('.tour-highlight-context').forEach(el=>el.classList.remove('tour-highlight-context'));
+  const step=U.tourSteps[U.tourIndex],target=document.querySelector(step.target);
+  if(target){const context=target.closest('.admin-side');if(context&&context!==target)context.classList.add('tour-highlight-context');target.classList.add('tour-highlight');target.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+  document.getElementById('staff-tour')?.remove();
+  const card=document.createElement('section');card.id='staff-tour';card.className='staff-tour-card';card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-labelledby','staff-tour-title');card.setAttribute('aria-describedby','staff-tour-copy');card.tabIndex=-1;
+  const copy=typeof step.copy==='function'?step.copy():step.copy;
+  card.innerHTML=`<div class="tour-progress">Step ${U.tourIndex+1} of ${U.tourSteps.length}</div><h2 id="staff-tour-title">${step.title}</h2><p id="staff-tour-copy">${copy}</p><div class="staff-tour-actions"><button type="button" class="ghost sm" data-tour-action="skip">Skip tour</button>${U.tourIndex?'<button type="button" class="ghost sm" data-tour-action="previous">Previous</button>':''}<button type="button" class="tour-next" data-tour-action="next">${U.tourIndex===U.tourSteps.length-1?'Finish':'Next'}</button></div>`;
+  const backdrop=document.createElement('div');backdrop.className='staff-tour-backdrop';backdrop.setAttribute('aria-hidden','true');
+  document.body.append(backdrop,card);card.querySelector('[data-tour-action="next"]').focus()
+}
+function startStaffTour(force=false){
+  if(!U.api||!U.user||U.role==='field'||currentScreen()!=='admin')return;
+  U.tourKey=staffTourKey();
+  if(!force){try{if(localStorage.getItem(U.tourKey))return}catch{}}
+  U.tourSteps=U.role==='admin'?STAFF_TOUR:STAFF_TOUR.filter(step=>step.target!=='[data-tour-item="team"]');
+  U.tourIndex=0;renderStaffTour()
+}
+document.addEventListener('click',event=>{
+  const launch=event.target.closest('[data-tour-start]');
+  if(launch){event.preventDefault();startStaffTour(true);return}
+  const action=event.target.closest('[data-tour-action]')?.dataset.tourAction;
+  if(!action||U.tourIndex==null)return;
+  event.preventDefault();
+  if(action==='skip'){closeStaffTour();return}
+  if(action==='previous'){U.tourIndex=Math.max(0,U.tourIndex-1);renderStaffTour();return}
+  if(U.tourIndex>=U.tourSteps.length-1){closeStaffTour();return}
+  U.tourIndex++;renderStaffTour()
+});
+document.addEventListener('keydown',event=>{if(U.tourIndex==null)return;if(event.key==='Escape'){event.preventDefault();closeStaffTour()}else if(event.key==='ArrowRight'){event.preventDefault();if(U.tourIndex<U.tourSteps.length-1){U.tourIndex++;renderStaffTour()}else closeStaffTour()}else if(event.key==='ArrowLeft'&&U.tourIndex>0){event.preventDefault();U.tourIndex--;renderStaffTour()}else if(event.key==='Tab'){const card=document.getElementById('staff-tour'),items=[...card.querySelectorAll('button:not([disabled])')],first=items[0],last=items[items.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}}});
 /* Photos and voice recordings waiting to send are kept in IndexedDB, which can hold far more than
    localStorage (about 5 MB). The rest of the report stays in localStorage. Nothing is dropped: if
    IndexedDB isn't available, everything stays in localStorage as before. */
@@ -962,6 +1036,16 @@ function animate(entered){const m=$('#main');if(!motionOK()||!entered)return;
  if(entered)setTimeout(()=>m.querySelectorAll('main>section:first-child [data-count]').forEach(countUp),350);
 }
 
+const passwordInput=attrs=>`<span class="password-input"><input type="password" ${attrs}><button type="button" class="ghost" data-password-toggle aria-label="Show password"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/><path data-password-slash d="m3 3 18 18" hidden/></svg></button></span>`;
+document.addEventListener('click',event=>{
+ const toggle=event.target.closest('[data-password-toggle]');
+ if(!toggle)return;
+ const input=toggle.previousElementSibling;
+ const show=input.type==='password';
+ input.type=show?'text':'password';
+ toggle.setAttribute('aria-label',show?'Hide password':'Show password');
+ toggle.querySelector('[data-password-slash]').toggleAttribute('hidden',!show);
+});
 <%- include('screens/admin') %><%- include('screens/field') %><%- include('screens/checklist') %>/* ============ INQUIRY CHAT ============ */
 <%- include('screens/site-editor') %>
 document.addEventListener('input',e=>{if(e.target.id==='reply'&&U.open)(U.compose||={})[U.open]=e.target.value});
@@ -1298,8 +1382,8 @@ const emailForm=()=>`<form data-form="mfa"><div class="mailnote"><span aria-hidd
 const signupForm=()=>`<form data-form="signup"><p>Use your work email that ends in <b>@${esc((U.signupDomains||['srcasolomon.org'])[0])}</b>. We will email you a code to check it’s really you.</p>
   <label for="s-n">Your name</label><input id="s-n" name="name" required maxlength="120" autocomplete="name">
   <label for="s-e">Work email</label><input id="s-e" name="email" type="email" required maxlength="200" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="name@${esc((U.signupDomains||['srcasolomon.org'])[0])}">
-  <label for="s-p">Make a password <span class="muted" style="font-weight:400">(12+ characters)</span></label><input id="s-p" name="password" type="password" required minlength="12" autocomplete="new-password">
-  <label for="s-p2">Type the password again</label><input id="s-p2" name="again" type="password" required minlength="12" autocomplete="new-password">
+  <label for="s-p">Make a password <span class="muted" style="font-weight:400">(12+ characters)</span></label>${passwordInput('id="s-p" name="password" required minlength="12" autocomplete="new-password"')}
+  <label for="s-p2">Type the password again</label>${passwordInput('id="s-p2" name="again" required minlength="12" autocomplete="new-password"')}
   <p id="ferr" role="alert" style="color:var(--red);font-weight:600;margin:8px 0 0"></p>
   <button style="margin-top:14px;width:100%">Make my account</button>
   <p class="muted" style="font-size:14.5px;margin:10px 0 0">New accounts can use the field app. An admin can give you more access.</p>
@@ -1311,7 +1395,7 @@ const backupList=codes=>`<div class="card" style="margin-top:12px"><h2 style="ma
 /* The sign-in steps (password, then the emailed code), used by Staff admin and the field app */
 const askSignup=()=>{if(U.signupOpen==null&&!U.signupAsked){U.signupAsked=1;api('GET','/api/auth/signup-info').then(r=>{U.signupOpen=r.open;U.signupDomains=r.domains;if(!U.user&&!U.step)render()}).catch(()=>{})}};
 const signInBody=()=>U.step==='mfa-setup'?codeForm(true):U.step==='mfa'?codeForm(false):U.step==='email'?emailForm():U.step==='signup'?signupForm()
-  :`<form data-form="login"><label for="l-e">Email or username</label><input id="l-e" name="email" type="text" required autocomplete="username" autocapitalize="off" spellcheck="false"><label for="l-p">Password</label><input id="l-p" name="pw" type="password" required autocomplete="current-password">
+  :`<form data-form="login"><label for="l-e">Email or username</label><input id="l-e" name="email" type="text" required autocomplete="username" autocapitalize="off" spellcheck="false"><label for="l-p">Password</label>${passwordInput('id="l-p" name="pw" required autocomplete="current-password"')}
    <label class="check" style="margin-top:12px"><input type="checkbox" name="remember" checked> Keep me signed in on this phone</label>
    <p class="muted" style="font-size:14.5px;margin:6px 0 0">You will hardly ever need to sign in again. Reports send by themselves when you get signal. Untick on a shared computer.</p>
    <p id="ferr" role="alert" style="color:var(--red);font-weight:600;margin:8px 0 0"></p>
@@ -1378,8 +1462,37 @@ async function loadMine(force){if(!U.api||!U.user)return;if(!force&&Date.now()-(
     if(!same&&currentScreen()==='field'&&!U.rp&&!U.tally)render()}catch{}}
 
 document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target,kind=f.dataset.form;
-  const mine=['addStaff','signup','login','mfa','inquiry','donorReply','site','apply','university','milestoneReport','password','staffChat','profile','nlSend'];if(!mine.includes(kind))return;
+  const mine=['addStaff','signup','login','mfa','inquiry','donorReply','site','apply','university','milestoneReport','password','staffChat','profile','nlSend','budgetMonth','programBudget'];if(!mine.includes(kind))return;
   ev.preventDefault();ev.stopImmediatePropagation();const fd=new FormData(f);
+  if(kind==='budgetMonth'||kind==='programBudget'){
+    const button=f.querySelector('button');
+    if(button.disabled)return;
+    button.disabled=true;
+    const status=f.querySelector('[role="status"]');
+    try{
+      if(kind==='budgetMonth'){
+        const month=String(fd.get('month'));
+        const budget=await api('GET','/api/admin/budget/'+encodeURIComponent(month));
+        if(!f.isConnected)return;
+        U.budget=budget;
+        const section=f.closest('[data-monthly-budget]');
+        section.innerHTML=monthlyBudget(budget);
+        section.querySelector('#budget-month')?.focus();
+      }else{
+        const { month, program }=f.dataset;
+        const saved=await api('PUT',`/api/admin/budget/${month}/${encodeURIComponent(program)}`,{planned:fd.get('planned'),actual:fd.get('actual')});
+        if(U.budget?.month!==month)return;
+        const row=U.budget.programs.find(p=>p.code===program);
+        Object.assign(row,saved);
+        if(!f.isConnected)return;
+        f.querySelector('[data-budget-balance]').innerHTML=`<p class="muted">${budgetBalance(saved.planned,saved.actual)}</p>${budgetWarning(saved.planned,saved.actual)}`;
+        f.closest('[data-monthly-budget]').querySelector('[data-budget-summary]').innerHTML=budgetSummary(U.budget.programs);
+        status.textContent='Saved.';
+      }
+    }catch(e){if(status)status.textContent=e.message;else fail(e)}
+    finally{button.disabled=false}
+    return;
+  }
   if(kind==='staffChat'){
     const button=f.querySelector('button'), status=f.querySelector('[role="status"]');
     if(button.disabled)return;
@@ -1510,7 +1623,7 @@ document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.
     accept:()=>{const x=S.inquiries.find(z=>z.id===i),t=triage(x);return api('PATCH',`/api/admin/inquiries/${i}`,{type:t.type,...(STAFF_IDS[t.owner]?{owner:STAFF_IDS[t.owner]}:{}),...(t.spam?{status:'Closed',spam:true}:{})}).then(()=>toast('AI suggestion used'))},
     withdraw:()=>api('POST',`/api/admin/consent/${i}/withdraw`).then(()=>toast('Consent withdrawn — removed from the public site')),
     csv:()=>{location.href='/api/admin/inquiries.csv'},
-    logout:()=>api('POST','/api/auth/logout').then(()=>{U.user=null;U.role=null;U.siteHistory=null;U.metrics=null;S.apps=[];U.opportunities=[];U.uview=null;try{localStorage.removeItem(WHO)}catch{};U.step=null;U.signin=null;U.team=null;U.codesShown=null}),
+    logout:()=>api('POST','/api/auth/logout').then(()=>{U.user=null;U.role=null;U.siteHistory=null;U.metrics=null;U.budget=null;S.apps=[];U.opportunities=[];U.uview=null;U.editProposalReview=null;try{localStorage.removeItem(WHO)}catch{};U.step=null;U.signin=null;U.team=null;U.codesShown=null}),
     tab:async()=>{
       const key=b.dataset.tab;
       const tab=U.role==='field'?key:(TAB_ALIAS[key]||key);
@@ -1560,12 +1673,15 @@ function afterCheck(r){clearInterval(watchMail.t);if(r.backupCodes){U.newCodes=r
 /* While the "check your email" screen is open, ask every few seconds whether the button in the email was tapped */
 function watchMail(){clearInterval(watchMail.t);watchMail.t=setInterval(async()=>{if(U.step!=='email'||document.hidden)return;
   try{const tr=document.querySelector('form[data-form=mfa] [name=trust]'),r=await api('POST','/api/auth/mfa/check',{trust:tr?tr.checked:true});if(r.approved){toast('You’re signed in');afterCheck(r)}}catch(e){}},4000)}
-async function signedIn(st){U.user=st.name;U.role=st.role;U.step=null;U.useBackup=false;U.tab=adminLandingTab();rememberWho();
+async function signedIn(st){U.user=st.name;U.staffId=st.id;U.role=st.role;U.step=null;U.useBackup=false;U.tab=adminLandingTab();rememberWho();
   const inField=currentScreen()==='field';
   if(st.role==='field'){if(!U.back&&!inField)U.back='field'}else await loadAdmin();
-  if(U.back&&!inField){const g=U.back;U.back=null;navigate(g)}else U.back=null;render();apiSync();loadMine(true)}
+  if(U.back&&!inField){const g=U.back;U.back=null;navigate(g)}else U.back=null;render();startStaffTour();apiSync();loadMine(true)}
 async function loadAdminTabData(tab){
- if(tab==='metrics')U.metrics=await api('GET','/api/admin/metrics');
+ if(tab==='metrics'){
+  U.metrics=await api('GET','/api/admin/metrics');
+  U.budget=await api('GET','/api/admin/budget/'+(U.budget?.month||U.metrics.month));
+ }
  if(tab==='updates')await loadNl();
  if(tab==='audit'&&can('editor'))S.audit=await api('GET','/api/admin/audit');
  if(tab==='team'||tab==='account')await loadSignin();
@@ -1587,6 +1703,7 @@ async function restoreStaff(){
   U.authChecked=true;
   if(me.staff&&me.backupCodes){U.newCodes=me.backupCodes;U.pendingStaff=me.staff;U.user=null;U.role=null;return}
   U.user=me.staff?.name||null;
+  U.staffId=me.staff?.id||null;
   U.role=me.staff?.role||null;
   rememberWho();
 }
@@ -1613,6 +1730,7 @@ async function boot(){
     try{if(!U.user)await restoreStaff();if(!MAP.data){await loadPublic();if(currentScreen()==='map')render()}await apiSync()}catch{}
   });
   render();
+  startStaffTour();
 }
 document.addEventListener('click',ev=>{
   const link=ev.target.closest('a[data-screen-link]');

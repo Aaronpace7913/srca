@@ -64,7 +64,7 @@ router.get('/staff', wrap(async (req, res) => res.json(await q('SELECT staff_id 
 // ---------- staff accounts (admins only) ----------
 // Admins can add people (including field-only accounts), change roles, turn accounts off,
 // and reset someone's two-step sign-in if they lose their phone.
-const ROLES = ['admin', 'editor', 'viewer', 'field'];
+const ROLES = ['admin', 'field'];
 router.get('/staff/all', requireRole('admin'), wrap(async (req, res) => res.json(await q(`
   SELECT s.staff_id AS id, s.full_name AS name, s.email, s.role, s.is_active AS active, (s.mfa_secret IS NOT NULL) AS mfa,
     (SELECT count(*)::int FROM staff_backup_code b WHERE b.staff_id=s.staff_id AND b.used_at IS NULL) AS "backupLeft",
@@ -150,6 +150,41 @@ router.get('/metrics', wrap(async (req, res) => {
     GROUP BY latest.entry_id, latest.name, latest.status, latest.date ORDER BY latest.name, latest.entry_id
   `, [month + '-01']);
   res.set('Cache-Control', 'no-store').json({ month, businesses });
+}));
+
+const budgetMonth = value => typeof value === 'string' && /^[1-9][0-9]{3}-(0[1-9]|1[0-2])$/.test(value);
+
+// Amounts arrive as decimal strings to avoid rounding before PostgreSQL stores them.
+const budgetAmount = value => value === '' ||
+  (typeof value === 'string' && /^[0-9]{1,12}(\.[0-9]{1,2})?$/.test(value));
+
+router.get('/budget/:month', wrap(async (req, res) => {
+  const { month } = req.params;
+  if (!budgetMonth(month)) return res.status(400).json({ error: 'Choose a valid month.' });
+  const programs = await q(`
+    SELECT p.code, p.name, b.planned, b.actual
+    FROM pillar p LEFT JOIN program_monthly_budget b
+      ON b.pillar_id=p.pillar_id AND b.month=$1::date
+    ORDER BY p.pillar_id
+  `, [month + '-01']);
+  res.set('Cache-Control', 'no-store').json({ month, programs });
+}));
+
+router.put('/budget/:month/:program', requireRole('editor'), wrap(async (req, res) => {
+  const { month, program } = req.params;
+  const { planned, actual } = req.body || {};
+  if (!budgetMonth(month)) return res.status(400).json({ error: 'Choose a valid month.' });
+  if (!budgetAmount(planned) || !budgetAmount(actual))
+    return res.status(400).json({ error: 'Enter amounts of zero or more, with up to two decimal places.' });
+  const [saved] = await q(`
+    INSERT INTO program_monthly_budget (month, pillar_id, planned, actual)
+    SELECT $1::date, pillar_id, $3::numeric, $4::numeric FROM pillar WHERE code=$2
+    ON CONFLICT (month, pillar_id) DO UPDATE SET planned=EXCLUDED.planned, actual=EXCLUDED.actual
+    RETURNING planned, actual
+  `, [month + '-01', program, planned || null, actual || null]);
+  if (!saved) return res.status(404).json({ error: 'Program not found.' });
+  await audit(req, 'Updated monthly program budget', `${month} ${program}`);
+  res.json(saved);
 }));
 
 router.get('/photo/:id', wrap(async (req, res) => {
