@@ -1,6 +1,8 @@
 const router = require('express').Router();
 const { siteOf, urls, meta, PUBLIC_PATHS } = require('../hosts');
 const { publicEntries, publicSite } = require('./public');
+const { adminFirstLoad } = require('./admin');
+const { editorFirstLoad } = require('./site-editor');
 const { minifyPage } = require('../minify-page');
 
 // Renders the single-page app and sends it minified.
@@ -11,11 +13,10 @@ function sendPage(res, next, locals) {
   });
 }
 
-const STAFF_SCREENS = new Set(['admin', 'field', 'checklist']);
 // Public pages carry their data inside the page, so a slow phone draws them without waiting for
 // more requests. If the database is slow or down, the page still loads and fetches the data itself.
 async function bootData(screen) {
-  if (STAFF_SCREENS.has(screen)) return null;
+  if (screen === 'checklist') return null;
   try {
     const [entries, site] = await Promise.all([publicEntries(), publicSite()]);
     return { entries, site };
@@ -40,14 +41,20 @@ function page(screen) {
       if (screen === 'home') screen = site; // the root of admin. / field. is that app
       else return res.redirect(301, urls.public + (screen === 'home' ? '/' : '/' + screen) + q);
     }
-    // The public site leaves out the staff-only code (admin, field app, site editor) so pages load fast on slow 3G.
-    const staffCode = site !== 'public' || screen === 'checklist';
+    // Each address sends only the code it uses, so pages load fast on slow 3G: srcasolomon.org has
+    // neither the admin nor the field app code, admin. has no field app, field. has no admin.
+    // Running locally (no address set) sends everything. The requirements checklist needs both.
+    const adminCode = site === null || site === 'admin' || screen === 'checklist';
+    const fieldCode = site === null || site === 'field' || screen === 'checklist';
     const boot = scriptJson(await bootData(screen));
+    // Signed-in staff opening Staff admin get its first screen's data in the page too.
+    let adminData = null;
+    if (screen === 'admin') try { adminData = scriptJson(await adminFirstLoad(req)); } catch (e) { adminData = null; }
     // Who is signed in, so the page doesn't have to ask (same answer as GET /api/auth/me). Left out when
     // new backup codes are waiting to be shown; the page then asks the API, which shows them once.
     const me = req.session && !req.session.showCodes ? scriptJson({ staff: req.session.mfaPassed ? req.session.staff : null }) : null;
     res.set('Cache-Control', 'private, no-cache'); // the page can carry the signed-in name: never share it between people
-    sendPage(res, next, { screen, site, siteUrls: site ? urls : null, staffCode, boot, me, publicPages: PUBLIC_PATHS, ...meta(screen, site) });
+    sendPage(res, next, { screen, site, siteUrls: site ? urls : null, adminCode, fieldCode, boot, me, adminData, publicPages: PUBLIC_PATHS, ...meta(screen, site) });
   };
 }
 
@@ -56,7 +63,12 @@ router.get('/site-editor', (req, res, next) => {
   const site = siteOf(req);
   if (site === 'public' || site === 'field') return res.redirect(urls.admin + req.originalUrl);
   res.set('Cache-Control', 'no-store');
-  sendPage(res, next, { screen: 'admin', site, siteUrls: site ? urls : null, staffCode: true, publicPages: PUBLIC_PATHS, ...meta('admin', site), siteEditor: true });
+  // Edit Mode opens with the public data and the person's own draft already in the page.
+  Promise.all([bootData('home'), editorFirstLoad(req).catch(() => null)]).then(([boot, editorData]) => {
+    const me = req.session && !req.session.showCodes ? scriptJson({ staff: req.session.mfaPassed ? req.session.staff : null }) : null;
+    sendPage(res, next, { screen: 'admin', site, siteUrls: site ? urls : null, adminCode: true, fieldCode: site === null, publicPages: PUBLIC_PATHS, ...meta('admin', site), siteEditor: true,
+      boot: scriptJson(boot), me, editorData: editorData ? scriptJson(editorData) : null });
+  }, next);
 });
 for (const screen of screens) router.get('/' + screen, (req, res, next) => page(screen)(req, res, next));
 

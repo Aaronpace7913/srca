@@ -804,15 +804,17 @@ button.google-cluster-item:is(:hover,:focus-visible){z-index:1;filter:none}
 </div></footer>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<% if (staffCode) { %><style><%- include('screens/site-editor-style') %></style><% } %>
+<% if (adminCode) { %><style><%- include('screens/site-editor-style') %></style><% } %>
 <script data-boot>/* The public data for the first draw comes inside the page (see server/routes/screens.js). */
-let BOOT=<%- typeof boot!=='undefined'&&boot?boot:'null' %>,ME=<%- typeof me!=='undefined'&&me?me:'null' %>;</script>
+let BOOT=<%- typeof boot!=='undefined'&&boot?boot:'null' %>,ME=<%- typeof me!=='undefined'&&me?me:'null' %>,ADMIN_DATA=<%- typeof adminData!=='undefined'&&adminData?adminData:'null' %>,EDITOR_DATA=<%- typeof editorData!=='undefined'&&editorData?editorData:'null' %>;</script>
 <script>
 /* Web addresses of the three sites (null when running on one address, e.g. localhost) */
 const SITE=<%- JSON.stringify(typeof site!=='undefined'?site:null) %>,SITEURLS=<%- JSON.stringify(typeof siteUrls!=='undefined'?siteUrls:null) %>;
 const SITE_EDIT=<%- JSON.stringify(typeof siteEditor!=='undefined'&&siteEditor) %>;
 /* Public pages on srcasolomon.org leave out the admin, field app and editor code so they load fast on slow phones. */
-const STAFF_CODE=<%- JSON.stringify(!!staffCode) %>;
+/* Each address loads only the code it uses (see server/routes/screens.js): the public site has neither
+   the admin nor the field app code, admin. has no field app code, field. has no admin code. */
+const ADMIN_CODE=<%- JSON.stringify(!!adminCode) %>,FIELD_CODE=<%- JSON.stringify(!!fieldCode) %>,STAFF_CODE=ADMIN_CODE||FIELD_CODE;
 {
 /* =====================================================================
    DATA
@@ -1053,7 +1055,18 @@ document.addEventListener('click',event=>{
  toggle.setAttribute('aria-label',show?'Hide password':'Show password');
  toggle.querySelector('[data-password-slash]').toggleAttribute('hidden',!show);
 });
-<% if (staffCode) { %><%- include('screens/admin') %><%- include('screens/field') %><%- include('screens/checklist') %><% } %>/* ============ INQUIRY CHAT ============ */
+/* Three kinds of report, so each one is clearly different (SR&C requirement: project visits and
+   people served, business metrics, stories). "Work on a project" covers a visit and the people helped. */
+const KINDS=[
+ ['project','visit','Work on a project','A visit or work done: water stations, homes, school fees or food. Count the people you helped.','Wok long projek','Visit o wok: wata, haos, skul fee o kaikai. Kaontem pipol iu helpem'],
+ ['business','business','Business numbers','For an SR&C business: workers, hours and money made this month','Namba blong bisnis','Wokman, aoa an selen long mans'],
+ ['story','story','A person’s story','What changed for someone, in their own words','Stori blong wanfala','Wanem nao cheinj fo hem']];
+/* How a report's type (as saved on the server) is shown to people. */
+const kindLabel=k=>{const x=KINDS.find(z=>z[0]===k);if(x)return U.lang==='pij'?x[4]:x[2];
+ return ({visit:'Project visit',served:'Project · people helped',built:'Built or repaired',report:'Report',baseline:'Starting figures'}[k]||k)};
+const kindOf=t=>['visit','served','built','report'].includes(t)?'project':t; /* saved type → the kind the app asks about */
+const actLabel=kindLabel; /* used by the admin review list */
+<% if (adminCode) { %><%- include('screens/admin') %><% } %><% if (fieldCode) { %><%- include('screens/field') %><% } %><% if (adminCode) { %><%- include('screens/checklist') %><% } %>/* ============ INQUIRY CHAT ============ */
 <%- include('screens/site-editor') %>
 document.addEventListener('input',e=>{if(e.target.id==='reply'&&U.open)(U.compose||={})[U.open]=e.target.value});
 setInterval(async()=>{if(!U.api||!U.user||U.role==='field'||document.hidden||currentScreen()!=='admin'||U.tab!=='inbox')return;
@@ -1182,7 +1195,7 @@ document.addEventListener('pointerdown',event=>{
 
 /* ============ ROUTER ============ */
 function render(){
-  const r=currentScreen();
+  let r=currentScreen();
   if(SITE_EDIT&&(!editor.ready||editor.view!=='site')){renderEditor();return}
   if(SITE_EDIT&&editor.inline?.saving)return;
   if(SITE_EDIT)clearImageSelection();
@@ -1198,7 +1211,9 @@ function render(){
   const entered=U.route!==r;U.route=r;
   if(SITEURLS||U.api)document.title=r==='home'?TITLES.home:(TITLES[r]||TITLES.home)+(r==='field'?'':' | Solomon Rise & Care');
   disposeGoogleMap();
-  if(!V[r]&&!STAFF_CODE){location.reload();return} /* this screen's code was left out of this page: load the full page */
+  if(!V[r]){ /* this screen's code isn't on this page: load the page again from the server, which sends it (once, to avoid a loop) */
+    const k='reloaded:'+r;let again=false;try{again=sessionStorage.getItem(k);sessionStorage.setItem(k,'1')}catch{}
+    if(!again){location.reload();return}r='home'}
   $('#main').innerHTML=V[r]();
   if(mode==='public')$('#foot').innerHTML=originalFooter;
   document.querySelectorAll('a[href]').forEach(link=>{
@@ -1356,7 +1371,8 @@ async function loadAdmin(pub){
   if(U.role==='field')return; /* field-only accounts use the field app, not Staff admin */
   /* Everything Staff admin shows comes from the database, so the live site never shows the demo's sample data.
      All requests go out at once, so a slow connection waits for one round trip instead of several. */
-  const [reports,inq,staff,cons,apps,mission]=await Promise.all([
+  const first=ADMIN_DATA;ADMIN_DATA=null; /* on first load the page already carries this (see server/routes/screens.js) */
+  const [reports,inq,staff,cons,apps,mission]=first?[first.reports,first.inquiries,first.staff,first.consents,first.applications,first.mission]:await Promise.all([
     api('GET','/api/admin/entries?status=all'),api('GET','/api/admin/inquiries'),api('GET','/api/admin/staff'),
     api('GET','/api/admin/consents'),api('GET','/api/admin/applications'),api('GET','/api/admin/content/mission'),
   ]);
@@ -1370,6 +1386,17 @@ async function loadAdmin(pub){
   if(currentScreen()==='admin')await loadAdminTabData(U.tab);
 }
 const refresh=async()=>{try{await loadPublic();if(U.user)await loadAdmin()}catch(e){toast(e.message)}render()};
+/* After a change, reload only the data that change touched, so staff on a slow connection wait for
+   one round trip instead of all of Staff admin's data. Anything not listed here reloads everything. */
+const reloadInquiries=async()=>{S.inquiries=(await api('GET','/api/admin/inquiries')).map(q=>({...q,owner:q.owner||''}))};
+const reloadReports=async()=>{const [reports]=await Promise.all([api('GET','/api/admin/entries?status=all'),loadPublic()]);
+  U.reports=reports;S.entries=S.entries.filter(e=>e.status==='approved').concat(reports.filter(e=>e.status==='pending'))};
+const reloadConsents=async()=>{[S.consents]=await Promise.all([api('GET','/api/admin/consents'),reloadReports()])};
+const reloadApps=async()=>{S.apps=await api('GET','/api/admin/applications')};
+const RELOAD={sendMail:reloadInquiries,tkTake:reloadInquiries,tkLetGo:reloadInquiries,note:reloadInquiries,spam:reloadInquiries,accept:reloadInquiries,
+  closeQ:reloadInquiries,reopenQ:reloadInquiries,status:reloadInquiries,owner:reloadInquiries,
+  approve:reloadReports,reject:reloadReports,unreview:reloadReports,keep:reloadReports,rstatus:reloadReports,withdraw:reloadConsents,proposal:reloadApps};
+const refreshAfter=async a=>{if(!U.api||!RELOAD[a]||!U.user)return refresh();try{await RELOAD[a]()}catch(e){toast(e.message)}render()};
 const fail=e=>toast(e.message||'Something went wrong');
 
 /* staff sign-in screen (real accounts + authenticator app) */
@@ -1451,7 +1478,7 @@ async function apiSync(manual){
      Step 2 sends their photos one at a time in the background. A dropped connection only
      repeats the photo it was on, and each photo has its own ID so it is never stored twice. */
   await mediaReady;
-  if(!STAFF_CODE||!U.user||!online()||!S.queue.length||U.syncing)return;U.syncing=true;
+  if(!FIELD_CODE||!U.user||!online()||!S.queue.length||U.syncing)return;U.syncing=true;
   const here=currentScreen()==='field';let sent=0,fix=0,conflicts=0;
   try{const todo=S.queue.filter(x=>!x.synced);
     if(todo.length){const r=await api('POST','/api/field/entries',{entries:todo.slice(0,20).map(({problem,problemDetail,photos,synced,...q})=>({...q,photosPending:(photos||[]).length,photoStart:q.photoStart||0}))});
@@ -1565,7 +1592,7 @@ document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target
         const result=await api('POST','/api/admin'+path,body);
         if(path.endsWith('/score'))U.editProposalReview=null;
         toast(result.total ? `Rubric review saved · ${result.total}/20` : 'Saved');
-        await refresh();
+        await refreshAfter('proposal');
         if(path.endsWith('/decision'))$('#proposal-decision-summary')?.focus();
         if(path.endsWith('/score'))$('[data-edit-proposal-review]')?.focus();
       }catch(e){err.textContent=e.message}
@@ -1661,7 +1688,7 @@ document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.
    await H[a]();
    if(a==='tab'&&currentScreen()==='admin')renderAdminTab();
    else if(!['csv','sync','restore','site-history-action'].includes(a)){
-    if(!['tab','nlTest','qview','aiDraft','useBackup','toSignup','toLogin','resendMail','codesDone','printCodes','newCodes','forgetPhones','resetMfa','staffOff'].includes(a))await refresh();
+    if(!['tab','nlTest','qview','aiDraft','useBackup','toSignup','toLogin','resendMail','codesDone','printCodes','newCodes','forgetPhones','resetMfa','staffOff'].includes(a))await refreshAfter(a);
     else render();
    }
   }catch(e){fail(e)}
@@ -1674,9 +1701,9 @@ document.addEventListener('change',async ev=>{if(!U.api)return;const t=ev.target
     return;
   }
   if(a==='staffRole'){ev.stopImmediatePropagation();try{await api('PATCH',`/api/admin/staff/${t.dataset.id}`,{role:t.value});toast('Role changed');await loadSignin();render()}catch(e){fail(e);render()}return}
-  if(a==='rstatus'){ev.stopImmediatePropagation();try{await api('POST',`/api/admin/entries/${t.dataset.id}/review`,{decision:t.value});toast(t.value==='approved'?'Approved — now on the public site':`Marked ${t.value}`);await refresh()}catch(e){fail(e)}return}
+  if(a==='rstatus'){ev.stopImmediatePropagation();try{await api('POST',`/api/admin/entries/${t.dataset.id}/review`,{decision:t.value});toast(t.value==='approved'?'Approved — now on the public site':`Marked ${t.value}`);await refreshAfter('rstatus')}catch(e){fail(e)}return}
   if(a!=='status'&&a!=='owner')return;ev.stopImmediatePropagation();
-  try{await api('PATCH',`/api/admin/inquiries/${t.dataset.id}`,a==='status'?{status:t.value}:{owner:STAFF_IDS[t.value]||null});await refresh()}catch(e){fail(e)}},true);
+  try{await api('PATCH',`/api/admin/inquiries/${t.dataset.id}`,a==='status'?{status:t.value}:{owner:STAFF_IDS[t.value]||null});await refreshAfter(a)}catch(e){fail(e)}},true);
 
 /* After the second check passes (typed code, backup code, or "Yes, it's me" tapped in the email) */
 function afterCheck(r){clearInterval(watchMail.t);if(r.backupCodes){U.newCodes=r.backupCodes;U.pendingStaff=r.staff;U.step=null;render();return}
@@ -1691,8 +1718,9 @@ async function signedIn(st){U.user=st.name;U.staffId=st.id;U.role=st.role;U.step
   if(U.back&&!inField){const g=U.back;U.back=null;navigate(g)}else U.back=null;render();startStaffTour();apiSync();loadMine(true)}
 async function loadAdminTabData(tab){
  if(tab==='metrics'){
-  U.metrics=await api('GET','/api/admin/metrics');
-  U.budget=await api('GET','/api/admin/budget/'+(U.budget?.month||U.metrics.month));
+  /* Both requests go out together. The budget month is SR&C's current month (Solomon Islands time), the same month the metrics use. */
+  const month=U.budget?.month||new Intl.DateTimeFormat('en-CA',{timeZone:'Pacific/Guadalcanal',year:'numeric',month:'2-digit'}).format(new Date()).slice(0,7);
+  [U.metrics,U.budget]=await Promise.all([api('GET','/api/admin/metrics'),api('GET','/api/admin/budget/'+month)]);
  }
  if(tab==='updates')await loadNl();
  if(tab==='audit'&&can('editor'))S.audit=await api('GET','/api/admin/audit');
@@ -1701,8 +1729,9 @@ async function loadAdminTabData(tab){
 }
 async function loadNl(){try{U.nl=await api('GET','/api/admin/newsletters')}catch(e){U.nl=null;fail(e)}}
 function watchNl(){clearTimeout(watchNl.t);if(!(U.nl?.history||[]).some(h=>!h.done))return;watchNl.t=setTimeout(async()=>{if(U.tab!=='updates'||currentScreen()!=='admin')return;await loadNl();if(!document.activeElement?.closest('form[data-form="nlSend"]'))render();watchNl()},4000)}
-async function loadSignin(){try{U.signin=await api('GET','/api/auth/backup-codes')}catch(e){U.signin=null}
-  if(can('admin'))try{U.team=await api('GET','/api/admin/staff/all')}catch(e){U.team=null}}
+async function loadSignin(){ /* both requests go out together */
+  await Promise.all([api('GET','/api/auth/backup-codes').then(r=>{U.signin=r},()=>{U.signin=null}),
+    can('admin')?api('GET','/api/admin/staff/all').then(r=>{U.team=r},()=>{U.team=null}):null]);}
 {const bq=new URLSearchParams(location.search).get('back');if(bq==='field')U.back='field'}
 const WHO='srca-who';
 const rememberWho=()=>{try{U.user?localStorage.setItem(WHO,JSON.stringify({name:U.user,role:U.role})):localStorage.removeItem(WHO)}catch{}};
@@ -1744,7 +1773,7 @@ async function boot(){
   }catch(e){if(navigator.onLine)fail(e)}
   if(U.token){U.convLoading=true;loadConv()}
   api('GET','/api/public/rates').then(r=>{if(r.sbdPerUsd){U.fx=r.sbdPerUsd;if(currentScreen()==='involved')render()}}).catch(()=>{});
-  setInterval(()=>{if(STAFF_CODE&&S.queue.length&&online())apiSync()},15000);
+  setInterval(()=>{if(FIELD_CODE&&S.queue.length&&online())apiSync()},15000);
   addEventListener('online',async ()=>{
     try{if(!U.user)await restoreStaff();if(!MAP.data){await loadPublic();if(currentScreen()==='map')render()}await apiSync()}catch{}
   });
