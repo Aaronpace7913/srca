@@ -3,7 +3,7 @@ const TABS=[['today','Today'],['inbox','Inquiries'],['review','Field Reports'],[
 const TAB_ALIAS={settings:'team',account:'team',content:'site',ai:'updates'};
 const ROLE_INFO={admin:['Admin',''],editor:['Editor','Can approve reports, answer inquiries and publish website changes.'],viewer:['Viewer','Can view staff pages and send website drafts for review.'],field:['Field app only','Can send field reports.']};
 const roleBadge=r=>`<span class="role-pill role-${esc(r||'viewer')}">${esc((ROLE_INFO[r]||[r])[0])}</span>`;
-const reportFilters={status:'',program:'',from:'',to:'',sort:'date',direction:-1};
+const reportFilters={status:'',program:'',from:'',to:'',sort:'sent',direction:-1,onlyNew:false}; /* newest sent-in first */
 const staffReports=()=>U.api?(U.reports||[]):S.entries.filter(e=>e.type!=='baseline');
 const reportProgram=e=>e.pillar||PLACES.find(p=>p.id===e.ref)?.pillar||'unassigned';
 const reportProgramLabel=e=>P[reportProgram(e)]||'Unassigned';
@@ -195,20 +195,25 @@ A.review=()=>{
   const dis=can('editor')?'':'disabled';
   if(selected)return `<button class="sm ghost" data-act="report-list">← All reports</button><h1 tabindex="-1">${esc(pname(selected))}</h1>
     ${selected.conflict?`<div class="card"><h2 class="as-h3">Two people changed this report</h2><p class="muted">Both versions are kept. Choose the one that’s right; the other stays in the history.</p><div class="grid">${selected.conflict.map((v,i)=>`<div class="card" style="background:var(--bg)"><b>${esc(v.by)}</b><p>${v.date?esc(v.date)+'<br>':''}${mline(v.m)||'No numbers'}<br>${esc(v.note)}</p><button class="sm" data-act="keep" data-id="${esc(selected.id)}" data-i="${i}" data-v="${esc(String(v.id??i))}" ${dis}>Keep this one</button></div>`).join('')}</div></div>`:reviewCard(selected,dis)}${reportConsent(selected)}`;
+  /* When the report reached the server, in the viewer's own time; sorted by the exact time. */
+  const sentIn=e=>e.sent?new Date(e.sent).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
   const columns=[
-    ['date','Date',e=>e.date],['place','Place',pname],['program','Program',reportProgramLabel],
+    ['sent','Sent in',sentIn,e=>e.sent||''],['date','Date of visit',e=>e.date],['place','Place',pname],['program','Program',reportProgramLabel],
     ['type','Type',e=>kindLabel(e.type)],['status','Status',e=>e.conflict?'Conflict':RSTAT.find(([key])=>key===e.status)?.[1]||e.status],
     ['by','Recorded by',e=>e.by],
   ];
-  const value=columns.find(([key])=>key===f.sort)[2];
-  const rows=all.filter(e=>(!f.status||e.status===f.status)&&(!f.program||reportProgram(e)===f.program)&&(!f.from||e.date>=f.from)&&(!f.to||e.date<=f.to))
+  const col=columns.find(([key])=>key===f.sort)||columns[0],value=col[3]||col[2];
+  const isNew=e=>e.seen===false,newCount=all.filter(isNew).length;
+  const rows=all.filter(e=>(!f.onlyNew||isNew(e))&&(!f.status||e.status===f.status)&&(!f.program||reportProgram(e)===f.program)&&(!f.from||e.date>=f.from)&&(!f.to||e.date<=f.to))
     .sort((a,b)=>f.direction*String(value(a)||'').localeCompare(String(value(b)||'')));
   const select=(key,label,options)=>`<label for="report-${key}">${label}<select id="report-${key}" data-act="report-filter" data-k="${key}"><option value="">All</option>${options.map(([v,l])=>`<option value="${esc(v)}" ${f[key]===v?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`;
   const dateFilter=(key,label)=>`<label for="report-${key}">${label}<input id="report-${key}" type="date" value="${esc(f[key])}" data-act="report-filter" data-k="${key}"></label>`;
   return `<h1 tabindex="-1">Field Reports</h1><p class="lead-sm">Reports sent from the field app. Approved reports show on the public site and the Projects map. Click a report to check it, then approve or reject it.</p><div class="admin-filters">${select('status','Status',RSTAT)}${select('program','Program',[...Object.entries(P),['unassigned','Unassigned']])}${dateFilter('from','From')}${dateFilter('to','Through')}</div>
-  <p class="muted" data-live-report-count>${rows.length} of ${all.length} reports</p>
+  <div class="row report-new-bar" data-live-report-count><p class="muted" style="margin:0">${rows.length} of ${all.length} reports${newCount?` · <b class="new-count">${newCount} new</b> you haven’t opened`:''}</p>
+   ${newCount||f.onlyNew?`<button class="sm ghost" data-act="report-only-new" aria-pressed="${f.onlyNew}">${f.onlyNew?'Show all reports':'Show only new'}</button>`:''}
+   ${newCount?`<button class="sm ghost" data-act="report-seen-all">Mark all as seen</button>`:''}</div>
   <div class="report-grid"><table aria-label="Field reports"><thead><tr>${columns.map(([key,label])=>`<th scope="col" ${f.sort===key?`aria-sort="${f.direction===1?'ascending':'descending'}"`:''}><button id="sort-${key}" data-act="report-sort" data-k="${key}">${label}${f.sort===key?(f.direction===1?' ↑':' ↓'):''}</button></th>`).join('')}<th scope="col">Consent</th></tr></thead>
-  <tbody data-live-report-rows>${rows.map(e=>{const c=S.consents.find(c=>c.entry===e.id);return `<tr data-act="open-report" data-id="${esc(e.id)}">${columns.map(([key,,get])=>`<td>${key==='place'?`<button data-act="open-report" data-id="${esc(e.id)}">${esc(get(e))}</button>`:esc(get(e)||'—')}</td>`).join('')}<td>${!c?'—':c.withdrawn?'Withdrawn':c.child&&!c.guardian?'Guardian needed':'Recorded'}</td></tr>`}).join('')||'<tr><td colspan="7">No reports match these filters.</td></tr>'}</tbody></table></div>`;
+  <tbody data-live-report-rows>${rows.map(e=>{const c=S.consents.find(c=>c.entry===e.id);return `<tr data-act="open-report" data-id="${esc(e.id)}"${isNew(e)?' class="unseen"':''}>${columns.map(([key,,get])=>`<td>${key==='place'?`<button data-act="open-report" data-id="${esc(e.id)}">${esc(get(e))}</button>${isNew(e)?' <span class="tag new-tag">New<span class="sr"> – not opened yet</span></span>':''}`:esc(get(e)||'—')}</td>`).join('')}<td>${!c?'—':c.withdrawn?'Withdrawn':c.child&&!c.guardian?'Guardian needed':'Recorded'}</td></tr>`}).join('')||`<tr><td colspan="${columns.length+1}">No reports match these filters.</td></tr>`}</tbody></table></div>`;
 };
 A.site=()=>`<h1>Website editor</h1><p><a class="btn" href="/site-editor">Enter Edit Mode</a></p>
  ${U.siteHistory?siteHistoryHTML(U.siteHistory,{inAdmin:true}):`<p role="status">${esc(U.siteHistoryError||'Loading drafts and history…')}</p>`}`;
