@@ -10,8 +10,8 @@ const reportProgramLabel=e=>P[reportProgram(e)]||'Unassigned';
 const counts=()=>({today:todo().length,inbox:S.inquiries.filter(q=>q.status!=='Closed'&&(q.status==='New'||lastFrom(q).from==='donor')).length,review:S.entries.filter(e=>e.status==='pending'||e.conflict).length,university:S.apps.filter(a=>a.status==='Submitted').length});
 V.admin=()=>{
   if(!U.user)return `<div class="demo-note"><b>Demo.</b> Any email and password work here, and the data is sample data kept in this browser. The real Staff admin is at <a href="https://srcasolomon.org/#admin">srcasolomon.org</a>.</div><section class="band"><div class="wrap form" style="max-width:440px"><h1>Staff login</h1><p class="muted">For SR&amp;C staff and board. Donors don’t need an account.</p>
-  ${!U.mfa?`<form data-form="login"><label for="l-e">Work email</label><input id="l-e" name="email" type="email" value="staff@srca.example" required autocomplete="username"><label for="l-p">Password</label><input id="l-p" name="pw" type="password" value="demo-password" required autocomplete="current-password">
-  <label for="l-r">Role (prototype only)</label><select id="l-r" name="role"><option value="admin">Admin — everything, incl. exports</option><option value="editor">Editor — approve and publish</option><option value="viewer">Viewer — read only</option></select><button style="margin-top:16px;width:100%">Continue</button></form>`
+  ${!U.mfa?`<form data-form="login"><label for="l-e">Work email</label><input id="l-e" name="email" type="email" value="staff@srca.example" required autocomplete="username"><label for="l-p">Password</label>${passwordInput('id="l-p" name="pw" value="demo-password" required autocomplete="current-password"')}
+  <label for="l-r">Role (prototype only)</label><select id="l-r" name="role"><option value="admin">Admin</option><option value="field">Field app only</option></select><button style="margin-top:16px;width:100%">Continue</button></form>`
   :`<form data-form="mfa"><p>Enter the 6-digit code from your authenticator app.</p><label for="l-c">Code</label><input id="l-c" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required><p class="muted">Prototype code: 482913</p><button style="width:100%">Verify</button></form>`}</div></section>`;
   if(TAB_ALIAS[U.tab])U.tab=TAB_ALIAS[U.tab];
   if(!A[U.tab])U.tab='today';
@@ -36,28 +36,38 @@ const businessMetrics=({month,businesses})=>{
    <tbody>${businesses.map(b=>`<tr><th scope="row">${esc(b.name)}</th>${columns.map(([key])=>`<td>${format(b[key])}</td>`).join('')}<td>${esc(b.date)}</td><td>${b.status==='pending'?'Awaiting review':'Approved'}</td></tr>`).join('')}</tbody></table></div>`
    :'<p>No business reports have synced this month.</p>'}`;
 };
-const budgetMoney=new Intl.NumberFormat('en',{style:'currency',currency:'SBD',currencyDisplay:'code'});
-const budgetValue=value=>value==null?'Not entered':budgetMoney.format(value);
+const budgetNumber=new Intl.NumberFormat('en',{minimumFractionDigits:2,maximumFractionDigits:2});
+const budgetMoney=value=>budgetNumber.format(value)+' SBD';
+const budgetValue=value=>value==null?'Not entered':budgetMoney(value);
 const budgetBalance=(planned,actual)=>{
  if(planned==null||actual==null)return 'Not available';
  const remaining=Math.round(Number(planned)*100)-Math.round(Number(actual)*100);
- return budgetMoney.format(Math.abs(remaining)/100)+(remaining<0?' over budget':' remaining');
+ return budgetMoney(Math.abs(remaining)/100)+(remaining<0?' over budget':' remaining');
+};
+const budgetWarning=(planned,actual)=>{
+ if(planned==null||actual==null)return '';
+ const limit=Math.round(Number(planned)*100),spent=Math.round(Number(actual)*100);
+ if(spent<=0||spent*100<limit*85)return '';
+ const message=spent>limit?'Spending exceeds the budget.':spent===limit?'The full budget has been used.':'Spending has reached at least 85% of the budget.';
+ return `<p class="budget-warning">${message}</p>`;
 };
 const budgetSummary=programs=>{
  const total=key=>programs.some(p=>p[key]!=null)?programs.reduce((sum,p)=>sum+Math.round(Number(p[key]??0)*100),0)/100:null;
  const planned=total('planned'),actual=total('actual');
  const complete=programs.length>0&&programs.every(p=>p.planned!=null&&p.actual!=null);
- return `<p><strong>Budget set:</strong> ${budgetValue(planned)} · <strong>Actual spending:</strong> ${budgetValue(actual)} · <strong>Balance:</strong> ${budgetBalance(complete?planned:null,actual)}</p>
- ${complete?'':'<p class="muted">Totals include entered amounts. Enter zero when a program has no budget or spending.</p>'}`;
+ return `<p class="budget-headline">${planned==null||actual==null?'Budget balance unavailable':budgetBalance(planned,actual)}</p>
+ ${budgetWarning(planned,actual)}
+ <p><strong>Budget set:</strong> ${budgetValue(planned)} · <strong>Actual spending:</strong> ${budgetValue(actual)}</p>
+ ${complete?'':'<p class="muted">The balance and totals reflect the amounts entered so far. Enter zero when a program has no budget or spending.</p>'}`;
 };
 const monthlyBudget=({month,programs})=>`<section class="card" style="margin-top:24px">
  <h2>Monthly Budget</h2>
+ <div data-budget-summary aria-live="polite">${budgetSummary(programs)}</div>
  <p class="muted">Track program costs such as water tanks, installation, and transport. Enter the total spent for each program for the selected month.</p>
  <form data-form="budgetMonth" class="row">
   <label for="budget-month">Budget month</label><input id="budget-month" type="month" name="month" required value="${esc(month)}">
   <button class="sm ghost">View month</button>
  </form>
- <div data-budget-summary>${budgetSummary(programs)}</div>
  ${programs.map(p=>`<form data-form="programBudget" data-program="${esc(p.code)}" data-month="${esc(month)}" style="margin-top:16px">
   <h3 class="as-h4">${esc(p.name)}</h3>
   ${can('editor')?`<div class="row" style="align-items:end">
@@ -65,7 +75,7 @@ const monthlyBudget=({month,programs})=>`<section class="card" style="margin-top
     <label>Actual spending (SBD)<br><input type="number" name="actual" min="0" max="999999999999.99" step="0.01" value="${esc(p.actual??'')}"></label>
     <button class="sm" aria-label="Save ${esc(p.name)} budget">Save</button>
   </div><p role="status"></p>`:`<p>Budget set: ${budgetValue(p.planned)} · Actual spending: ${budgetValue(p.actual)}</p>`}
-  <p class="muted" data-budget-balance>${budgetBalance(p.planned,p.actual)}</p>
+  <div data-budget-balance aria-live="polite"><p class="muted">${budgetBalance(p.planned,p.actual)}</p>${budgetWarning(p.planned,p.actual)}</div>
  </form>`).join('')}
  </section>`;
 A.metrics=()=>`<h1 tabindex="-1">Metrics</h1><div data-business-metrics>
@@ -240,23 +250,23 @@ A.team=()=>{const si=U.signin,team=U.team,ri=ROLE_INFO[U.role]||['',''];
   <li>Devices that skip the code step: <b>${si?si.trustedPhones:'–'}</b>.</li></ul>
   <div class="row" style="gap:8px"><button class="ghost sm" data-act="newCodes">Make new backup codes</button>${si&&si.trustedPhones?`<button class="ghost sm" data-act="forgetPhones">Lost a phone? Forget my devices</button>`:''}</div></section>`:''}
  <section class="card"><h2 class="as-h3">Change password</h2>
-  <form data-form="password"><label for="pw-c">Current password</label><input id="pw-c" name="current" type="password" required autocomplete="current-password">
-  <label for="pw-n">New password <span class="muted" style="font-weight:400">(12+ characters)</span></label><input id="pw-n" name="next" type="password" required minlength="12" autocomplete="new-password">
-  <label for="pw-r">New password again</label><input id="pw-r" name="again" type="password" required minlength="12" autocomplete="new-password">
+  <form data-form="password"><label for="pw-c">Current password</label>${passwordInput('id="pw-c" name="current" required autocomplete="current-password"')}
+  <label for="pw-n">New password <span class="muted" style="font-weight:400">(12+ characters)</span></label>${passwordInput('id="pw-n" name="next" required minlength="12" autocomplete="new-password"')}
+  <label for="pw-r">New password again</label>${passwordInput('id="pw-r" name="again" required minlength="12" autocomplete="new-password"')}
   <p id="ferr" role="alert" style="color:var(--red);font-weight:600;margin:8px 0 0"></p><button style="margin-top:12px">Change password</button>
   ${U.api?'':'<p class="muted">In this demo nothing is saved.</p>'}</form></section></div>
  ${team&&can('admin')?`<section style="margin-top:28px"><div class="today-head"><h2 style="margin:0">Staff accounts</h2></div>
   <p class="muted">Who can sign in, and what they can do. Give field officers <b>Field app only</b>: they can send reports but can’t open Staff admin.</p>
-  <div class="role-key">${['admin','editor','viewer','field'].map(r=>`<div>${roleBadge(r)}${ROLE_INFO[r][1]?`<span>${esc(ROLE_INFO[r][1])}</span>`:''}</div>`).join('')}</div>
+  <div class="role-key">${['admin','field'].map(r=>`<div>${roleBadge(r)}${ROLE_INFO[r][1]?`<span>${esc(ROLE_INFO[r][1])}</span>`:''}</div>`).join('')}</div>
   <div class="report-grid"><table aria-label="Staff accounts"><thead><tr><th scope="col">Name</th><th scope="col">Sign-in</th><th scope="col">Role</th><th scope="col">Two-step</th><th scope="col"><span class="sr">Actions</span></th></tr></thead><tbody>${team.map(p=>`<tr${p.active?'':' class="off"'}><td><b>${esc(p.name)}</b>${p.active?'':' <span class="tag">Turned off</span>'}</td><td>${esc(p.email)}</td>
-   <td><select data-act="staffRole" data-id="${p.id}" aria-label="Role for ${esc(p.name)}" style="width:auto">${[['admin','Admin'],['editor','Editor'],['viewer','Viewer'],['field','Field app only']].map(([v,l])=>`<option value="${v}" ${p.role===v?'selected':''}>${l}</option>`).join('')}</select></td>
+   <td><select data-act="staffRole" data-id="${p.id}" aria-label="Role for ${esc(p.name)}" style="width:auto">${['editor','viewer'].includes(p.role)?`<option selected disabled>${ROLE_INFO[p.role][0]} (legacy)</option>`:''}${[['admin','Admin'],['field','Field app only']].map(([v,l])=>`<option value="${v}" ${p.role===v?'selected':''}>${l}</option>`).join('')}</select></td>
    <td>${p.mfa?`Set up · ${p.backupLeft} backup codes`:'<span class="tag warn">Not set up yet</span>'}</td>
    <td><div class="row" style="gap:6px;flex-wrap:nowrap">${p.mfa?`<button class="sm ghost" data-act="resetMfa" data-id="${p.id}">${U.armed===String(p.id)?'Tap again to reset':'Reset two-step'}</button>`:''}<button class="sm ghost" data-act="staffOff" data-id="${p.id}" data-on="${p.active?'0':'1'}">${p.active?'Turn off':'Turn on'}</button></div></td></tr>`).join('')}</tbody></table></div>
   <form class="formcard" data-form="addStaff" style="max-width:520px;margin-top:16px"><h3 class="as-h4" style="margin-top:0">Add a person</h3>
   <label for="st-n">Name</label><input id="st-n" name="name" required maxlength="120">
   <label for="st-e">Email or username</label><input id="st-e" name="email" required maxlength="200" autocapitalize="off" spellcheck="false">
-  <label for="st-r">Role</label><select id="st-r" name="role"><option value="field">Field app only</option><option value="viewer">Viewer</option><option value="editor">Editor</option><option value="admin">Admin</option></select>
-  <label for="st-p">First password <span class="muted" style="font-weight:400">(12+ characters; they can change it)</span></label><input id="st-p" name="password" type="password" required minlength="12" autocomplete="new-password">
+  <label for="st-r">Role</label><select id="st-r" name="role"><option value="field">Field app only</option><option value="admin">Admin</option></select>
+  <label for="st-p">First password <span class="muted" style="font-weight:400">(12+ characters; they can change it)</span></label>${passwordInput('id="st-p" name="password" required minlength="12" autocomplete="new-password"')}
   <p id="serr" role="alert" style="color:var(--red);font-weight:600;margin:8px 0 0"></p><button style="margin-top:12px">Add person</button></form></section>`:''}
  <div class="row" style="margin-top:24px"><button class="ghost" data-act="logout">Sign out</button></div>`};
 A.account=A.team;

@@ -756,6 +756,12 @@ button.google-cluster-item:is(:hover,:focus-visible){z-index:1;filter:none}
 .admin-tools{display:grid;gap:8px;margin-top:10px}
 @media(max-width:560px){.staff-tour-card{left:12px;right:12px;bottom:12px;width:auto;padding:20px}.staff-tour-card h2{font-size:22px}}
 @media(prefers-reduced-motion:reduce){.staff-tour-card{scroll-behavior:auto}}
+.budget-headline{font-size:clamp(1.4rem,3vw,2rem);font-weight:750;color:var(--navy);margin:0 0 8px}
+.budget-warning{padding:8px 12px;border-left:4px solid var(--red);background:var(--bg);color:var(--red);font-weight:700}
+.password-input{display:flex;align-items:stretch;gap:6px}
+.password-input input{flex:1;min-width:0}
+.password-input button{display:grid;place-items:center;padding:0 11px}
+.password-input [data-password-slash][hidden]{display:none}
 </style>
 </head>
 <body<% if (screen === "field") { %> class="fieldmode"<% } %>>
@@ -1018,6 +1024,16 @@ function animate(entered){const m=$('#main');if(!motionOK()||!entered)return;
  if(entered)setTimeout(()=>m.querySelectorAll('main>section:first-child [data-count]').forEach(countUp),350);
 }
 
+const passwordInput=attrs=>`<span class="password-input"><input type="password" ${attrs}><button type="button" class="ghost" data-password-toggle aria-label="Show password"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/><path data-password-slash d="m3 3 18 18" hidden/></svg></button></span>`;
+document.addEventListener('click',event=>{
+ const toggle=event.target.closest('[data-password-toggle]');
+ if(!toggle)return;
+ const input=toggle.previousElementSibling;
+ const show=input.type==='password';
+ input.type=show?'text':'password';
+ toggle.setAttribute('aria-label',show?'Hide password':'Show password');
+ toggle.querySelector('[data-password-slash]').toggleAttribute('hidden',!show);
+});
 <%- include('screens/admin') %><%- include('screens/field') %><%- include('screens/checklist') %>/* ============ INQUIRY CHAT ============ */
 <%- include('screens/site-editor') %>
 document.addEventListener('input',e=>{if(e.target.id==='reply'&&U.open)(U.compose||={})[U.open]=e.target.value});
@@ -1354,8 +1370,8 @@ const emailForm=()=>`<form data-form="mfa"><div class="mailnote"><span aria-hidd
 const signupForm=()=>`<form data-form="signup"><p>Use your work email that ends in <b>@${esc((U.signupDomains||['srcasolomon.org'])[0])}</b>. We will email you a code to check it’s really you.</p>
   <label for="s-n">Your name</label><input id="s-n" name="name" required maxlength="120" autocomplete="name">
   <label for="s-e">Work email</label><input id="s-e" name="email" type="email" required maxlength="200" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="name@${esc((U.signupDomains||['srcasolomon.org'])[0])}">
-  <label for="s-p">Make a password <span class="muted" style="font-weight:400">(12+ characters)</span></label><input id="s-p" name="password" type="password" required minlength="12" autocomplete="new-password">
-  <label for="s-p2">Type the password again</label><input id="s-p2" name="again" type="password" required minlength="12" autocomplete="new-password">
+  <label for="s-p">Make a password <span class="muted" style="font-weight:400">(12+ characters)</span></label>${passwordInput('id="s-p" name="password" required minlength="12" autocomplete="new-password"')}
+  <label for="s-p2">Type the password again</label>${passwordInput('id="s-p2" name="again" required minlength="12" autocomplete="new-password"')}
   <p id="ferr" role="alert" style="color:var(--red);font-weight:600;margin:8px 0 0"></p>
   <button style="margin-top:14px;width:100%">Make my account</button>
   <p class="muted" style="font-size:14.5px;margin:10px 0 0">New accounts can use the field app. An admin can give you more access.</p>
@@ -1367,7 +1383,7 @@ const backupList=codes=>`<div class="card" style="margin-top:12px"><h2 style="ma
 /* The sign-in steps (password, then the emailed code), used by Staff admin and the field app */
 const askSignup=()=>{if(U.signupOpen==null&&!U.signupAsked){U.signupAsked=1;api('GET','/api/auth/signup-info').then(r=>{U.signupOpen=r.open;U.signupDomains=r.domains;if(!U.user&&!U.step)render()}).catch(()=>{})}};
 const signInBody=()=>U.step==='mfa-setup'?codeForm(true):U.step==='mfa'?codeForm(false):U.step==='email'?emailForm():U.step==='signup'?signupForm()
-  :`<form data-form="login"><label for="l-e">Email or username</label><input id="l-e" name="email" type="text" required autocomplete="username" autocapitalize="off" spellcheck="false"><label for="l-p">Password</label><input id="l-p" name="pw" type="password" required autocomplete="current-password">
+  :`<form data-form="login"><label for="l-e">Email or username</label><input id="l-e" name="email" type="text" required autocomplete="username" autocapitalize="off" spellcheck="false"><label for="l-p">Password</label>${passwordInput('id="l-p" name="pw" required autocomplete="current-password"')}
    <label class="check" style="margin-top:12px"><input type="checkbox" name="remember" checked> Keep me signed in on this phone</label>
    <p class="muted" style="font-size:14.5px;margin:6px 0 0">You will hardly ever need to sign in again. Reports send by themselves when you get signal. Untick on a shared computer.</p>
    <p id="ferr" role="alert" style="color:var(--red);font-weight:600;margin:8px 0 0"></p>
@@ -1457,7 +1473,7 @@ document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target
         const row=U.budget.programs.find(p=>p.code===program);
         Object.assign(row,saved);
         if(!f.isConnected)return;
-        f.querySelector('[data-budget-balance]').textContent=budgetBalance(saved.planned,saved.actual);
+        f.querySelector('[data-budget-balance]').innerHTML=`<p class="muted">${budgetBalance(saved.planned,saved.actual)}</p>${budgetWarning(saved.planned,saved.actual)}`;
         f.closest('[data-monthly-budget]').querySelector('[data-budget-summary]').innerHTML=budgetSummary(U.budget.programs);
         status.textContent='Saved.';
       }
