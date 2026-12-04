@@ -1,3 +1,4 @@
+// Supplies the site editor with consent-cleared field photos and approved bundled website images.
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { tx } = require('./db');
@@ -13,6 +14,7 @@ const websitePhotos = new Set([
   'village', 'village-visit', 'wash-crew-tank', 'wash-station', 'water-tank', 'water-tank-2', 'woman-washing',
 ]);
 const websiteKey = 'site-library-photo:';
+// Bundled images use string IDs; field-report photos retain their positive integer database IDs.
 const websiteSlugs = () => [...websitePhotos];
 const websiteSlug = id => typeof id === 'string' && id.startsWith('website-') && websitePhotos.has(id.slice(8)) ? id.slice(8) : null;
 
@@ -31,6 +33,7 @@ const photoId = value => Number.isInteger(value) && value > 0 && value <= 214748
 const libraryPhotoId = value => photoId(value) || !!websiteSlug(value);
 
 async function websitePhotoLibrary(query){
+  // Return only bundled photos that have actually been imported into shared database storage.
   const rows=await query(`SELECT setting_key FROM app_setting WHERE setting_key=ANY($1::text[])`,
     [websiteSlugs().map(slug=>websiteKey+slug)]);
   const saved=new Set(rows.map(row=>row.setting_key.slice(websiteKey.length)));
@@ -41,6 +44,7 @@ async function websitePhotoLibrary(query){
 }
 
 async function importWebsitePhotos(){
+  // Seed missing bundled JPEGs once so every application instance serves the same image bytes.
   return tx(async query=>{
     const existing=new Set((await websitePhotoLibrary(query)).map(photo=>photo.id));
     let added=0;
@@ -56,6 +60,7 @@ async function importWebsitePhotos(){
 }
 
 async function readWebsitePhoto(query,id){
+  // Translate an editor library ID back into the stored JPEG payload.
   const slug=websiteSlug(id);
   if(!slug)return null;
   const [row]=await query('SELECT setting_value FROM app_setting WHERE setting_key=$1',[websiteKey+slug]);
@@ -63,6 +68,7 @@ async function readWebsitePhoto(query,id){
 }
 
 async function eligibleWebsitePhotoIds(query,ids){
+  // Intersect requested bundled IDs with the imported allowlist before returning them to callers.
   const keys=ids.map(websiteSlug).filter(Boolean).map(slug=>websiteKey+slug);
   if(!keys.length)return [];
   const rows=await query('SELECT setting_key FROM app_setting WHERE setting_key=ANY($1::text[])',[keys]);
@@ -70,6 +76,7 @@ async function eligibleWebsitePhotoIds(query,ids){
 }
 
 async function eligiblePhoto(query, id, lock = false) {
+  // Verify one field photo still has approved content and complete, unwithdrawn consent.
   if(websiteSlug(id))return (await eligibleWebsitePhotoIds(query,[id])).length>0;
   if (!photoId(id)) return false;
   const [row] = await query(`SELECT ph.photo_id ${eligiblePhotos} AND ph.photo_id=$1

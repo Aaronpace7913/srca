@@ -4,6 +4,7 @@
    does not touch the live website until someone with permission publishes the whole draft. */
 const editorPages=<%- JSON.stringify(publicPages) %>;
 const editorPage=page=>editorPages.includes(page)?page:'home';
+/* Resolve an internal link to an editable public page while rejecting unsupported destinations. */
 function publicPageFromLink(href){
  if(href.startsWith('#'))return editorPages.includes(href.slice(1))?href.slice(1):null;
  if(!href.startsWith('/')&&!/^https?:\/\//i.test(href))return null;
@@ -24,6 +25,7 @@ const formatLabels={size:'Font size',bold:'Bold',underline:'Underline',color:'Te
 let liveContent={};
 const originalFooter=$('#foot').innerHTML;
 
+/* Read a draft override first, then the published value, and finally the supplied fallback. */
 function contentValue(key,fallback=null){
  const change=SITE_EDIT&&editor.draft.changes[key];
  return change ? (change.value??fallback) : (liveContent[key]??fallback);
@@ -68,6 +70,7 @@ const contentPathPart=element=>{
  const index=[...element.parentElement.children].filter(e=>e.tagName===element.tagName).indexOf(element);
  return element.dataset.contentId||element.tagName.toLowerCase()+'-'+index;
 };
+/* Build a stable editor key from nested content IDs between an element and its page root. */
 function contentPath(element,root){
  const parts=[];
  for(let node=element;node!==root;node=node.parentElement)parts.unshift(contentPathPart(node));
@@ -83,6 +86,7 @@ function applyTextFormat(element,{size,bold,underline,color}){
  for(const name of Object.keys(editorColors))element.classList.toggle('content-color-'+name,color===name);
  element.style.color=/^#[0-9a-f]{6}$/i.test(color||'')?color:'';
 }
+/* Apply published and draft text, styles, links, order, images, and removals to a rendered page. */
 function applySiteContent(page,only=null,onlyScope=page+'/detail'){
  const editing=SITE_EDIT&&editor.ready;
  if(!editing&&!Object.keys(liveContent).length)return;
@@ -175,6 +179,7 @@ function applySiteContent(page,only=null,onlyScope=page+'/detail'){
   }
  }
 }
+/* Produce a human-readable label for an editable element in review and context panels. */
 function contentLabel(el){
  return (el.querySelector('.work-nav>a,h1,h2,h3')?.textContent||el.innerText||el.textContent||el.getAttribute('aria-label')||el.tagName)
   .trim().replace(/\s+/g,' ').slice(0,80);
@@ -204,6 +209,7 @@ async function openSiteEditor(){
  }catch(error){editor.error=error.status===401?'Sign in to the staff admin site to open Edit Mode.':error.message}
  render();
 }
+/* Load one staff draft, merge it with live content, and enter its edit or review mode. */
 async function openDraft(owner,given){
  if(String(owner)===String(editor.info?.staffId))owner='mine';
  const draft=given||await editorApi('GET','/draft/'+owner);
@@ -216,6 +222,7 @@ const editorButton=(action,label,extra='')=>`<button type="button" class="sm gho
 const editorKey=(key)=>`data-editor-key="${esc(key)}"`;
 const restoreSkippedNotice=count=>`${count} ${count===1?'change was':'changes were'} skipped because the content is unavailable or already has a draft edit.`;
 const noRestoreChanges=result=>result.skipped.length?restoreSkippedNotice(result.skipped.length):'There are no changes to restore for this version.';
+/* Format raw editor values into concise labels or previews for change summaries. */
 function showValue(value,key,fallback='Default',choices=[]){
  if(key.startsWith('record/problems/')&&value){
   const {title,why,pillar,deadline,featured,details}=value;
@@ -234,6 +241,7 @@ function showValue(value,key,fallback='Default',choices=[]){
  if(/\/(bold|underline)$/.test(key))return value?'On':'Off';
  return value===''?'Empty':String(value);
 }
+/* Render the editor dock contents for browse, select, review, or read-only states. */
 function editorBody(){
  const groups=new Map();
  for(const row of editor.review||[]){
@@ -266,11 +274,13 @@ const editorIcons={
  review:'<path d="m5 12 4 4L19 6"/>',
  discard:'<path d="m6 6 12 12M18 6 6 18"/>',
 };
+/* Create one accessible toolbar button with the editor's shared action contract. */
 function editorTool(action,label,attributes=''){
  return `<button type="button" class="ed-tool" data-editor="${action}" aria-label="${label}" title="${label}" ${attributes}>
   <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8"
    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${editorIcons[action]}</svg></button>`;
 }
+/* Render published-version history and restore/edit actions for editor or admin placement. */
 function siteHistoryHTML(info,{inAdmin=false}={}){
  const action=(key,label,value)=>inAdmin?adminHistoryButton(key,label,value):editorButton(key,label,editorKey(value));
  return `<h2>Drafts</h2>${info.drafts.map(d=>`<div class="ed-change row">
@@ -282,6 +292,7 @@ function siteHistoryHTML(info,{inAdmin=false}={}){
    <p>Draft by ${esc(h.author||'Former staff')}</p><ul>${Object.entries(h.changes).map(([key,c])=>`<li><b>${esc(c.label)}</b> · ${esc(showValue(c.before,key,c.displayBase,c.choices))} → ${esc(showValue(c.after,key,'Default',c.choices))}</li>`).join('')}</ul>
    ${action('restore','Restore this version to draft',h.id)}</details>`).join('')||'<p>No versions published in Edit Mode yet.</p>'}${missionArchive(info.mission,action)}`;
 }
+/* Repaint the dock, context tools, review state, and active page after editor state changes. */
 function renderEditor(){
  const bar=$('#site-editor-bar'),ui=$('#site-editor-ui'),main=$('#main');
  if(!editor.ready){
@@ -352,6 +363,7 @@ function blockEditorNavigation(event){
  editor.navigationNoticeTimer=setTimeout(()=>{notice.textContent=''},4000);
 }
 
+/* Present previous mission values with the appropriate restore or merge action. */
 function missionArchive(archive,action){
  if(!archive?.draft&&!archive?.history.length)return '';
  return `<h2>Mission archive</h2>
@@ -366,6 +378,7 @@ const editorLists={
  docs:{label:'Reports and documents',fields:{title:'Title',year:'Year',url:'File link'}},
  spend:{label:'Spending',fields:{label:'Category',amount:'Amount (USD)'}},
 };
+/* Discover database-backed fields present on the page and group them for the context drawer. */
 function sourceFields(){
  const {site,entries}=editor.source;
  const f=(key,label,original,type='text')=>({key,label,original:original??'',source:true,type});
@@ -386,6 +399,7 @@ function sourceFields(){
  for(const {record} of records)if(record)editor.recordFields.set(record.key,record);
  return [results,businesses,stories,records];
 }
+/* Build a form for a board, contact, document, spending, or challenge list record. */
 function recordForm(list,key='',values={}){
  return `<form data-editor-form="record" data-list="${list}" ${editorKey(key)}>
   ${Object.entries(editorLists[list].fields).map(([field,label])=>{
@@ -396,6 +410,7 @@ function recordForm(list,key='',values={}){
    return `<label>${label}<input name="${field}" type="${type}" value="${esc(values[field]??'')}" ${attributes}></label>`;
   }).join('')}<button class="sm">Save record to draft</button></form>`;
 }
+/* Render available editable collections and their create/reorder controls. */
 function collectionHTML(){
  const [results,businesses,stories,records]=sourceFields();
  const metric=editor.metric;
@@ -414,6 +429,7 @@ function collectionHTML(){
    ${Object.entries(editor.draft.changes).filter(([key,c])=>Object.hasOwn(editorLists,key.split('/')[1])&&key.startsWith('record/')&&c.base===null&&c.value!==null).map(([key,c])=>
     `<details><summary>New · ${esc(c.label)}</summary>${recordForm(key.split('/')[1],key,c.value)}</details>`).join('')}`:''}</div>`;
 }
+/* Render controls for the currently selected text, style, link, image, or record field. */
 function fieldHTML(field){
  const {key,type,label,original,colorKey}=field;
  if(type==='record')return `<section class="ed-field"><h3>${esc(label)}</h3>${recordForm(key.split('/')[1],key,contentValue(key,original))}</section>`;
@@ -440,10 +456,12 @@ function fieldHTML(field){
   <button class="sm">Save to draft</button></form>${colors}</section>`;
 }
 const activeField=key=>editor.fields.get(key)||editor.recordFields?.get(key);
+/* Capture the original value used later for optimistic conflict detection. */
 function editorBaseline(key,field){
  if(!field?.source)return liveContent[key]??null;
  return editor.recordFields?.get(key)?.original??field.original;
 }
+/* Check a proposed text color against the element's effective background for accessible contrast. */
 function colorContrast(element,color){
  const probe=document.createElement('span');
  applyTextFormat(probe,{color});
@@ -483,6 +501,7 @@ async function updateDraft(key,value,action='edit',row=null){
  editor.message='Draft saved';
  render();
 }
+/* Keep the floating format palette adjacent to the selected text without leaving the viewport. */
 function positionInlineTools(){
  const toolbar=$('#site-editor-format'),marker=editor.inline?.field.marker;
  if(!marker?.isConnected||toolbar.hidden)return;
@@ -493,6 +512,7 @@ function positionInlineTools(){
  toolbar.style.left=left+'px';
  toolbar.style.top=top+'px';
 }
+/* Reflect the current selection's bold, underline, size, color, and link state in the palette. */
 function syncInlineTools(){
  const {field,format,defaultBold}=editor.inline,toolbar=$('#site-editor-format');
  applyTextFormat(field.marker,format);
@@ -507,6 +527,7 @@ function syncInlineTools(){
   rgb?'#'+rgb.slice(1).map(n=>(+n).toString(16).padStart(2,'0')).join(''):'#000000';
  positionInlineTools();
 }
+/* Enter contenteditable mode for one text field and save enough state to cancel safely. */
 function beginInline(field){
  const marker=field.marker;
  if(!marker?.isConnected||marker.closest('[hidden]'))return;
@@ -539,9 +560,11 @@ function beginInline(field){
  getSelection().removeAllRanges();getSelection().addRange(range);
  syncInlineTools();
 }
+/* Read normalized text from the inline editor while preserving intentional line breaks. */
 function inlineText(marker){
  return marker.innerText??marker.textContent;
 }
+/* Translate current inline text and formatting into draft change records. */
 function inlineEdits(){
  const {field,format,start,initial}=editor.inline;
  const edits=[];
@@ -555,6 +578,7 @@ function inlineEdits(){
  }
  return edits.map(edit=>({action:'edit',...edit}));
 }
+/* Commit or restore the active inline edit, then remove transient editor UI. */
 function closeInline({restore=false}={}){
  if(!editor.inline)return;
  const {field,initial,start}=editor.inline;
@@ -566,6 +590,7 @@ function closeInline({restore=false}={}){
  editor.inline=null;
  $('#site-editor-format').hidden=true;
 }
+/* Put the selected element back to the exact visual state captured before editing. */
 function restoreInlinePreview(preview){
  if(!preview)return;
  const marker=[...document.querySelectorAll('[data-editor-pick]')].find(element=>inlineFields.get(element)?.base===preview.field.base);
@@ -601,6 +626,7 @@ async function saveInline(){
  closeInline();
  renderEditor();
 }
+/* Apply a format/link command to the selection and refresh its draft preview. */
 function applyInlineTool(action,button){
  const {format,defaultBold}=editor.inline;
  if(action==='inline-color'){
@@ -618,6 +644,7 @@ function applyInlineTool(action,button){
  if(action==='inline-color-reset')format.color=null;
  syncInlineTools();
 }
+/* Convert pointer position on the color wheel into a hex color for the active selection. */
 function wheelColor(event,wheel){
  const rect=wheel.getBoundingClientRect();
  const x=event.clientX-rect.left-rect.width/2,y=event.clientY-rect.top-rect.height/2;
@@ -628,6 +655,7 @@ function wheelColor(event,wheel){
   return Math.round(255*(1-sat*Math.max(0,Math.min(k,4-k,1)))).toString(16).padStart(2,'0');
  }).join('');
 }
+/* Confirm draft discard and optionally list the changes that will be lost. */
 function openDiscardDialog(showSummary=true){
  const dialog=$('#site-editor-discard'),changes=Object.entries(editor.draft.changes);
  const ownDraft=editor.owner==='mine';
@@ -656,6 +684,7 @@ const projectProblemLabels={
 };
 const problemRequiredMarker='<span class="ed-problem-required" aria-hidden="true">*</span>';
 const requiredProblemBrief=['person','problem','constraints'];
+/* Open a populated challenge brief form for a new or existing university problem. */
 function openProblemDialog(pillar){
  const dialog=$('#site-editor-problem');
  dialog.innerHTML=`<header><h2 id="ed-problem-title">Create new problem</h2>
@@ -686,12 +715,14 @@ function openProblemDialog(pillar){
   </div></div>`;
  dialog.showModal();
 }
+/* Remove prior challenge-validation messages before another save attempt. */
 function clearProblemError(form){
  form.querySelector('#ed-problem-field-error')?.remove();
  const previous=form.querySelector('[aria-describedby="ed-problem-field-error"]');
  previous?.removeAttribute('aria-invalid');
  previous?.removeAttribute('aria-describedby');
 }
+/* Attach a specific validation message to the matching challenge field and focus it. */
 function showProblemError(field,message){
  const details=field.closest('details');
  if(details)details.open=true;
@@ -706,6 +737,7 @@ function showProblemError(field,message){
  field.scrollIntoView({block:'center'});
  field.focus({preventScroll:true});
 }
+/* Validate a challenge form, reserve an ID when needed, and store it as a draft record edit. */
 async function saveProblemDraft(form){
  clearProblemError(form);
  form.closest('dialog').querySelector('.ed-dialog-error').textContent='';
@@ -739,6 +771,7 @@ async function saveProblemDraft(form){
  render();
  $(`[data-editor="create-problem"][data-editor-key="${value.pillar}"]`)?.focus();
 }
+/* Collect the version title used when submitting a draft or publishing a release. */
 function openDraftTitleDialog(publishing){
  const dialog=$('#site-editor-publish');
  dialog.innerHTML=`<header><h2 id="ed-publish-title">Name these changes</h2>
@@ -769,6 +802,7 @@ async function finishEditorDraft(mode,title){
  $('#site-editor-publish').close();
  location.assign(adminExit()+'?tab=site');
 }
+/* Dispatch toolbar and context actions such as save, submit, publish, restore, and reorder. */
 async function editorAction(button){
  const action=button.dataset.editor,key=button.dataset.editorKey;
  if(action==='create-problem'){openProblemDialog(key);return}
@@ -889,6 +923,7 @@ async function runEditor(work){
   if(status)status.textContent=error.message;
  }finally{editor.busy=false;$('#site-editor-bar').removeAttribute('aria-busy')}
 }
+/* Close the current field cleanly when focus or navigation moves elsewhere. */
 function leaveEditorField(){
  if(editor.inline?.saving)return false;
  if((editor.unsaved||editor.inline&&inlineEdits().length)&&!confirm('Discard the unsaved edit in this field?'))return false;

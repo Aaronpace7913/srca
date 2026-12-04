@@ -1,3 +1,4 @@
+// Expose browser-safe Google Maps configuration only when both required values are present.
 const apiKey = process.env.GOOGLE_MAPS_API_KEY?.trim();
 const mapId = process.env.GOOGLE_MAPS_MAP_ID?.trim();
 

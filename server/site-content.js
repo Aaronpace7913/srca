@@ -1,14 +1,17 @@
+// Validation and database adapters for the visual site editor's draft/publish workflow.
 const { isDeepStrictEqual: equal } = require('node:util');
 const { q } = require('./db');
 const { eligiblePhoto, libraryPhotoId } = require('./site-photos');
 const { PUBLIC_PATHS } = require('./hosts');
 
 const empty = { values: {} };
+// Read the currently published visual overrides, optionally locking them during a publish transaction.
 async function published(query = q, lock = false) {
   const [row] = await query(`SELECT live_body FROM page_content WHERE content_key='visual-site'${lock ? ' FOR UPDATE' : ''}`);
   return row ? JSON.parse(row.live_body) : empty;
 }
 
+// Key patterns define the exact visual properties and database-backed source fields editors may change.
 const palette = ['ink', 'navy', 'teal', 'green', 'red'];
 const pages = PUBLIC_PATHS.join('|');
 const visualKey = new RegExp(`^(?:${pages}|navigation|footer)/(?:[a-z0-9_-]+/)*[a-z0-9_-]+/(text|color|size|bold|underline|order|link|image|hidden)$`);
@@ -18,6 +21,7 @@ const recordKey = /^record\/(board|contacts|docs|spend|problems)\/([1-9]\d{0,9})
 const problemDetails = ['eligibility','work','funding','requiredMilestones','person','problem'];
 const problemLists = ['constraints','judged','prizes'];
 function invalidProblemField(value, { requireBrief = false } = {}) {
+  // Return the first invalid challenge field so the API can give a specific correction message.
   const text = (v, max) => typeof v === 'string' && v.length <= max;
   const list = (v, check) => Array.isArray(v) && v.length <= 15 && v.every(check);
   const details = value?.details;
@@ -48,6 +52,7 @@ function invalidProblemField(value, { requireBrief = false } = {}) {
 }
 const number = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 999999999999 && Math.round(value * 100) / 100 === value;
 const link = value => /^(?:\/(?![\/\\])[^\\\s]*|#[\w-]+|https?:\/\/[^\s\\]+|mailto:[^\s]+|tel:[+\d -]+)$/.test(value);
+// Accept only known keys and tightly bounded values before a draft can be stored or published.
 function valid(key, value) {
   if (key.length > 280) return false;
   const record = recordKey.exec(key);
@@ -92,6 +97,7 @@ function valid(key, value) {
   return !!value.trim() || /\/(status|startDate|year|role)$/.test(key);
 }
 
+// List-editor names map public field names to their normalized database tables and columns.
 const lists = {
   board: ['board_member', 'board_member_id', { name: 'full_name', role: 'role' }],
   contacts: ['site_contact', 'site_contact_id', { name: 'full_name', role: 'role', email: 'email', for: 'handles' }],
@@ -100,12 +106,14 @@ const lists = {
 };
 const contactTypes = ['donor', 'funder', 'university', 'business', 'other'];
 async function reserveRecord(query, kind) {
+  // Allocate a stable database identity before a newly drafted list item is published.
   const config = kind === 'problems' ? ['university_problem', 'problem_id'] : Object.hasOwn(lists, kind) && lists[kind];
   if (!config) return null;
   const [row] = await query('SELECT nextval(pg_get_serial_sequence($1,$2))::int AS id', config.slice(0, 2));
   return row.id;
 }
 const placeFields = { name: 'name', blurb: 'blurb', status: 'status_label', startDate: 'start_note', stage: 'stage' };
+// Resolve one source key to its current value plus a writer bound to the same record type.
 async function source(query, key, lock) {
   const [kind, id, field] = key.split('/');
   const suffix = lock ? ' FOR UPDATE' : '';
@@ -184,6 +192,7 @@ async function source(query, key, lock) {
 }
 
 async function inspect(query, changes, live, lock = false) {
+  // Compare every draft change with its base and current values to identify missing data and conflicts.
   const checked = [];
   for (const [key, change] of Object.entries(changes).sort(([a], [b]) => a.localeCompare(b))) {
     const visual = visualKey.test(key);

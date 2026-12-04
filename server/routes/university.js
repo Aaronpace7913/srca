@@ -1,3 +1,4 @@
+// Staff API for university opportunities, proposal review, awards, milestones, and fund releases.
 const router = require('express').Router();
 const { randomBytes } = require('node:crypto');
 const { q, tx } = require('../db');
@@ -7,22 +8,26 @@ const { RUBRIC } = require('../challenges');
 const error = (status, message) => Object.assign(new Error(message), { status, expose: true });
 const staff = req => req.session.staff;
 const admin = req => staff(req).role === 'admin';
+// Parse and bound route IDs so malformed or oversized values never reach a query.
 function id(value, prefix = '') {
   const match = new RegExp('^' + prefix + '([1-9][0-9]*)$').exec(String(value));
   if (!match || Number(match[1]) > 2147483647) throw error(404, 'Record not found.');
   return Number(match[1]);
 }
+// Accept real ISO calendar dates only; PostgreSQL should never normalize an invalid date silently.
 function date(value) {
   if (typeof value !== 'string' || !/^[1-9]\d{3}-\d\d-\d\d$/.test(value)) return false;
   const parsed = new Date(value);
   return Number.isFinite(+parsed) && parsed.toISOString().slice(0, 10) === value;
 }
+// Convert currency input to whole cents to avoid floating-point comparisons in award accounting.
 function cents(value) {
   if (!/^\d{1,10}(\.\d{1,2})?$/.test(String(value))) return NaN;
   return Math.round(Number(value) * 100);
 }
 const log = (t, req, action) => t('INSERT INTO audit_log (staff_id, action) VALUES ($1,$2)', [staff(req).id, action]);
 
+// Opportunity management: admins can list and create project-board problems and funding envelopes.
 router.get('/opportunities', requireRole('admin'), wrap(async (req, res) => {
   res.json(await q(`SELECT 'u'||problem_id AS id, title, why, pl.code AS pillar, up.is_open AS open,
     up.deadline::text AS deadline, COALESCE(details,'{}'::jsonb) AS details
@@ -56,9 +61,11 @@ router.use('/applications', (req, res, next) => {
   res.set('Cache-Control', 'private, no-store');
   next();
 });
+// Proposal queue: reviewers see assigned work, while admins see the complete application list.
 router.get('/applications', wrap(async (req, res) => res.json(await applicationList(req))));
 // Admins see every application; a reviewer sees only the ones assigned to them that are still open.
 async function applicationList(req) {
+  // Assemble proposal, reviewer, score, milestone, and release details into the admin-screen shape.
   return q(`SELECT 'A-'||a.application_id AS id, 'u'||a.problem_id AS problem, p.title,
     a.team_name AS team, a.university, a.contact_email AS contact, a.pitch, a.status,
     a.created_at::date::text AS date, a.doc_name AS "docName", a.doc_size AS "docSize",
@@ -81,12 +88,14 @@ async function applicationList(req) {
 }
 
 async function application(t, req, lock = false) {
+  // Fetch one visible proposal and optionally lock it before a decision or assignment update.
   const [row] = await t(`SELECT * FROM university_application WHERE application_id=$1
     AND ($2 OR (assigned_reviewer_id=$3 AND status='Submitted'))${lock ? ' FOR UPDATE' : ''}`,
   [id(req.params.id, 'A-'), admin(req), staff(req).id]);
   if (!row) throw error(404, 'Application not found.');
   return row;
 }
+// Proposal lifecycle actions: remove, download, assign, score, and make the final award decision.
 router.delete('/applications/:id', requireRole('admin'), wrap(async (req, res) => {
   await tx(async t => {
     const a = await application(t, req, true);
@@ -171,6 +180,7 @@ router.post('/applications/:id/decision', requireRole('admin'), wrap(async (req,
   res.json({ ok: true });
 }));
 
+// Milestone actions approve reports, request revisions, and record accountable fund releases.
 router.post('/applications/:id/milestones/:seq/:action', requireRole('admin'), wrap(async (req, res) => {
   const seq = id(req.params.seq), action = req.params.action, b = req.body || {};
   if (seq > 32767) throw error(404, 'Milestone not found.');

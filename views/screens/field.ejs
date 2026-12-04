@@ -94,6 +94,7 @@ const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4)
 
 /* ---------- live connection status ---------- */
 U.net=navigator.onLine===false?'offline':'checking';
+/* Ping the health endpoint so the badge reflects server reachability, not only browser status. */
 async function checkNet(){
   if(U.airplane){U.net='offline';return paintNet()}
   if(navigator.onLine===false){U.net='offline';return paintNet()}
@@ -143,6 +144,7 @@ const kindCards=(cur,act)=>`<div class="kinds" role="radiogroup" aria-label="${f
 const chip=s=>s==='fix'?`<span class="tag bad">${ft('needsFix')}</span>`:s==='waiting'?`<span class="tag warn">${ft('waitingShort')}</span>`:s==='approved'?`<span class="tag ok">${ft('onSite')}</span>`:s==='rejected'?`<span class="tag bad">${ft('notApproved')}</span>`:`<span class="tag">${ft('sent')}</span>`;
 const reportWhat=e=>[kindLabel(e.type),...Object.entries(e.m||{}).map(([k,v])=>`${fmt(v)} ${(COUNTERS[k]||k).toLowerCase()}`)].join(' · ');
 const reportList=list=>`<div class="flist">${list.map(e=>`<button data-f="edit" data-k="${e.cid}"><span class="fl-main"><b>${esc(pname(e))}</b><span class="muted">${esc(reportWhat(e))}</span><span class="muted">${e.date}${(e.photos||[]).length||e.photoCount?` · ${(e.photos||[]).length+(e.photoCount||0)} photo`:''}</span></span><span class="fl-side">${chip(e._s)}<span class="pencil" aria-hidden="true">✎</span></span></button>`).join('')}</div>`;
+/* Route the selected bottom tab to new-report, waiting, or sent content. */
 function fieldHome(){
  return `${statusCard()}<h1 class="fh1">${ft('start')}</h1><p class="muted" style="margin:-4px 2px 12px">${ft('startHint')}</p>${kindCards('','new')}`}
 function waitTab(){const list=S.queue.map(q=>({...q,_s:q.problem?'fix':'waiting'}));
@@ -182,6 +184,7 @@ const tag=req=>`<span class="reqtag ${req?'':'opt'}">${req?ft('required'):ft('op
 /* "Which project?" as big tap buttons. Only places that fit the kind of report are shown, and each
    one says what you'll record there. After a choice, the list folds away. */
 const placesFor=kind=>PLACES.filter(x=>kind==='business'?x.kind==='business':kind==='project'?x.kind!=='business':true);
+/* Render searchable known places plus the explicit unlisted-place option. */
 function placeSelect(f){
  const picked=f.ref&&!f.pickOpen,p=f.ref&&f.ref!=='__other'?place(f.ref):null;
  const btn=(k,label,sub,on)=>`<button class="pbtn ${on?'on':''}" data-f="pickplace" data-k="${esc(k)}" aria-pressed="${on}"><span><b>${esc(label)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span><i aria-hidden="true">${on?'✓':''}</i></button>`;
@@ -203,6 +206,7 @@ const needPeople=f=>f.photos.length||f.oldPhotos||f.voice||(f.type==='story');
 /* The steps this report needs, in order. Steps appear or disappear with the answers. */
 const STEPS=f=>['kind','where',...(numsFor(f).length?['nums']:[]),...(f.type==='story'?['story']:[]),'photos',...(needPeople(f)?['people']:[]),'check'];
 /* What is missing on one step (or '' if it's fine) */
+/* Return a plain-language validation error for the current wizard step, or nothing when valid. */
 function stepProblem(f,id){
  if(id==='kind'&&!f.type)return ft('errKind');
  if(id==='where'){if(!f.ref)return ft('errPlace');if(f.ref==='__other'&&!f.placeLabel.trim())return ft('errPlaceName');const p=f.ref!=='__other'?place(f.ref):null;if(!(p?p.pillar:f.pillar))return ft('errArea')}
@@ -213,6 +217,7 @@ function stepProblem(f,id){
  if(id==='people'){if(f.noPeople&&f.type!=='story'&&!f.voice)return '';const ppl=f.people.filter(x=>x.name.trim()||x.agreed);if(!ppl.length||ppl.some(x=>!x.name.trim()||!x.agreed))return ft('errPeople');if(ppl.some(x=>x.child&&!String(x.guardian||'').trim()))return ft('errGuardian')}
  return ''}
 const STITLE={kind:'kind',where:'where',date:'date',nums:'nums',story:'story',photos:'photos',people:'people',check:'check'};
+/* Render the question and controls for one report-wizard step. */
 function stepBody(f,id){
  if(id==='kind')return kindCards(f.type,'type');
  if(id==='where')return placeSelect(f);
@@ -247,6 +252,7 @@ function stepBody(f,id){
   ${needPeople(f)?row(ft('sPeople'),f.noPeople&&f.type!=='story'&&!f.voice?'No people in the photos':ppl.map(x=>esc(x.name)+(x.agreed?' ✓':'')).join(', ')||ft('none'),'people'):''}</div>
   <label for="f-note">${ft('note')}</label><textarea id="f-note" data-fi="note" rows="2" placeholder="${ft('noteHint')}">${esc(f.note)}</textarea>
   <p class="auto" style="margin-top:12px"><span id="gpsline">${gpsLine(f)}</span>${ft('recordedBy')}: <b>${esc(U.user||ft('you'))}</b><br>${ft('reviewNote')}</p>`}
+/* Wrap the active step with progress, validation feedback, and navigation controls. */
 function wizard(f){
  const steps=STEPS(f);if(!steps.includes(f.si))f.si=steps[0];const i=steps.indexOf(f.si),last=i===steps.length-1;
  return `${f.edit?`<div class="editbar"><b>${ft('editing')}</b>${f.edit==='sent'?`<span>${f.wasStatus==='approved'?ft('editApproved'):ft('editSent')}</span>`:''}</div>`:''}

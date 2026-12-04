@@ -1,4 +1,5 @@
 /* After the contact form: what happens next, and a button straight into the private conversation. */
+/* The token is optional because email delivery still gives the visitor a private return link. */
 V.thanks=()=>{const link=U.token?`/conversation?c=${encodeURIComponent(U.token)}`:'';
  return `<section class="band"><div class="wrap form thanks"><div class="thanks-ic" aria-hidden="true">✓</div><h1>Thank you! Your message is sent.</h1>
  <p class="lead">${esc(U.lastOwner||'Someone from our team in Honiara')} will reply within 2 business days.</p>

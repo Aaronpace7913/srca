@@ -7,6 +7,7 @@ Description: >
   only accepts traffic from the app servers (least privilege).
 
 Parameters:
+  # These inputs keep names reusable while preserving the non-overlapping network layout.
   VpcCidr:
     Type: String
     Default: 10.20.0.0/16          # must NOT overlap the IS 404 lab range 10.10.0.0/16
@@ -15,6 +16,7 @@ Parameters:
     Default: srca
 
 Resources:
+  # The VPC and internet gateway provide the shared boundary and public egress path.
   Vpc:
     Type: AWS::EC2::VPC
     Properties:
@@ -119,12 +121,14 @@ Resources:
       Tags: [{ Key: Name, Value: !Sub '${ProjectName}-db-sg' }]
 
   DbSubnetGroup:
+    # RDS receives both private Availability Zones for failover without public routing.
     Type: AWS::RDS::DBSubnetGroup
     Properties:
       DBSubnetGroupDescription: Private subnets for the SR&C database
       SubnetIds: [!Ref PrivateSubnetA, !Ref PrivateSubnetB]
 
 Outputs:
+  # The setup script consumes these IDs when creating Beanstalk and RDS resources.
   VpcId: { Value: !Ref Vpc }
   PublicSubnets: { Value: !Join [',', [!Ref PublicSubnetA, !Ref PublicSubnetB]] }
   PrivateSubnets: { Value: !Join [',', [!Ref PrivateSubnetA, !Ref PrivateSubnetB]] }

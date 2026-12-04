@@ -1,3 +1,4 @@
+// Thin RDS snapshot adapter used by Staff admin to show backup health and request manual snapshots.
 const { RDSClient, CreateDBSnapshotCommand, paginateDescribeDBSnapshots } = require('@aws-sdk/client-rds');
 
 const instance = process.env.RDS_BACKUP_DB_INSTANCE;
@@ -6,6 +7,7 @@ const client = instance && region ? new RDSClient({ region }) : null;
 const prefix = 'srca-manual-';
 
 async function status() {
+  // Scan available snapshots to find the newest usable backup and latest app-created manual snapshot.
   if (!client) return { configured: false };
 
   let lastBackup = null;
@@ -32,6 +34,7 @@ async function status() {
 const manualId = () => prefix + new Date().toISOString().slice(0, 16).replace(/[^0-9]/g, '');
 
 async function create(id) {
+  // Start one manual snapshot; the caller supplies the collision-resistant, minute-based ID.
   const { DBSnapshot } = await client.send(new CreateDBSnapshotCommand({
     DBInstanceIdentifier: instance,
     DBSnapshotIdentifier: id,

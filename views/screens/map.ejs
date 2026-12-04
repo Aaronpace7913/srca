@@ -13,6 +13,7 @@ const mapReport=id=>MAP.data?.entries.find(e=>e.id===id);
 const hasMapLocation=e=>Number.isFinite(e?.lat)&&Number.isFinite(e?.lng);
 const reportPins=()=>(MAP.data?.entries||[]).filter(e=>e.type!=='baseline'&&hasMapLocation(e)&&(!MAP.filter||e.pillar===MAP.filter));
 const mapClusterRadius=1609.344; // meters in one mile
+/* Great-circle distance lets nearby field reports share one map marker without a mapping library. */
 function mapDistance(a,b){
  const radians=Math.PI/180;
  const arc=Math.sin((b.lat-a.lat)*radians/2)**2+
@@ -20,6 +21,7 @@ function mapDistance(a,b){
  return 2*6371008.8*Math.asin(Math.sqrt(Math.min(1,arc)));
 }
 function mapPinGroups(){
+ /* Group colocated places first, then attach nearby report pins to reduce visual overlap. */
  const pins=[
   ...mapPlaces().filter(hasMapLocation).map(record=>({kind:'place',record})),
   ...reportPins().map(record=>({kind:'report',record})),
@@ -39,6 +41,7 @@ function mapPinGroups(){
  return groups;
 }
 function mapGroupServices(items){
+ /* Summarize the program pillars represented by a multi-record marker. */
  const hasPlace=items.some(({kind})=>kind==='place');
  const services=new Map();
  for(const item of items){
@@ -74,6 +77,7 @@ V.map=()=>`<section class="band" style="padding-top:clamp(18px,2.5vw,28px);paddi
  <p class="src">Nearby projects and reports share a numbered pin. Select the pin to see the projects and reports at that location.</p>
 </div></section>`;
 function placeList(items){
+ /* Build the accessible browse list that mirrors markers visible under the current filter. */
  if(!items.length)return `<p class="muted">${MAP.data?'No places in this focus area.':'Reload to see current places.'}</p>`;
  const groupList=({code,name,places})=>`<details class="map-focus-group" data-content-id="${esc(code||'other')}" open><summary style="--focus-color:${mapColor(code)}">${esc(name)}</summary><ul data-content-order>${places.map(p=>`<li data-content-id="${esc(p.id)}"><button type="button" class="map-place" data-mlist="${esc(p.id)}"><span class="dot" style="background:${mapColor(p.pillar)}" aria-hidden="true"></span><span data-map-title data-content-source="place/${esc(p.id)}/name">${esc(p.name)}</span></button></li>`).join('')}</ul></details>`;
  const pillars=MAP.data.pillars;
@@ -83,6 +87,7 @@ function placeList(items){
 }
 const mapReportMetrics=e=>MAP.data.metrics.filter(({code})=>e.m[code]!=null).map(({code,label})=>`${contentNumber(code,e.m[code])} ${esc(label)}`).join(' · ');
 const mapReportCard=(e,interactive=false)=>{
+ /* Render one public report, including approved metrics, story, and consent-cleared photos. */
  const canLocate=interactive&&MAP.data?.googleMaps&&hasMapLocation(e);
  return `<article class="map-report" ${canLocate?`data-locate-report="${esc(e.id)}"`:''} data-content-id="${esc(e.id.toLowerCase())}" data-removable="report-${esc(e.id.toLowerCase())}" data-removable-label="Field report">
   <header class="map-report-header"><span>${esc(e.placeLabel&&!mapPlace(e.ref)?e.placeLabel:'Field report')}</span><time data-content-protected datetime="${esc(e.date)}">${esc(e.date)}</time></header>
@@ -97,6 +102,7 @@ const mapReportShow=reports=>reports.length===1?mapReportCard(reports[0],true):`
   <div class="rshow-nav"><button type="button" class="sm ghost" data-rstep="-1" aria-label="Newer report">‹</button><span class="muted" aria-live="polite" data-rpos>1 of ${reports.length}</span><button type="button" class="sm ghost" data-rstep="1" aria-label="Older report">›</button></div>
   ${reports.map((e,i)=>`<div class="rslide" ${i?'hidden':''} aria-roledescription="slide" aria-label="Report ${i+1} of ${reports.length}">${mapReportCard(e,true)}</div>`).join('')}</div>`;
 function placeCard(p){
+ /* Render a place detail panel and its associated report carousel. */
  const reports=MAP.data.entries.filter(e=>e.ref===p.id);
  const recent=reports.filter(e=>e.type!=='baseline'&&(!e.story||e.photos?.length)).slice(0,10);
  const totals=MAP.data.metrics.map(({code,label})=>({code,label,value:reports.reduce((sum,e)=>sum+(e.m[code]||0),0)})).filter(m=>m.value);
@@ -114,6 +120,7 @@ function placeCard(p){
 }
 /* A report pin represents the recorded location, even when the report is linked to a listed place. */
 function renderMapReport(detail,e){
+ /* Replace place details with a focused report while preserving back-navigation context. */
  const title=mapPlace(e.ref)?.name||e.placeLabel||'Field report';
  const pins=mapReportSequence(),index=pins.findIndex(pin=>pin.id===e.id);
  detail.innerHTML=`<div class="map-detail-header"><button type="button" class="map-detail-back" data-mback aria-label="Back to places"><span aria-hidden="true"></span></button>
@@ -122,6 +129,7 @@ function renderMapReport(detail,e){
   ${pins.length>1?`<div class="row map-steps"><button type="button" class="sm ghost" data-map-report-step="-1">‹ Prev report</button><span class="muted">${index>=0?`${index+1} of ${pins.length}`:''}</span><button type="button" class="sm" data-map-report-step="1">Next report ›</button></div>`:''}</div>`;
 }
 function showMapReport(e,{center=true,reportIds=null}={}){
+ /* Select a report, optionally center its marker, and remember the cluster sequence for stepping. */
  MAP.sel=null;MAP.report=e.id;MAP.reportIds=reportIds;
  refreshMapPanel();setMapPanelExpanded(true);
  if(googleMapActive()){
@@ -132,12 +140,14 @@ function showMapReport(e,{center=true,reportIds=null}={}){
  $('[data-map-detail] [data-map-heading]').focus({preventScroll:true});
 }
 function stepMapReport(direction){
+ /* Move through reports represented by the currently selected clustered marker. */
  const pins=mapReportSequence();if(pins.length<2)return;
  const current=mapReport(MAP.report),index=pins.findIndex(pin=>pin.id===MAP.report);
  const next=pins[index<0?(direction>0?0:pins.length-1):(index+direction+pins.length)%pins.length];
  showMapReport(next,{center:!current||coordinateKey(current)!==coordinateKey(next),reportIds:MAP.reportIds});
 }
 function stepReport(show,dir){const slides=[...show.querySelectorAll('.rslide')],n=slides.length,i=((+show.dataset.i+dir)%n+n)%n;
+ /* Rotate the report carousel and update visibility, live text, and next/previous labels. */
  slides.forEach((s,j)=>s.hidden=j!==i);show.dataset.i=i;show.querySelector('[data-rpos]').textContent=`${i+1} of ${n}`;
  const id=slides[i].querySelector('[data-locate-report]')?.dataset.locateReport;
  const report=mapReport(id);
@@ -146,6 +156,7 @@ function stepReport(show,dir){const slides=[...show.querySelectorAll('.rslide')]
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rstep]');if(!b)return;stepReport(b.closest('[data-rshow]'),+b.dataset.rstep)});
 const mapCanAnimate=element=>!!element?.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
 function fadeInMapContent(element,delay=0){
+ /* Apply a brief transition only when the visitor has not requested reduced motion. */
  if(!mapCanAnimate(element))return;
  element.animate([
   {opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}
@@ -166,10 +177,12 @@ function animateMapTitle(from,title){
  });
 }
 function setMapPanelExpanded(expanded){
+ /* Keep mobile panel state and its accessible toggle label in sync. */
  $('[data-map-toggle]').setAttribute('aria-expanded',String(expanded));
  $('#map-panel-content').classList.toggle('map-panel-collapsed',!expanded);
 }
 function refreshMapPanel(){
+ /* Repaint detail content after selection, report, filter, or map data changes. */
  mapBackAnimation?.cancel();mapBackAnimation=null;
  const p=mapPlace(MAP.sel),report=mapReport(MAP.report),detail=$('[data-map-detail]');
  $('[data-map-browse]').hidden=!!(p||report);
@@ -180,11 +193,13 @@ function refreshMapPanel(){
  if(SITE_EDIT&&editor.ready&&editor.view==='site')renderEditor();
 }
 function refreshMapBrowse(){
+ /* Repaint the browse list while restoring its previous scroll position. */
  const list=$('[data-map-list]');
  list.innerHTML=placeList(mapPlaces());
  applySiteContent('map',list,'map/browse');
 }
 function selectPlace(id,{focus=false,source,fromCluster=false}={}){
+ /* Make one place active across list, panel, URL-independent state, and Google marker selection. */
  const p=mapPlace(id);if(!p)return;
  const from=mapTitlePosition(source?.querySelector('[data-map-title]'));
  const pane=source?.closest('.map-panel-pane');
@@ -208,6 +223,7 @@ function stepPlace(direction,options){
  selectPlace(list[next].id,options);
 }
 async function backToPlaces(){
+ /* Animate from detail to browse mode and restore the list position and keyboard focus. */
  if(mapBackAnimation)return;
  const detail=$('[data-map-detail]'),body=detail.querySelector('[data-map-detail-body]');
  const id=MAP.sel;
@@ -235,6 +251,7 @@ async function backToPlaces(){
  if(!collapsed)animateMapTitle(from,row?.querySelector('[data-map-title]'));
 }
 function initMap(){
+ /* Initialize browse state once public map data is available, then start the Google enhancement. */
  const stage=$('#mapstage');if(!stage)return;
  applySiteContent('map',$('[data-map-list]'),'map/browse');
  if(!mapPlace(MAP.sel))MAP.sel=null;

@@ -1,5 +1,6 @@
 /* A donor does not need an account. The private token in their emailed link tells the server which
    conversation to load, and this screen shows the thread and sends their next reply. */
+/* Missing data shows recovery help; loaded data shows escaped messages and a reply form. */
 V.conversation=()=>{const q=S.inquiries.find(x=>x.id===U.me);if(!q)return `<section class="band"><div class="wrap form"><h1>Your conversation</h1><p>Open the private link we emailed you to see your conversation with SR&amp;C.</p><a class="btn" href="#contact">Send a message</a></div></section>`;
  return `<section class="band"><div class="wrap form"><h1>Your conversation with SR&amp;C</h1><p class="muted">Private link for ${esc(q.email)} · ${q.owner?esc(q.owner)+' is looking after you':'A team member will reply within 2 business days'}</p>
  <div class="thread">${q.thread.map(m=>`<div class="msg" style="${m.from==='staff'?'align-self:flex-start':'align-self:flex-end;background:var(--teal);color:#fff'}">${esc(m.text)}<small>${m.from==='staff'?esc(m.by):'You'} · ${m.date}</small></div>`).join('')}</div>

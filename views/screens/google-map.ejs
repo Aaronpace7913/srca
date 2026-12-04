@@ -7,6 +7,7 @@ const googlePin=(view,pillar,options)=>new view.PinElement({
 });
 
 function loadGoogleLibraries(apiKey){
+ /* Load Google's Maps and marker libraries once and share the promise across rerenders. */
  if(googleLibraries)return googleLibraries;
  googleLibraries=new Promise((resolve,reject)=>{
   const script=document.createElement('script');
@@ -30,6 +31,7 @@ function loadGoogleLibraries(apiKey){
 }
 
 function disposeGoogleMap(){
+ /* Remove listeners and marker references before the SPA replaces the map screen. */
  if(!googleView)return;
  closeGoogleCluster();
  clearTimeout(googleView.timeout);
@@ -39,12 +41,14 @@ function disposeGoogleMap(){
 }
 
 function showMapUnavailable(stage){
+ /* Keep the text/list map usable when browser configuration or Google tiles are unavailable. */
  const status=stage.querySelector('[data-map-status]');
  status.textContent='Google Maps could not load. Browse places in the Explore places panel.';
  status.hidden=false;
 }
 
 function failGoogleMap(view){
+ /* Mark this map instance failed without letting a stale async callback replace a newer instance. */
  if(googleView!==view)return;
  googleUnavailable=true;
  disposeGoogleMap();
@@ -54,6 +58,7 @@ function failGoogleMap(view){
 }
 
 async function initGoogleMap(stage){
+ /* Create the basemap, wait for usable tiles, wire viewport changes, and draw grouped markers. */
  const config=MAP.data?.googleMaps,element=stage.querySelector('#googlemap');
  if(!config||!element)return;
  if(googleUnavailable){showMapUnavailable(stage);return;}
@@ -91,12 +96,14 @@ async function initGoogleMap(stage){
 }
 
 function focusGooglePlace(place){
+ /* Pan and zoom only when a selected place lies outside the current visible bounds. */
  const {map}=googleView;
  map.setZoom(8);
  map.setCenter(googlePosition(place));
 }
 
 function selectGooglePlace(place,{fromCluster,filterChanged}){
+ /* Synchronize list selection with map focus unless the click already originated in a cluster. */
  if(!fromCluster)closeGoogleCluster();
  if(filterChanged)drawGooglePins();
  else refreshGooglePinSelection();
@@ -105,6 +112,7 @@ function selectGooglePlace(place,{fromCluster,filterChanged}){
 }
 
 function closeGoogleCluster(view=googleView){
+ /* Close and detach the shared cluster info window before markers or filters change. */
  const cluster=view?.cluster;
  if(!cluster)return;
  view.cluster=null;
@@ -113,17 +121,20 @@ function closeGoogleCluster(view=googleView){
 }
 
 function mapPinTitle({kind,record}){
+ /* Produce an accessible marker label for a place or an individual field report. */
  if(kind==='place')return record.name;
  const name=mapPlace(record.ref)?.name||record.placeLabel||'Field report';
  return `${name} · ${record.date}`;
 }
 function selectMapPin({kind,record},fromCluster=false){
+ /* Route marker activation through the same place/report selection used by the browse panel. */
  if(kind==='place')selectPlace(record.id,{focus:true,fromCluster});
  else showMapReport(record);
 }
 const isMapPinSelected=({kind,record})=>record.id===(kind==='place'?MAP.sel:MAP.report);
 
 function toggleGoogleCluster(view,group,services,marker){
+ /* Open a keyboard-friendly chooser when one marker represents several places or reports. */
  const alreadyOpen=view.cluster?.group===group;
  closeGoogleCluster(view);
  if(alreadyOpen)return;
@@ -201,6 +212,7 @@ document.addEventListener('keydown',event=>{
 });
 
 function refreshGooglePinSelection(){
+ /* Reflect current list/report state in marker scale and stacking order. */
  const view=googleView;
  view.pinSelectionUpdates.forEach(update=>update());
  view.cluster?.services.forEach((item,index)=>{
@@ -209,6 +221,7 @@ function refreshGooglePinSelection(){
 }
 
 function drawGooglePins(){
+ /* Rebuild visible grouped markers after data, filter, or viewport changes. */
  const view=googleView;
  view.markers.forEach(marker=>{marker.map=null;});
  view.markers=[];

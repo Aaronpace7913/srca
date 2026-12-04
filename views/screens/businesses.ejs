@@ -1,4 +1,5 @@
 /* ============ OUR BUSINESSES (wording from SR&C deck, slide 7) ============ */
+/* Stage labels and the latest approved monthly report populate each public pilot card. */
 const STAGES=['Planning','Open','Covers its costs','Self-sustaining'];
 const bizLatest=id=>approved().filter(e=>e.ref===id&&e.type==='business').sort((a,b)=>b.date.localeCompare(a.date))[0];
 V.businesses=()=>pageHead('What’s next','SR&amp;C-owned businesses','Two 6-month pilots to build businesses SR&amp;C owns. Our new model: a job first, then a business.')+`

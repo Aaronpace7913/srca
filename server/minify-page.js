@@ -10,6 +10,7 @@ const cache = new Map(); // hash of the original script -> minified script
 const MAX_CACHED = 20;
 
 async function minifyScript(code) {
+  // Cache successful Terser output by source hash and evict the oldest entry at the size limit.
   const key = crypto.createHash('sha1').update(code).digest('hex');
   if (cache.has(key)) return cache.get(key);
   const result = await terser.minify(code, { compress: { passes: 1 }, mangle: true, format: { comments: false } });
@@ -23,6 +24,7 @@ async function minifyScript(code) {
 const tidyCss = css => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\n\s+/g, '\n').replace(/\n{2,}/g, '\n');
 
 async function minifyPage(html) {
+  // Minify inline style/script blocks while preserving the original page on any transformation failure.
   if (!terser || process.env.MINIFY === 'off') return html;
   try {
     const open = '<script>';

@@ -16,6 +16,7 @@ const ready = () => ['memory', 'ses'].includes(process.env.MAIL_TRANSPORT) || !!
 
 let ses;
 async function sendSes({ to, subject, text, html }) {
+  // Use the AWS SDK transport so deployed instances authenticate through their IAM role.
   if (!ses) {
     const { SESv2Client } = require('@aws-sdk/client-sesv2');
     ses = new SESv2Client({ region: process.env.SES_REGION || process.env.AWS_REGION || 'us-west-2' });
@@ -30,6 +31,7 @@ async function sendSes({ to, subject, text, html }) {
 }
 
 function getTransport() {
+  // Lazily create and reuse the selected memory, SES, or SMTP transport.
   const key = [process.env.SMTP_HOST, process.env.SMTP_PORT, process.env.SMTP_USER].join('|');
   if (!transport || key !== transportKey) {
     const port = +process.env.SMTP_PORT || 587;
@@ -44,6 +46,7 @@ function getTransport() {
 }
 
 async function send({ to, subject, text, html }) {
+  // Refuse silently when mail is unconfigured; callers can keep the underlying workflow successful.
   if (process.env.MAIL_TRANSPORT === 'memory') {
     outbox.push({ to, subject, text, html });
     if (process.env.MAIL_LOG) console.log(`[mail to ${to}] ${subject}\n${text}`); // local testing only

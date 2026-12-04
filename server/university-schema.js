@@ -1,5 +1,7 @@
+// Idempotent schema extension for the university application, review, milestone, and funding workflow.
 const { q, tx } = require('./db');
 
+// Each statement can run repeatedly, allowing older databases to advance without being rebuilt.
 const steps = [
   `ALTER TABLE university_problem ADD COLUMN IF NOT EXISTS managed_by_staff BOOLEAN NOT NULL DEFAULT FALSE`,
   `ALTER TABLE university_problem ADD COLUMN IF NOT EXISTS deadline DATE`,
@@ -26,6 +28,7 @@ const steps = [
 ];
 
 async function migrateUniversity() {
+  // Serialize this migration across app instances and fail quickly if another schema change holds a lock.
   await tx(async t => {
     await t("SET LOCAL lock_timeout = '5s'");
     await t('SELECT pg_advisory_xact_lock(915210, 1)');
@@ -34,6 +37,7 @@ async function migrateUniversity() {
 }
 
 async function verifyUniversitySchema() {
+  // Local startup calls this read-only check so it never mutates a shared production database by surprise.
   const [row] = await q("SELECT to_regclass('public.milestone_report_revision') IS NOT NULL AS ready");
   if (!row.ready) {
     const error = new Error('The configured database needs the Universities schema update. Run npm run db:migrate:university with an authorized database owner, then restart.');

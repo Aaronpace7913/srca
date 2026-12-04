@@ -12,6 +12,7 @@ const COVER = [
 ];
 const JUDGED = ['Real impact on a real person', 'Fit with local conditions', 'Sustainability and jobs', 'Feasibility for SR&C / Orchard Charities to support'];
 
+// Seed definitions share the same shape: audience, problem, local constraints, response outline, and rubric.
 module.exports = [
   {
     slug: 'anyone-anywhere', pillar: 'jobs',

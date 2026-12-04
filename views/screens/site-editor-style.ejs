@@ -1,3 +1,5 @@
+/* Site-editor presentation only: toolbar colors, editor overlays, review panels, and image tools. */
+/* Text-color classes mirror the safe palette accepted by the server-side content validator. */
 :root{--editor-toolbar-blue:#174d69}
 .content-color-ink{color:var(--ink)}
 .content-color-navy{color:var(--navy)}
@@ -10,6 +12,7 @@
 #site-editor-dock:has(#site-editor-bar:not([hidden]))+#main{margin-top:88px}
 body:has(#site-editor-bar:not([hidden]))>header{z-index:36}
 #site-editor-bar{background:var(--editor-toolbar-blue);color:#fff;border-radius:19px;box-shadow:0 9px 22px #12384b38}
+/* Fixed toolbar layout and responsive action groups. */
 .ed-bar{height:68px;padding:8px 12px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px}
 .ed-tools,.ed-bar-center{display:flex;align-items:center;gap:6px}
 .ed-bar-center{justify-content:center}
@@ -27,6 +30,7 @@ button.ed-tool:disabled{opacity:.42;cursor:default}
 #site-editor-ui{position:absolute;top:calc(100% + 8px);left:0;width:min(390px,100%);max-height:min(64vh,620px);overflow:auto;
  padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--bg);box-shadow:var(--shadow)}
 .ed-hint{margin:0;font-size:15px;color:var(--mute)}
+/* Context drawer: collection browsing, record fields, and item-order controls. */
 .ed-browse summary{cursor:pointer;font-weight:700;font-size:15px}
 .ed-context select,.ed-context textarea,.ed-context input{font-size:15px;padding:8px 10px}
 .ed-context>.ed-field{border:0;margin:0 0 12px;padding:0}
@@ -42,6 +46,7 @@ button.ed-tool:disabled{opacity:.42;cursor:default}
 .ed-order li{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:5px 0}
 .ed-order button{min-height:34px;padding:3px 9px}
 .editor-picking [data-editor-pick]{outline:1px dashed var(--teal);outline-offset:2px;cursor:crosshair}
+/* Picking mode distinguishes editable text and the item currently being edited inline. */
 .editor-picking [data-editor-pick]:not(.ed-inline-active):hover{background:var(--blush);color:var(--ink)}
 .editor-picking [data-editor-pick].ed-inline-active{outline:2px solid var(--navy);outline-offset:3px;cursor:text;background:transparent}
 .editor-picking [data-editor-pick].ed-inline-active:hover{background:transparent}
@@ -64,10 +69,12 @@ button.ed-tool:disabled{opacity:.42;cursor:default}
 .ed-color-picker{display:grid;justify-items:center;gap:6px;border-top:1px solid var(--line);padding:9px 4px 4px;margin-top:4px}
 .ed-color-picker label{display:flex;align-items:center;gap:6px;font-size:14px;margin:0}
 .ed-color-picker input[type="color"]{width:34px;height:28px;padding:1px;border-radius:5px}
+/* Floating text-format palette for size, emphasis, links, and safe/custom colors. */
 button.ed-color-wheel{width:112px;height:112px;min-height:0;padding:0;border:1px solid var(--line);border-radius:50%;cursor:crosshair;
  background:radial-gradient(circle,#fff,transparent 70%),conic-gradient(#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
 button.ed-color-wheel:hover{filter:none}
 .ed-review .wrap{max-width:900px}
+/* Draft review compares base and proposed values and highlights publish conflicts. */
 .ed-review-back{display:inline-flex;align-items:center;gap:6px;margin-bottom:12px;font-weight:600}
 .ed-review-heading p{color:var(--mute)}
 .ed-view-status:empty{display:none}
@@ -90,6 +97,7 @@ button.ed-color-wheel:hover{filter:none}
 .ed-merge{flex:1 1 100%}
 .ed-change summary{cursor:pointer}
 .ed-dialog{padding:0;width:min(560px,calc(100% - 28px));max-height:min(84vh,720px);border:1px solid var(--line);
+/* Shared modal shell for publishing, discarding, editing challenge briefs, and selecting photos. */
  border-radius:20px;background:var(--bg);color:var(--ink);box-shadow:0 18px 60px #14263355}
 .ed-dialog[open]{display:flex;flex-direction:column}
 .ed-dialog::backdrop{background:#14263380}
@@ -120,6 +128,7 @@ button.ed-color-wheel:hover{filter:none}
  .ed-review-change{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:860px){body:has(#site-editor-bar:not([hidden])) .pnav.open{max-height:50dvh;overflow-y:auto}}
+/* Image mode freezes public-site motion so overlays remain aligned with their targets. */
 .editor-image-mode img[data-site-image]:not([aria-hidden="true"]){cursor:crosshair}
 .editor-image-mode .hslide:not(.on){pointer-events:none}
 .editor-image-mode .hero :is(.photo-img,.hshow),.editor-image-mode .hslide.on{animation:none;transform:none}
@@ -129,6 +138,7 @@ img[data-image-replacement]{object-fit:cover}
 .hslide[data-image-replacement].on{animation:none;transform:none}
 .pcard:hover img[data-image-replacement],.reel-item:hover img[data-image-replacement],.reel-item.mid img[data-image-replacement]{transform:none}
 #site-editor-image-outlines{position:fixed;inset:0;z-index:32;pointer-events:none}
+/* Image and removable-item overlays supply selection, delete/restore, and reorder controls. */
 .ed-image-outline{position:absolute}
 .ed-removed{outline:2px dashed var(--red);outline-offset:3px;position:relative}
 .ed-removed>*:not(.ed-remove),img.ed-removed{opacity:.35}
@@ -148,6 +158,7 @@ img[data-image-replacement]{object-fit:cover}
 .ed-image-outline-selected::before{border:5px solid var(--editor-toolbar-blue);filter:drop-shadow(0 0 2px #fff)}
 #site-editor-image-tools{z-index:34;width:max-content;translate:-50% -50%}
 #site-editor-image{width:min(660px,calc(100% - 28px))}
+/* Photo library and crop editor share the image dialog while adapting to the selected aspect ratio. */
 .ed-image-body{padding:0 22px 16px;overflow:auto;min-height:0}
 .ed-dialog .ed-library-import{margin:0 0 12px}
 .ed-photo-library{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px}

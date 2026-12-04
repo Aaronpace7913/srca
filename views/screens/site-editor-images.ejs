@@ -25,6 +25,7 @@ function markRemoved(element,removed){
  if(element.matches('.hslide')){const show=element.closest('[data-show]');element.remove();if(show&&!show.querySelector('.hslide.on')){const first=show.querySelector('.hslide');if(first){first.classList.add('on');if(first.dataset.src){first.src=first.dataset.src;delete first.dataset.src}}}return}
  element.remove();
 }
+/* Apply draft hide/show state and attach restore controls to removable page items. */
 function applySiteRemovals(root,scope,insideMapDetail){
  for(const el of root.querySelectorAll('[data-removable]')){
   if(!insideMapDetail&&el.closest('[data-map-detail]'))continue;
@@ -103,6 +104,7 @@ function setSiteImage(image,field,value){
  if(image.hasAttribute('src')||!original.lazy)image.src=sitePhotoUrl(value.photoId);
  else image.dataset.src=sitePhotoUrl(value.photoId);
 }
+/* Refresh image-mode buttons and outlines after selection or draft changes. */
 function syncImageControls(){
  for(const image of document.querySelectorAll('img[data-site-image]')){
   if(editor.imageMode&&imageFields.has(image)&&!image.closest('[aria-hidden="true"]'))image.tabIndex=0;
@@ -110,6 +112,7 @@ function syncImageControls(){
  }
  positionImageTools();
 }
+/* Remove the active image selection and its transient toolbar. */
 function clearImageSelection(){
  if(editor.imageTarget)editor.imageTarget.classList.remove('ed-image-active');
  editor.imageTarget=null;editor.photoCrop=null;
@@ -118,6 +121,7 @@ function clearImageSelection(){
  if(dialog.open)dialog.close();
  queueImagePositions();
 }
+/* Calculate the visible on-screen crop box used to position selection outlines accurately. */
 function visibleImageBox(image){
  if(!image?.isConnected||image.closest('[hidden],[aria-hidden="true"]')||
     (image.classList.contains('hslide')&&!image.classList.contains('on')))return null;
@@ -136,6 +140,7 @@ function visibleImageBox(image){
  }
  return {...box,rect};
 }
+/* Track selected images and removable items as scrolling or responsive layout moves them. */
 function positionImageTools(){
  const toolbar=$('#site-editor-image-tools'),layer=$('#site-editor-image-outlines');
  const images=editor.imageMode&&editor.view==='site'?document.querySelectorAll('img[data-site-image]'):[];
@@ -174,10 +179,12 @@ function positionImageTools(){
  toolbar.hidden=covered||left<selectedBox.left||top<selectedBox.top||right>selectedBox.right||bottom>selectedBox.bottom;
 }
 let imagePositionFrame=0;
+/* Coalesce repeated layout events into one animation-frame overlay update. */
 function queueImagePositions(){
  if(imagePositionFrame)return;
  imagePositionFrame=requestAnimationFrame(()=>{imagePositionFrame=0;positionImageTools()});
 }
+/* Select an editable image, expose its controls, and open the library/crop workflow on request. */
 function selectSiteImage(image){
  if(!imageFields.has(image)||image.closest('[aria-hidden="true"]'))return;
  clearImageSelection();
@@ -211,10 +218,12 @@ async function loadPhotoLibrary(before){
    '<p>There are no approved photos with active public consent.</p>'}
   ${result.next?editorButton('image-more','Load more photos',editorKey(result.next)):''}`;
 }
+/* Ask the server to import approved bundled images, then refresh the shared photo library. */
 async function addWebsitePhotos(){
  await editorApi('POST','/photos/import-website',{});
  await loadPhotoLibrary();
 }
+/* Open crop and alt-text controls for the chosen field or bundled photo. */
 function showPhotoCrop(id){
  const photo=editor.photoLibrary.find(p=>String(p.id)===id),target=editor.imageTarget;
  if(!photo||!target?.isConnected)return;
@@ -246,14 +255,17 @@ function showPhotoCrop(id){
  syncPhotoCrop(preview);
  preview.focus({preventScroll:true});
 }
+/* Reflect the current object-position values in both preview and form controls. */
 function syncPhotoCrop(preview){
  const crop=editor.photoCrop;
  preview.style.objectPosition=crop.x+'% '+crop.y+'%';
 }
+/* Measure how far a cover-fitted image extends past its crop frame on each axis. */
 function cropOverflow(image){
  const scale=Math.max(image.clientWidth/image.naturalWidth,image.clientHeight/image.naturalHeight);
  return {x:scale*image.naturalWidth-image.clientWidth,y:scale*image.naturalHeight-image.clientHeight};
 }
+/* Convert pointer or keyboard movement into bounded object-position percentages. */
 function movePhotoCrop(image,x,y){
  const clamp=value=>Math.max(0,Math.min(100,Math.round(value)));
  editor.photoCrop.x=clamp(x);editor.photoCrop.y=clamp(y);
@@ -276,6 +288,7 @@ async function savePhotoCrop(alt){
  clearImageSelection();
  renderEditor();
 }
+/* Register image-mode pointer, keyboard, scroll, resize, and dialog handlers once. */
 function installImageEditor(){
  const dialog=$('#site-editor-image');
  dialog.addEventListener('keydown',event=>{

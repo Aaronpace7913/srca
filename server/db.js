@@ -17,6 +17,7 @@ let secretsManagerClient;
 const secretCacheMs = 5 * 60 * 1000;
 
 async function loadOriginalDatabasePassword() {
+  // Cache the in-flight secret lookup briefly so concurrent requests do not repeatedly call AWS.
   const now = Date.now();
   if (secretCache && secretCache.expiresAt > now) return secretCache.promise;
 
@@ -92,6 +93,7 @@ if (useOriginalAwsDatabase) {
 const fromSecret = (v, key) => { try { const j = JSON.parse(v); return j && typeof j === 'object' ? j[key] : v; } catch { return v; } };
 
 const connection = useOriginalAwsDatabase
+  // Connection priority preserves the deployed database, then explicit URLs, then legacy/local settings.
   ? originalAwsConnection
   : useUrl
     ? process.env.DATABASE_URL
@@ -125,6 +127,7 @@ function queryRows(executor, sql, params = []) {
 }
 
 const q = (sql, params) => queryRows(db, sql, params);
+// Transactions expose the same positional-parameter helper as ordinary queries.
 const tx = work => db.transaction(trx => work((sql, params) => queryRows(trx, sql, params)));
 
 module.exports = { db, q, tx, sessionPool };

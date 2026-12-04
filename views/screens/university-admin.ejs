@@ -1,3 +1,6 @@
+/* University proposal administration: renders the queue, review forms, decisions, milestones,
+   report revisions, and fund releases. Server routes enforce the same role and state rules. */
+/* Build repeated labeled controls from compact field definitions used by decision and milestone forms. */
 const universityFields = (fields, values = {}) => fields.map(([name, label, type, max]) => {
   const value = esc(values[name] ?? '');
   const attributes = `name="${name}" ${max ? 'maxlength="' + max + '"' : ''} required`;
@@ -5,16 +8,19 @@ const universityFields = (fields, values = {}) => fields.map(([name, label, type
     ? `<textarea ${attributes} rows="3">${value}</textarea>`
     : `<input ${attributes} type="${type}" value="${value}" ${type === 'number' ? 'min="0.01" step="0.01"' : ''}>`}</label>`;
 }).join('');
+/* Wrap an action's controls with the API path and consistent error/button layout. */
 const universityAction = (path, contents, button, secondaryAction = '') => `<form data-form="university" data-path="${path}">${contents}
   <p role="alert" class="err"></p>${secondaryAction
     ? `<div class="row"><button class="sm">${button}</button>${secondaryAction}</div>`
     : `<button class="sm">${button}</button>`}</form>`;
+/* Format award and release amounts for reviewer-facing summaries. */
 const usd = value => new Intl.NumberFormat('en-US', {style:'currency', currency:'USD'}).format(value);
 const proposalUrl = id => screenPath('admin') + '?tab=university' + (id ? '&proposal=' + encodeURIComponent(id) : '');
 const proposalFromUrl = () => new URLSearchParams(location.search).get('proposal');
 const proposalDecisionWarning = 'This decision can’t be undone.';
 
 function awardDecision(a) {
+  /* Show the irreversible final-decision controls or the completed decision and award summary. */
   const path = `/applications/${a.id}/decision`;
   const note = universityFields([['note','Decision comments','textarea',2000]]);
   const warning = `<small class="muted">${proposalDecisionWarning}</small>`;
@@ -40,6 +46,7 @@ function awardDecision(a) {
 }
 
 function milestoneCard(a, m) {
+  /* Render one milestone's dates, deliverable, submitted report, revision history, and release actions. */
   const path = `/applications/${a.id}/milestones/${m.seq}/`;
   const reportUrl = `${SITEURLS?.public || location.origin}/projects#report=${m.code}`;
   return `<section class="note" style="margin:10px 0">
@@ -63,6 +70,7 @@ function milestoneCard(a, m) {
 }
 
 function universityApplication(a) {
+  /* Render the selected proposal with document, assignment, rubric scoring, and award workflow. */
   const path = '/applications/' + esc(a.id);
   const pending = a.status === 'Submitted';
   const editing = pending && U.editProposalReview === a.id && a.reviewedAt;
@@ -115,6 +123,7 @@ function universityApplication(a) {
 }
 
 function proposalsTable(apps, pending) {
+  /* Keep the queue scannable while linking each row to its proposal detail state in the URL. */
   if(!apps.length)return '<div class="card empty proposal-empty"><p>No proposals here yet.</p></div>';
   const showDelete = !pending && can('admin');
   return `<div class="report-grid proposal-grid"><table aria-label="${pending ? 'Pending proposals' : 'Student proposals'}">
@@ -132,6 +141,7 @@ function proposalsTable(apps, pending) {
 }
 
 A.university = () => {
+  /* Choose between proposal detail and queue views, including pending/decided filters. */
   const proposal = proposalFromUrl();
   if(proposal){
     const a = S.apps.find(item=>item.id===proposal);
@@ -151,6 +161,7 @@ A.university = () => {
 };
 
 document.addEventListener('click', e => {
+  /* Handle proposal navigation and destructive-action confirmation without inline handlers. */
   const decision = e.target.closest('[data-proposal-decision]');
   if (decision) {
     const open = decision.getAttribute('aria-expanded') === 'false';
@@ -176,6 +187,7 @@ document.addEventListener('click', e => {
   hidden[0].querySelector('input').focus();
 });
 document.addEventListener('change', e => {
+  /* Keep the selected reviewer assignment synchronized as soon as its control changes. */
   const form = e.target.closest('form[data-path$="/score"]');
   if (!form) return;
   const picked = [...form.querySelectorAll('input[type=radio]:checked')];
