@@ -966,11 +966,13 @@ const MEDIA=(()=>{let dbp=null;const open=()=>dbp||(dbp=new Promise((ok,no)=>{tr
   const run=(mode,fn)=>open().then(db=>new Promise((ok,no)=>{const tx=db.transaction('media',mode),st=tx.objectStore('media'),out=fn(st);tx.oncomplete=()=>ok(out&&out.result);tx.onerror=()=>no(tx.error)}));
   return {ok:'indexedDB' in window,put:(k,v)=>run('readwrite',st=>st.put(v,k)),get:k=>run('readonly',st=>st.get(k)),keys:()=>run('readonly',st=>st.getAllKeys()),del:k=>run('readwrite',st=>st.delete(k))}})();
 let mediaChain=Promise.resolve();
-function saveMedia(){if(!MEDIA.ok)return;const items=S.queue.map(q=>[q.cid,{photos:q.photos||[],voice:q.voice||null}]);
-  mediaChain=mediaChain.then(async()=>{for(const [k,v] of items)await MEDIA.put(k,v);const keep=new Set(items.map(x=>x[0]));for(const k of await MEDIA.keys())if(!keep.has(k))await MEDIA.del(k)}).catch(()=>{MEDIA.ok=false;save()})}
+function saveMedia(){if(!MEDIA.ok)return;
+  const keep=new Set(S.queue.map(q=>q.cid));
+  const items=S.queue.filter(q=>!q.media).map(q=>[q.cid,{photos:q.photos||[],voice:q.voice||null}]);
+  mediaChain=mediaChain.then(async()=>{for(const [k,v] of items)await MEDIA.put(k,v);for(const k of await MEDIA.keys())if(!keep.has(k))await MEDIA.del(k)}).catch(()=>{MEDIA.ok=false;save()})}
 const save=()=>{if(MEDIA.ok)saveMedia();
   const cache={...S,apps:[]}; // proposals, reviews and invitation codes stay in memory
-  const slim=MEDIA.ok?{...cache,queue:S.queue.map(q=>({...q,photos:[],voice:null,media:(q.photos||[]).length||q.voice?1:0}))}:cache;
+  const slim=MEDIA.ok?{...cache,queue:S.queue.map(q=>({...q,photos:[],voice:null,media:q.media||(q.photos||[]).length||q.voice?1:0}))}:cache;
   try{localStorage.setItem(STORE,JSON.stringify(slim))}catch{try{localStorage.setItem(STORE,JSON.stringify({...cache,queue:S.queue.map(q=>({...q,photos:[],voice:null,media:1})),entries:[],mineCache:[]}))}catch{}}};
 /* Put the photos back onto waiting reports when the app opens. Syncing waits for this. */
 const mediaReady=(async()=>{if(!MEDIA.ok||!S.queue.some(q=>q.media))return;try{for(const q of S.queue){if(!q.media)continue;const m=await MEDIA.get(q.cid);if(m){q.photos=m.photos||[];q.voice=m.voice||null}delete q.media}}catch{}})();
@@ -1677,17 +1679,12 @@ async function apiSync(manual){
   if(!FIELD_CODE||!U.user||!online()||!S.queue.length||U.syncing)return;U.syncing=true;
   const here=currentScreen()==='field';let sent=0,fix=0,conflicts=0;
   try{
-    /* Older installed versions allowed voice recordings. Keep those recordings on the phone:
-       the worker can play one while fixing the report, but beneficiary audio is never uploaded. */
-    const legacyVoice=S.queue.filter(x=>!x.synced&&x.voice);
-    for(const x of legacyVoice){x.problem=true;x.problemDetail='This recording stays on this phone. Tap the report, play it, and type the story before sending.'}
-    if(legacyVoice.length)save();
-    const todo=S.queue.filter(x=>!x.synced&&!x.voice);
+    const todo=S.queue.filter(x=>!x.synced&&!x.media);
     if(todo.length){const r=await api('POST','/api/field/entries',{entries:todo.slice(0,20).map(({problem,problemDetail,photos,synced,...q})=>({...q,photosPending:(photos||[]).length,photoStart:q.photoStart||0}))});
       const done=new Set([...r.saved,...r.duplicates]),bad=new Set(r.rejected),retry=new Set(r.retry||[]);sent=r.saved.length;fix=r.rejected.length;conflicts=(r.conflicts||[]).length;
       S.queue.forEach(x=>{if(done.has(x.cid)){x.synced=true;x.voice=null;x.problem=false;x.problemDetail=''}else if(bad.has(x.cid)){x.problem=true;x.problemDetail=r.problems?.[x.cid]||''}else if(retry.has(x.cid)){x.problem=false;x.problemDetail=''}});
       S.queue=S.queue.filter(x=>!(x.synced&&!(x.photos||[]).length));S.lastSync=Date.now();save()}
-    for(const x of S.queue.filter(x=>x.synced)){
+    for(const x of S.queue.filter(x=>x.synced&&!x.media)){
       while((x.photos||[]).length){if(!online())throw new Error('offline');const start=x.photoStart||0;
         try{await api('POST',`/api/field/entries/${x.cid}/photos`,{data:x.photos[0],photoId:'p'+start})}catch(e){if(e.status===400||e.status===403||e.status===404){x.photos.shift();x.photoStart=start+1;save();continue}throw e}
         x.photos.shift();x.photoStart=start+1;save();if(here&&!U.rp&&!U.tally){const st=$('#fstatus');if(st)st.outerHTML=statusCard()}}

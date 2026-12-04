@@ -26,7 +26,10 @@ const FL={en:{title:'SR&C Field',online:'Online',offline:'No signal',checking:'C
   date:'What day did it happen?',dateHint:'Today is already chosen. Change it if it was another day.',
   nums:'Count the numbers',numsHint:'Type a number, or tap + to count. Put 0 if there were none.',estimate:'Some of these numbers are guesses',tapCount:'Tap to count',
   photos:'Add photos',photosHint:'You can skip this. Photos are made smaller so they use less data.',addPhoto:'Take or add a photo',addAnother:'Add another photo',photosSent:'photo(s) already sent',shrunk:'made smaller to save data',
-  story:'Tell their story',storyHint:'What happened? What changed for them? Use their words if you can.',legacyVoice:'This recording was made with an older version of the app. It stays on this phone. Play it, type the story below, then save the report.',
+  story:'Tell their story',storyHint:'What happened? What changed for them? Use their words if you can.',
+  record:'Record voice',stopRecording:'Stop recording',recordAgain:'Record again',removeRecording:'Remove recording',
+  recording:'Voice recording',recordingWait:'Preparing recording…',recordingError:'Could not record audio. Check microphone permission or type the story.',
+  recordingHint:'Only record with the speaker’s permission. When the report syncs, the recording is sent to OpenAI for transcription.',
   people:'Who is in the photos or story?',peopleWhy:'Each person must say yes before their photo or story can go on the website.',personName:'Their name',agreed:'They said yes',child:'Under 18',guardian:'Name of the parent or guardian who said yes',addPerson:'+ Add another person',removePerson:'Remove',
   check:'Check and save',checkHint:'Look over your report. Tap “Change” to fix anything.',
   note:'Anything else? (you can skip this)',noteHint:'Anything else the office should know',
@@ -37,7 +40,7 @@ const FL={en:{title:'SR&C Field',online:'Online',offline:'No signal',checking:'C
   editing:'Changing a report',editSent:'When you save, your changes go to a manager to check.',editApproved:'This report is on the website now. When you save, it comes off until a manager checks your changes.',
   sent:'Sent – being checked',onSite:'On the website',notApproved:'Not used',waitingShort:'Not sent yet',needsFix:'Needs fixing',
   errPlace:'Choose where you were.',errPlaceName:'Type the name of the place.',errArea:'Choose what kind of work it was.',errKind:'Choose what you are reporting.',errDate:'Choose the day (it can’t be after today).',errGps:'Save the GPS location before sending this report.',
-  errNum:'Fill in the numbers marked “Must fill in”. Put 0 if there were none.',errStory:'Write their story.',errPeople:'Write the name of each person, and tick that they said yes.',errGuardian:'For anyone under 18, write the parent or guardian’s name.',
+  errNum:'Fill in the numbers marked “Must fill in”. Put 0 if there were none.',errStory:'Write their story or record it.',errPeople:'Write the name of each person, and tick that they said yes.',errGuardian:'For anyone under 18, write the parent or guardian’s name.',
   savedOn:'Saved. Sending to the office now…',savedOff:'Saved on this phone. It will send when you have signal.',savedSignIn:'Saved on this phone. Sign in so it can send.',sentOk:'sent to the office ✓'},
  pij:{title:'SR&C Field',online:'Online',offline:'Nomoa signal',checking:'Lukim…',sim:'Nomoa signal (test)',
   tabNew:'Niu ripot',tabWait:'No go yet',tabSent:'Go finis',
@@ -52,7 +55,8 @@ const FL={en:{title:'SR&C Field',online:'Online',offline:'No signal',checking:'C
   area:'Wanem kaen wok?',areaSet:'Projek nao hem setim.',areaPick:'Pikim wanfala',
   gpsOn:'Lokeson hem seiv',gpsWait:'Lukaotem lokeson…',gpsOff:'No save faendem lokeson.',gpsFallback:'Hem oraet. Bae iumi iusim lokeson blong projek.',gpsKept:'Lokeson hem stap yet',tryAgain:'Traem moa',
   date:'Wanem day nao hem happen?',nums:'Kaontem olketa namba',estimate:'Samfala namba hem gess nomoa',tapCount:'Tapim fo kaontem',
-  photos:'Putim foto',addPhoto:'Tekem foto',addAnother:'Narafala foto',story:'Storim stori blong olketa',storyHint:'Wanem nao happen? Wanem nao hem cheinj?',legacyVoice:'Rekoding ia hem kam long oldfala app. Hem stap long fon nomoa. Pleim, raetem stori daon, then seivim ripot.',
+  photos:'Putim foto',addPhoto:'Tekem foto',addAnother:'Narafala foto',story:'Storim stori blong olketa',storyHint:'Wanem nao happen? Wanem nao hem cheinj?',
+  record:'Rekodim voice',stopRecording:'Stopem rekoding',recordAgain:'Rekodim moa',removeRecording:'Tekemaot rekoding',recording:'Voice rekoding',
   people:'Hu nao stap long foto o stori?',peopleWhy:'Evriwan mas se yes fastaem.',personName:'Nem blong hem',agreed:'Hem se yes',child:'Andanit 18',guardian:'Mami, dadi o gardian wea se yes',addPerson:'+ Narafala man o mere',removePerson:'Tekemaot',
   check:'Lukim an seivim',note:'Eni samting moa?',recordedBy:'Hu nao raetem',you:'iu',reviewNote:'Wanfala manija bae lukim evri ripot fastaem.',
   required:'Mas putim',optional:'Sapos iu laek',save:'Seivim ripot',saveChanges:'Seivim cheinj',done:'Finis',undo:'Tekemaot',
@@ -160,7 +164,8 @@ const newReport=type=>({si:type?'where':'kind',err:'',cid:uid(),ref:'',placeLabe
 function startReport(type){U.rp=newReport(type);const last=(S.myPlaces||[]).find(x=>x.ref?placesFor(type).some(p=>p.id===x.ref):type!=='business');if(last){if(last.ref)U.rp.ref=last.ref;else{U.rp.ref='__other';U.rp.placeLabel=last.name;U.rp.pillar=last.pillar||''}}
  if(U.rp.ref&&U.rp.ref!=='__other')U.rp.pillar=place(U.rp.ref).pillar;render();scrollTo(0,0);locate()}
 /* open a saved report again: one still on this phone, or one already sent */
-function editReport(cid){const q=S.queue.find(x=>x.cid===cid),src=q||myReports().find(x=>x.cid===cid);if(!src)return;
+async function editReport(cid){await mediaReady;const q=S.queue.find(x=>x.cid===cid),src=q||myReports().find(x=>x.cid===cid);if(!src)return;
+ if(q?.media){toast('Could not load the saved attachments. Close and reopen the app to try again.');return}
  const f=newReport(['project','business','story'].includes(kindOf(src.type))?kindOf(src.type):'');let note=String(src.note||'');
  const est=/\n?\n?\(Numbers are estimates\)$/.test(note);note=note.replace(/\n?\n?\(Numbers are estimates\)$/,'');
  let story='';if(src.type==='story'){const i=note.indexOf('\n\nNote: ');story=i<0?note:note.slice(0,i);note=i<0?'':note.slice(i+8)}
@@ -214,7 +219,8 @@ function stepProblem(f,id){
  if(id==='nums')for(const [k,r] of numsFor(f)){const v=f.m[k];if(r&&(v===''||v==null))return ft('errNum')}
  if(id==='check'&&(!f.date||f.date>today()))return ft('errDate');
  if(id==='check'&&f.ref==='__other'&&(f.lat==null||f.lng==null))return ft('errGps');
- if(id==='story'&&!f.story.trim())return ft('errStory');
+ if(id==='story'&&U.rec?.report===f)return ft('stopRecording');
+ if(id==='story'&&!f.story.trim()&&!f.voice)return ft('errStory');
  if(id==='people'){if(f.noPeople&&f.type!=='story')return '';const ppl=f.people.filter(x=>x.name.trim()||x.agreed);if(!ppl.length||ppl.some(x=>!x.name.trim()||!x.agreed))return ft('errPeople');if(ppl.some(x=>x.child&&!String(x.guardian||'').trim()))return ft('errGuardian')}
  return ''}
 const STITLE={kind:'kind',where:'where',date:'date',nums:'nums',story:'story',photos:'photos',people:'people',check:'check'};
@@ -224,8 +230,15 @@ function stepBody(f,id){
  if(id==='where')return placeSelect(f);
  if(id==='date')return `<label class="sr" for="f-date">${ft('date')}</label><input id="f-date" type="date" data-fi="date" value="${f.date}" max="${today()}"><p class="hint">${ft('dateHint')}</p>`;
  if(id==='nums'){const nums=numsFor(f);return `<p class="hint" style="margin:0 0 6px">${ft('numsHint')}</p>${nums.map(([k,r])=>counter(k,r)).join('')}<label class="chk"><input type="checkbox" data-fc="est" ${f.est?'checked':''}>${ft('estimate')}</label>`}
- if(id==='story')return `${f.voice?`<div class="ferr" style="margin-bottom:12px">${esc(ft('legacyVoice'))}</div><audio controls src="${esc(f.voice)}" style="width:100%;margin-bottom:12px"></audio>`:''}<label class="sr" for="f-story">${ft('story')}</label><textarea data-fi="story" id="f-story" rows="7" placeholder="${ft('storyHint')}">${esc(f.story)}</textarea>
-   <p class="hint" style="margin:14px 0 0">Type only what SR&amp;C needs for the story. It stays in SR&amp;C until a reviewer approves it.</p>`;
+ if(id==='story'){
+   const capture=U.rec?.report===f?U.rec:null;
+   const active=capture?.recorder?.state==='recording';
+   return `<label class="sr" for="f-story">${ft('story')}</label><textarea data-fi="story" id="f-story" rows="7" placeholder="${ft('storyHint')}">${esc(f.story)}</textarea>
+   <p class="hint" style="margin:14px 0 8px">${esc(ft('recordingHint'))}</p>
+   ${f.voice&&!capture?`<audio controls src="${esc(f.voice)}" style="width:100%;margin-bottom:8px"></audio>`:''}
+   <button class="bigbtn ${active?'rec':''}" data-f="rec" ${capture&&!active?'disabled':''}>${FICO.story}<span>${ft(active?'stopRecording':capture?'recordingWait':f.voice?'recordAgain':'record')}</span></button>
+   ${f.voice&&!capture?`<button class="ghost" data-f="removevoice">${ft('removeRecording')}</button>`:''}`;
+ }
  if(id==='photos')return `<p class="hint" style="margin:0 0 12px">${ft('photosHint')}</p>${f.oldPhotos?`<p class="muted" style="margin:0 0 8px">${f.oldPhotos} ${ft('photosSent')}</p>`:''}
    ${f.photos.length?`<div class="thumbs">${f.photos.map((p,i)=>`<span><img src="${p}" alt="Photo ${i+1}"><button data-f="rmphoto" data-k="${i}" aria-label="Remove photo">×</button></span>`).join('')}</div>`:''}
    <p class="muted">${f.photos.length+f.oldPhotos} of ${MAX_REPORT_PHOTOS} photos</p>
@@ -247,7 +260,7 @@ function stepBody(f,id){
   ${row(ft('sWhere'),`${esc(p?p.name:f.placeLabel)}<small class="muted" style="display:block;font-weight:400">${esc(P[p?p.pillar:f.pillar]||'')}</small>`,'where')}
   <div class="srow"><div><label for="f-date" class="muted">${ft('sDate')}</label><input id="f-date" type="date" data-fi="date" value="${f.date}" max="${today()}" style="margin-top:4px"></div></div>
   ${nums.length?row(ft('sNums'),nums.filter(([k])=>f.m[k]!==''&&f.m[k]!=null).map(([k])=>`${fmt(+f.m[k])} ${esc((COUNTERS[k]||k).toLowerCase())}`).join('<br>')||ft('none'),'nums'):''}
-  ${f.type==='story'?row(ft('sStory'),esc(f.story.trim().slice(0,90))+(f.story.trim().length>90?'…':''),'story'):''}
+  ${f.type==='story'?row(ft('sStory'),f.voice?ft('recording'):esc(f.story.trim().slice(0,90))+(f.story.trim().length>90?'…':''),'story'):''}
   ${row(ft('sPhotos'),String(f.photos.length+(f.oldPhotos||0)||ft('none')),'photos')}
   ${needPeople(f)?row(ft('sPeople'),f.noPeople&&f.type!=='story'?'No people in the photos':ppl.map(x=>esc(x.name)+(x.agreed?' ✓':'')).join(', ')||ft('none'),'people'):''}</div>
   <label for="f-note">${ft('note')}</label><textarea id="f-note" data-fi="note" rows="2" placeholder="${ft('noteHint')}">${esc(f.note)}</textarea>
@@ -261,7 +274,7 @@ function wizard(f){
  <section class="fcard fstep" id="sec-${f.si}"><h1 class="fstep-t">${f.si==='where'?({project:'Which project?',business:'Which business?',story:'Where did it happen?'}[f.type]||ft('where')):ft(STITLE[f.si])}${f.si==='photos'?` ${tag(false)}`:''}</h1>
  <p id="ferr2" role="alert" class="ferr">${f.err?'⚠ '+esc(f.err):''}</p>${stepBody(f,f.si)}</section>
  <div class="savebar"><button class="ghost" data-f="${i?'prev':'cancel'}">${i?'‹ '+ft('back'):ft('cancel')}</button>${last?`<button data-f="save">✓ ${f.edit?ft('saveChanges'):ft('save')}</button>`:f.si==='kind'&&!f.type?'':`<button data-f="next">${ft('next')} ›</button>`}</div>`}
-function goStep(id){const f=U.rp;f.si=id;f.err='';render();scrollTo(0,0);setTimeout(()=>{const el=document.querySelector('.fstep input:not([type=checkbox]):not([hidden]),.fstep textarea');if(el&&!el.value&&f.si!=='date')el.focus({preventScroll:true})},60)}
+function goStep(id){const f=U.rp;if(U.rec?.report===f){toast(ft('stopRecording'));return}f.si=id;f.err='';render();scrollTo(0,0);setTimeout(()=>{const el=document.querySelector('.fstep input:not([type=checkbox]):not([hidden]),.fstep textarea');if(el&&!el.value&&f.si!=='date')el.focus({preventScroll:true})},60)}
 function nextStep(){const f=U.rp,steps=STEPS(f),i=steps.indexOf(f.si),msg=stepProblem(f,f.si);
  if(msg){f.err=msg;const e=$('#ferr2');if(e){e.textContent='⚠ '+msg;e.scrollIntoView({block:'center',behavior:'smooth'})}return}
  goStep(steps[Math.min(i+1,steps.length-1)])}
@@ -282,7 +295,7 @@ function saveReport(){const f=U.rp;
  const mp=p?{ref:p.id}:{name:label,pillar};S.myPlaces=[mp,...(S.myPlaces||[]).filter(x=>mp.ref?x.ref!==mp.ref:x.name!==mp.name)].slice(0,6);
  const story=f.story.trim(),note=[story,f.note.trim()?(story?'Note: ':'')+f.note.trim():'',f.est?'(Numbers are estimates)':''].filter(Boolean).join('\n\n');
  const ppl=people.map(x=>({name:x.name.trim(),agreed:!!x.agreed,child:!!x.child,guardian:x.child?String(x.guardian||'').trim():''}));
- const rec={form:2,cid:f.cid,ref:p?p.id:null,placeLabel:label,pillar,type:serverType,activities:[serverType,...(f.photos.length||f.oldPhotos?['photo']:[])],date:f.date,m,note,photos:f.photos,story:f.type==='story',
+ const rec={form:2,cid:f.cid,ref:p?p.id:null,placeLabel:label,pillar,type:serverType,activities:[serverType,...(f.photos.length||f.oldPhotos?['photo']:[])],date:f.date,m,note,photos:f.photos,voice:f.type==='story'?f.voice:null,story:f.type==='story',
   people:ppl,consentBy:ppl.map(x=>x.name).join(', '),child:ppl.some(x=>x.child),guardian:ppl.filter(x=>x.child).map(x=>x.guardian).join(', '),
   by:U.user||'You (field app)',lat,lng,approx,mine:true,saved:Date.now(),noPeople,baseVersion:f.baseVersion||null};
  if(f.edit==='sent'){rec.edit=true;rec.photoStart=f.oldPhotos;rec.oldPhotos=f.oldPhotos}
@@ -293,7 +306,60 @@ async function compress(file){const img=await createImageBitmap(file);const k=Ma
 /* re-render the report without losing scroll position or the keyboard */
 function refreshF(){const y=scrollY,a=document.activeElement?.id;render();scrollTo(0,y);if(a)document.getElementById(a)?.focus()}
 
+function releaseRecording(capture){
+ clearTimeout(capture.timer);
+ capture.stream?.getTracks().forEach(track=>track.stop());
+}
+function cancelRecording(){
+ const capture=U.rec;
+ if(!capture)return;
+ U.rec=null;
+ if(capture.recorder?.state==='recording')capture.recorder.stop();
+ releaseRecording(capture);
+}
+async function recordStory(report){
+ if(U.rec){
+   if(U.rec.report===report&&U.rec.recorder?.state==='recording'){
+     U.rec.recorder.stop();
+     refreshF();
+   }
+   return;
+ }
+ const capture={report};
+ U.rec=capture;
+ refreshF();
+ const finish=(voice)=>{
+   releaseRecording(capture);
+   if(U.rec!==capture)return;
+   U.rec=null;
+   if(U.rp!==report)return;
+   if(voice){report.voice=voice;report.err=''}else toast(ft('recordingError'));
+   refreshF();
+ };
+ try{
+   capture.stream=await navigator.mediaDevices.getUserMedia({audio:true});
+   if(U.rec!==capture||U.rp!==report){releaseRecording(capture);return}
+   const recorder=capture.recorder=new MediaRecorder(capture.stream,{audioBitsPerSecond:16000});
+   const chunks=[];
+   recorder.ondataavailable=event=>{if(event.data.size)chunks.push(event.data)};
+   recorder.onerror=()=>finish(null);
+   recorder.onstop=()=>{
+     releaseRecording(capture);
+     if(U.rec!==capture)return;
+     if(!chunks.length){finish(null);return}
+     const reader=new FileReader();
+     reader.onload=()=>finish(reader.result);
+     reader.onerror=()=>finish(null);
+     reader.readAsDataURL(new Blob(chunks,{type:chunks.find(chunk=>chunk.type)?.type||recorder.mimeType}));
+   };
+   recorder.start();
+   capture.timer=setTimeout(()=>{if(recorder.state==='recording')recorder.stop()},90000);
+   refreshF();
+ }catch{finish(null)}
+}
+
 document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-f]');if(!b)return;const a=b.dataset.f,k=b.dataset.k,f=U.rp;
+ if(['home','ftab','cancel','signoutYes','new','edit'].includes(a))cancelRecording();
  const F={
   home(){ev.preventDefault();U.rp=null;U.ftab='new';render()},ftab(){U.ftab=k;U.rp=null;render();scrollTo(0,0)},
   next(){nextStep()},prev(){const st=STEPS(f);goStep(st[Math.max(0,st.indexOf(f.si)-1)])},goto(){goStep(k)},ping(){U.net='checking';paintNet();checkNet()},lang(){U.lang=U.lang==='en'?'pij':'en';f?refreshF():render()},
@@ -313,6 +379,8 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-f]
   rmphoto(){f.photos.splice(+k,1);refreshF()},
   addperson(){f.people.push({name:'',agreed:false,child:false,guardian:''});refreshF();setTimeout(()=>document.getElementById('pp-'+(f.people.length-1))?.focus(),50)},
   rmperson(){f.people.splice(+k,1);refreshF()},
+  rec(){return recordStory(f)},
+  removevoice(){f.voice=null;refreshF()},
   cancel(){U.rp=null;U.tally=null;render();scrollTo(0,0)},
   save(){saveReport()},
  };

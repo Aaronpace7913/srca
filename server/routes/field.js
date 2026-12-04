@@ -34,9 +34,11 @@ router.post('/entries', requireStaff, wrap(async (req, res) => {
       continue;
     }
     // Photos can arrive with the report or after it (photosPending: uploaded in the background).
-    // Voice recordings are deliberately not accepted: beneficiary audio can contain personal and
-    // biometric information, and the project brief prohibits sending beneficiary PII to AI.
-    if (e.voice) { rejected.push(e.cid); problems[e.cid] = 'Voice recordings are not accepted. Type the story so it stays inside SR&C.'; continue; }
+    if (e.voice && e.type !== 'story') {
+      rejected.push(e.cid);
+      problems[e.cid] = 'Voice recordings can only be added to story reports.';
+      continue;
+    }
     const hasMedia = (e.photos || []).length || e.oldPhotos || +e.photosPending > 0 || e.type === 'story';
     const people = consentPeople(e);
     // Photos of places or things (no people shown) don't need anyone's consent; stories always do.
@@ -53,7 +55,29 @@ router.post('/entries', requireStaff, wrap(async (req, res) => {
         continue;
       }
       if ((NEEDS[e.type] || []).some(k => num((e.m || {})[k]) == null)) { rejected.push(e.cid); continue; }
-      if (e.type === 'story' && !clean(e.note)) { rejected.push(e.cid); continue; }
+      if (e.type === 'story' && !clean(e.note) && !e.voice) { rejected.push(e.cid); continue; }
+    }
+    if (e.type === 'story' && e.voice) {
+      const [existing] = await q('SELECT recorded_by FROM field_entry WHERE client_id=$1', [e.cid]);
+      if (existing && !e.edit) { duplicates.push(e.cid); continue; }
+      if (e.edit && (!existing || (existing.recorded_by !== req.session.staff.id && !['editor', 'admin'].includes(req.session.staff.role)))) {
+        rejected.push(e.cid);
+        continue;
+      }
+      try {
+        const transcript = await transcribeStory(e.voice);
+        const note = clean(e.note, 4000);
+        e.note = clean(transcript + (note ? '\n\nNote: ' + note : ''), 4000);
+      } catch (error) {
+        if (error.recordingProblem) {
+          rejected.push(e.cid);
+          problems[e.cid] = 'Could not read the recording. Record again, or remove the recording and type the story.';
+        } else {
+          retry.push(e.cid);
+          console.warn('Field story transcription unavailable', error.code || error.name);
+        }
+        continue;
+      }
     }
     e._people = people; e._noPeople = noPeople;
     const result = await tx(async t => {
@@ -84,6 +108,33 @@ router.post('/entries', requireStaff, wrap(async (req, res) => {
   if (conflicts.length) await audit(req, 'Field report edit conflict', `${conflicts.length} report(s) were changed by two people; both versions kept for review`);
   res.json({ saved, duplicates, rejected, retry, problems, conflicts });
 }));
+
+async function transcribeStory(voice) {
+  const audio = /^data:([^;,]*)(?:;[^;,]*)*;base64,([A-Za-z0-9+/]+={0,2})$/i.exec(String(voice));
+  const bytes = audio ? Buffer.from(audio[2], 'base64') : Buffer.alloc(0);
+  const type = audio?.[1].toLowerCase();
+  const knownFormats = /^(?:audio|video)\/(webm|mp4|ogg|wav|mpeg|x-m4a|m4a)$/;
+  // Some iPhone recordings arrive with a generic MIME type. Identify MP4 from its file header.
+  const isMp4 = bytes.length >= 12 && bytes.toString('ascii', 4, 8) === 'ftyp';
+  const format = isMp4 ? 'mp4' : knownFormats.exec(type)?.[1];
+  const recordingError = () => Object.assign(new Error('Unreadable recording'), { recordingProblem: true });
+  if (!bytes.length || !format) throw recordingError();
+  const extension = { mpeg: 'mp3', 'x-m4a': 'm4a' }[format] || format;
+  const key = process.env.OPENAI_API_KEY;
+  if (!key) throw Object.assign(new Error('Transcription not configured'), { code: 'missing_api_key' });
+  const body = new FormData();
+  body.set('model', process.env.OPENAI_TRANSCRIPTION_MODEL || 'gpt-transcribe');
+  body.set('file', new Blob([bytes], { type: isMp4 ? 'audio/mp4' : type }), 'story.' + extension);
+  const response = await fetch('https://api.openai.com/v1/audio/transcriptions', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + key }, body, signal: AbortSignal.timeout(20000),
+  });
+  if (!response.ok) {
+    throw Object.assign(new Error('Transcription request failed'), { code: 'http_' + response.status });
+  }
+  const transcript = clean((await response.json()).text, 4000);
+  if (!transcript) throw recordingError();
+  return transcript;
+}
 
 // Change a report that already synced. Allowed for the person who wrote it, or an editor/admin.
 // The edit goes back to "pending" so a reviewer checks it before the public numbers change.

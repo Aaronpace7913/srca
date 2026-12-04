@@ -129,9 +129,37 @@ const ok = m => console.log('  ✓', m);
   r = await admin('POST', '/api/field/entries', { entries: [{ ...base, cid: crypto.randomUUID(), type: 'story', note: 'A story', people: [{ name: 'Mary K.', agreed: false }] }] });
   assert.equal(r.body.rejected.length, 1); ok('story is rejected unless every person shown agreed');
   const voiceCid = crypto.randomUUID();
-  r = await admin('POST', '/api/field/entries', { entries: [{ ...base, cid: voiceCid, type: 'story', voice: 'data:audio/webm;base64,AAAA', people: [{ name: 'Mary K.', agreed: true }] }] });
-  assert.deepEqual(r.body.rejected, [voiceCid]); assert.match(r.body.problems[voiceCid], /not accepted/);
-  ok('beneficiary voice recordings are never sent to an AI service');
+  const voice = { ...base, cid: voiceCid, type: 'story', voice: 'data:audio/webm;base64,AAAA', people: [{ name: 'Mary K.', agreed: true }] };
+  const ordinary = { ...base, cid: crypto.randomUUID(), type: 'visit' };
+  const realFetch = global.fetch, previousKey = process.env.OPENAI_API_KEY;
+  let transcriptionCalls = 0, unavailable = true;
+  process.env.OPENAI_API_KEY = 'synthetic-test-key';
+  global.fetch = async (url, options) => {
+    if (url !== 'https://api.openai.com/v1/audio/transcriptions') return realFetch(url, options);
+    transcriptionCalls++;
+    return unavailable ? new Response(null, { status: 503 }) : Response.json({ text: 'A recorded story.' });
+  };
+  try {
+    r = await admin('POST', '/api/field/entries', { entries: [{ ...voice, people: [] }] });
+    assert.deepEqual(r.body.rejected, [voiceCid]);
+    assert.equal(transcriptionCalls, 0);
+    r = await admin('POST', '/api/field/entries', { entries: [voice, ordinary] });
+    assert.deepEqual(r.body.retry, [voiceCid]);
+    assert.deepEqual(r.body.saved, [ordinary.cid]);
+    unavailable = false;
+    r = await admin('POST', '/api/field/entries', { entries: [voice] });
+    assert.deepEqual(r.body.saved, [voiceCid]);
+    r = await admin('POST', '/api/field/entries', { entries: [voice] });
+    assert.deepEqual(r.body.duplicates, [voiceCid]);
+    assert.equal(transcriptionCalls, 2);
+    r = await admin('GET', '/api/field/mine');
+    assert.equal(r.body.find(e => e.cid === voiceCid).note, 'A recorded story.');
+  } finally {
+    global.fetch = realFetch;
+    if (previousKey === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = previousKey;
+  }
+  ok('offline voice reports require consent, retry independently, and save the transcript once');
   const sc = crypto.randomUUID(), two = [{ name: 'Mary K.', agreed: true }, { name: 'Ben K.', agreed: true, child: true, guardian: 'Mary K.' }];
   r = await admin('POST', '/api/field/entries', { entries: [{ ...base, cid: sc, type: 'story', note: 'Mary and Ben now have clean water.', photos: Array(10).fill(tinyJpeg), people: two }] });
   assert.deepEqual(r.body.saved, [sc]);
