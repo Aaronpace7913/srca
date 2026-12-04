@@ -119,11 +119,16 @@ const looksSpammy = t => /click here|crypto|viagra|casino|https?:\/\//i.test(t);
 router.post('/inquiries', formLimit, wrap(async (req, res) => {
   const b = req.body || {};
   const email = clean(b.email, 200).toLowerCase(), name = clean(b.name, 200), message = clean(b.message, 5000);
-  const type = TYPES.includes(b.type) ? b.type : 'other';
-  if (!name || !isEmail(email) || !message) return res.status(400).json({ error: 'Please add your name, a valid email and a message.' });
-  if (!b.consent) return res.status(400).json({ error: 'Please tick the box so we can reply to you.' });
-  const pillars = (Array.isArray(b.pillars) ? b.pillars : []).filter(p => ['education', 'needs', 'jobs'].includes(p));
-  const support = (Array.isArray(b.support) ? b.support : []).filter(s => SUPPORT.includes(s));
+  const type = TYPES.includes(b.type) ? b.type : null;
+  if (!type || !name || !isEmail(email) || !message) return res.status(400).json({ error: 'Please add the inquiry type, your name, a valid email and a message.' });
+  if (b.consent !== true) return res.status(400).json({ error: 'Please tick the box so we can reply to you.' });
+  const pillars = [...new Set((Array.isArray(b.pillars) ? b.pillars : []).filter(p => ['education', 'needs', 'jobs'].includes(p)))];
+  const support = [...new Set((Array.isArray(b.support) ? b.support : []).filter(s => SUPPORT.includes(s)))];
+  const country = clean(b.country, 100), organization = clean(b.org, 200), giving = clean(b.giving, 50), university = clean(b.university, 200);
+  if (!country || !pillars.length || !support.length) return res.status(400).json({ error: 'Choose your location, at least one area of interest, and at least one type of support.' });
+  if (['funder', 'university', 'business'].includes(type) && !organization) return res.status(400).json({ error: 'Add your organization and role.' });
+  if (['donor', 'funder'].includes(type) && !giving) return res.status(400).json({ error: 'Choose a giving range.' });
+  if (type === 'university' && !university) return res.status(400).json({ error: 'Add your university and program.' });
   const token = crypto.randomBytes(24).toString('base64url');
   // More spam checks: a form sent faster than a person can type, the same message twice, or one
   // email sending many messages in a day is quietly accepted but not stored again.
@@ -144,11 +149,12 @@ router.post('/inquiries', formLimit, wrap(async (req, res) => {
     const [c] = await t(`INSERT INTO contact (email, full_name, phone, organization, country, newsletter)
       VALUES ($1,$2,$3,$4,$5,$6)
       ON CONFLICT (email) DO UPDATE SET full_name=EXCLUDED.full_name,
-        phone=COALESCE(NULLIF(EXCLUDED.phone,''),contact.phone), organization=COALESCE(NULLIF(EXCLUDED.organization,''),contact.organization)
-      RETURNING contact_id`, [email, name, clean(b.phone, 50), clean(b.org, 200), clean(b.country, 100), !!b.newsletter]);
+        phone=COALESCE(NULLIF(EXCLUDED.phone,''),contact.phone), organization=COALESCE(NULLIF(EXCLUDED.organization,''),contact.organization),
+        newsletter=contact.newsletter OR EXCLUDED.newsletter
+      RETURNING contact_id`, [email, name, clean(b.phone, 50), organization, country, b.newsletter === true]);
     const [i] = await t(`INSERT INTO inquiry (contact_id, inquiry_type, giving_range, university_program, source_page, is_spam, access_token)
       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING inquiry_id`,
-      [c.contact_id, type, clean(b.giving, 50) || null, clean(b.university, 200) || null, clean(b.source, 50) || '#contact', spam, token]);
+      [c.contact_id, type, giving || null, university || null, clean(b.source, 50) || '#contact', spam, token]);
     for (const p of pillars) await t('INSERT INTO inquiry_pillar (inquiry_id, pillar_id) SELECT $1, pillar_id FROM pillar WHERE code=$2', [i.inquiry_id, p]);
     for (const s of support) await t('INSERT INTO inquiry_support (inquiry_id, support_type) VALUES ($1,$2)', [i.inquiry_id, s]);
     await t('INSERT INTO inquiry_message (inquiry_id, body) VALUES ($1,$2)', [i.inquiry_id, message]);

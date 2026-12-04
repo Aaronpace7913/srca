@@ -53,7 +53,7 @@ Express renders the EJS shell and its screen partials for each website route, in
 
 **In API mode today:** public results, the inquiry form, the donor conversation link, staff sign-in with MFA, the field app sync, report approval, the CRM (status, owner, replies, notes, CSV export), site-content lists, mission publishing, the audit log, university applications, and the live exchange rate.
 
-**Still demo-only (next steps):** the consent tab's withdraw button (the API endpoint exists), university scoring and milestone release, AI tools, and removing items from the site-content lists.
+**Implemented staff workflows:** consent withdrawal, university scoring and milestone release, AI-assisted inquiry triage/reply drafts, source-linked donor-update drafts, and draft/review/publish site-content changes. AI output is always a draft or suggestion; staff explicitly approve any action that can affect an external audience.
 
 ## Environment variables (set in Elastic Beanstalk → Configuration → Environment properties)
 
@@ -96,9 +96,11 @@ named `OPENAI_API_KEY`. For local testing, supply it in the shell before
 `gpt-5-mini` (the default). Set `OPENAI_MODEL` to a compatible Responses API
 reasoning model if needed.
 
-The chatbot sends only the submitted question and fixed instructions. It has no
-access to staff records and does not save chat history in PostgreSQL. Staff can
-continue using the other tools if the key is missing or OpenAI is unavailable.
+The chatbot sends the submitted question and fixed instructions. Staff should keep private information out of it.
+Inquiry triage computes signals locally and sends only those signals, the submitted category, and staff role and workload counts.
+Reply drafting sends the inquiry category and uses placeholders for the recipient and answer. Donor-update drafting sends approved dates, registered project names, pillars, and public numeric
+metrics, never field notes, beneficiary names, consent records, or photos. Requests set `store:false`.
+Staff can continue using deterministic templates if the key is missing or OpenAI is unavailable.
 
 ## First deploy on AWS
 
@@ -120,6 +122,6 @@ It uploads the new version to Elastic Beanstalk, waits until the site is healthy
 
 - Passwords are hashed with bcrypt. Staff must set up MFA at first sign-in. Login attempts are rate-limited.
 - Sessions are stored in PostgreSQL and use httpOnly cookies (secure when deployed).
-- Roles: viewer (read), editor (approve, reply, publish), admin (also CSV export). Every change and export is written to `audit_log`.
+- Roles: field (field app only), viewer (read and prepare drafts), editor (approve, reply, publish), admin (accounts, backups, and CSV export). Every change and export is written to `audit_log`.
 - Public API returns only approved reports; photos and stories need active consent (and a guardian for a child).
 - Helmet security headers and a strict content security policy. Only the website files are served, never the server code or database scripts.

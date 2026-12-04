@@ -1130,7 +1130,7 @@ function rememberAdminTab(){
  document.cookie=`srca-admin-tab=${U.tab}; Path=/; Max-Age=2592000; SameSite=Lax${location.protocol==='https:'?'; Secure':''}`;
 }
 U.tab=adminLandingTab();
-{const tk=new URLSearchParams(location.search).get('ticket');if(tk){U.tab='inbox';U.open=tk}}
+{const params=new URLSearchParams(location.search),tk=params.get('ticket'),report=params.get('report');if(tk){U.tab='inbox';U.open=tk}if(report){U.tab='review';U.openReport=report}}
 /* ============ PHOTO REEL ============ */
 /* Moves one photo along every few seconds with a slow, eased glide. Touching or using the arrows
    pauses it briefly; it carries on by itself afterwards. */
@@ -1589,7 +1589,7 @@ function replaceQueueContents(container,html){
 }
 const reloadConsents=async()=>{[S.consents]=await Promise.all([api('GET','/api/admin/consents'),reloadReports()])};
 const reloadApps=async()=>{S.apps=await api('GET','/api/admin/applications')};
-const RELOAD={sendMail:reloadInquiries,tkTake:reloadInquiries,tkLetGo:reloadInquiries,note:reloadInquiries,spam:reloadInquiries,accept:reloadInquiries,
+const RELOAD={sendMail:reloadInquiries,tkTake:reloadInquiries,tkLetGo:reloadInquiries,note:reloadInquiries,spam:reloadInquiries,applyTriage:reloadInquiries,
   closeQ:reloadInquiries,reopenQ:reloadInquiries,status:reloadInquiries,owner:reloadInquiries,
   approve:reloadReports,reject:reloadReports,unreview:reloadReports,keep:reloadReports,rstatus:reloadReports,withdraw:reloadConsents,proposal:reloadApps};
 const refreshAfter=async a=>{if(!U.api||!RELOAD[a]||!U.user)return refresh();try{await RELOAD[a]()}catch(e){toast(e.message)}render()};
@@ -1749,7 +1749,8 @@ document.addEventListener('submit',async ev=>{if(!U.api)return;const f=ev.target
     if(kind==='mfa'){let r;try{r=await api('POST','/api/auth/mfa',{code:fd.get('code'),trust:!!fd.get('trust')})}catch(e){const er=f.querySelector('#ferr');if(er){er.textContent=e.message;return}throw e}
       afterCheck(r);return}
     if(kind==='inquiry'){const err=$('#ferr');if(!fd.get('consent')){err.textContent='Please tick the box so we can reply to you.';return}
-      const r=await api('POST','/api/public/inquiries',{type:fd.get('type'),name:fd.get('name'),email:fd.get('email'),message:fd.get('message'),phone:fd.get('phone'),org:fd.get('org'),country:fd.get('country'),giving:fd.get('giving'),university:fd.get('university'),pillars:fd.getAll('pillars'),support:fd.getAll('support'),consent:true,hp:fd.get('hp'),typedMs:U.formStart?Date.now()-U.formStart:null,source:U.prefill?'#involved':'#contact'});
+      const type=fd.get('type');
+      const r=await api('POST','/api/public/inquiries',{type,name:fd.get('name'),email:fd.get('email'),message:fd.get('message'),phone:fd.get('phone'),org:fd.get('org'),country:fd.get('country'),giving:['donor','funder'].includes(type)?fd.get('giving'):null,university:type==='university'?fd.get('university'):null,pillars:fd.getAll('pillars'),support:fd.getAll('support'),newsletter:fd.has('newsletter'),consent:true,hp:fd.get('hp'),typedMs:U.formStart?Date.now()-U.formStart:null,source:U.prefill?'#involved':'#contact'});
       U.token=r.token;U.conv=null;U.lastOwner='';U.lastReply=`Your private conversation link:\n${location.origin}/conversation?c=${encodeURIComponent(r.token)}`;U.prefill='';U.formStart=0;navigate('thanks')}
     if(kind==='donorReply'){const t=String(fd.get('text')||'').trim();if(!t)return;const btn=f.querySelector('button');btn.disabled=true;try{await api('POST','/api/public/conversation/'+encodeURIComponent(U.token),{text:t});f.reset();await loadConv();const th=$('#convthread');if(th)th.scrollTop=th.scrollHeight}finally{btn.disabled=false}}
     if(kind==='addStaff'){const er=f.querySelector('#serr');try{await api('POST','/api/admin/staff',{name:fd.get('name'),email:fd.get('email'),role:fd.get('role'),password:fd.get('password')})}catch(e){er.textContent=e.message;return}
@@ -1855,7 +1856,8 @@ document.addEventListener('click',async ev=>{if(!U.api)return;const b=ev.target.
       finally{b.disabled=false;b.textContent=old}},
     note:()=>{const t=$('#note').value.trim();return t&&api('POST',`/api/admin/inquiries/${i}/notes`,{text:t})},
     spam:()=>api('PATCH',`/api/admin/inquiries/${i}`,{status:'Closed',spam:true}),
-    accept:()=>{const x=S.inquiries.find(z=>z.id===i),t=triage(x);return api('PATCH',`/api/admin/inquiries/${i}`,{type:t.type,...(STAFF_IDS[t.owner]?{owner:STAFF_IDS[t.owner]}:{}),...(t.spam?{status:'Closed',spam:true}:{})}).then(()=>toast('AI suggestion used'))},
+    aiTriage:async()=>{const t=await api('POST',`/api/admin/inquiries/${i}/triage`,{});(U.aiTriage||={})[i]=t;render();toast('Suggestion ready for your review')},
+    applyTriage:()=>{const t=(U.aiTriage||{})[i];if(!t)return;return api('PATCH',`/api/admin/inquiries/${i}`,{type:t.type,...(t.pillar?{pillar:t.pillar}:{}),...(t.ownerId?{owner:t.ownerId}:{}),...(t.spam?{status:'Closed',spam:true}:{}),aiSuggestion:t}).then(()=>{delete U.aiTriage[i];toast('Reviewed suggestion applied')})},
     withdraw:()=>api('POST',`/api/admin/consent/${i}/withdraw`).then(()=>toast('Consent withdrawn — removed from the public site')),
     csv:()=>{location.href='/api/admin/inquiries.csv'},
     logout:()=>api('POST','/api/auth/logout').then(()=>{U.user=null;U.role=null;U.siteHistory=null;U.metrics=null;U.budget=null;S.apps=[];U.uview=null;U.editProposalReview=null;try{localStorage.removeItem(WHO)}catch{};U.step=null;U.signin=null;U.team=null;U.codesShown=null}),
