@@ -26,7 +26,7 @@ const FL={en:{title:'SR&C Field',online:'Online',offline:'No signal',checking:'C
   date:'What day did it happen?',dateHint:'Today is already chosen. Change it if it was another day.',
   nums:'Count the numbers',numsHint:'Type a number, or tap + to count. Put 0 if there were none.',estimate:'Some of these numbers are guesses',tapCount:'Tap to count',
   photos:'Add photos',photosHint:'You can skip this. Photos are made smaller so they use less data.',addPhoto:'Take or add a photo',addAnother:'Add another photo',photosSent:'photo(s) already sent',shrunk:'made smaller to save data',
-  story:'Tell their story',storyHint:'What happened? What changed for them? Use their words if you can.',
+  story:'Tell their story',storyHint:'What happened? What changed for them? Use their words if you can.',legacyVoice:'This recording was made with an older version of the app. It stays on this phone. Play it, type the story below, then save the report.',
   people:'Who is in the photos or story?',peopleWhy:'Each person must say yes before their photo or story can go on the website.',personName:'Their name',agreed:'They said yes',child:'Under 18',guardian:'Name of the parent or guardian who said yes',addPerson:'+ Add another person',removePerson:'Remove',
   check:'Check and save',checkHint:'Look over your report. Tap “Change” to fix anything.',
   note:'Anything else? (you can skip this)',noteHint:'Anything else the office should know',
@@ -52,7 +52,7 @@ const FL={en:{title:'SR&C Field',online:'Online',offline:'No signal',checking:'C
   area:'Wanem kaen wok?',areaSet:'Projek nao hem setim.',areaPick:'Pikim wanfala',
   gpsOn:'Lokeson hem seiv',gpsWait:'Lukaotem lokeson…',gpsOff:'No save faendem lokeson.',gpsFallback:'Hem oraet. Bae iumi iusim lokeson blong projek.',gpsKept:'Lokeson hem stap yet',tryAgain:'Traem moa',
   date:'Wanem day nao hem happen?',nums:'Kaontem olketa namba',estimate:'Samfala namba hem gess nomoa',tapCount:'Tapim fo kaontem',
-  photos:'Putim foto',addPhoto:'Tekem foto',addAnother:'Narafala foto',story:'Storim stori blong olketa',storyHint:'Wanem nao happen? Wanem nao hem cheinj?',
+  photos:'Putim foto',addPhoto:'Tekem foto',addAnother:'Narafala foto',story:'Storim stori blong olketa',storyHint:'Wanem nao happen? Wanem nao hem cheinj?',legacyVoice:'Rekoding ia hem kam long oldfala app. Hem stap long fon nomoa. Pleim, raetem stori daon, then seivim ripot.',
   people:'Hu nao stap long foto o stori?',peopleWhy:'Evriwan mas se yes fastaem.',personName:'Nem blong hem',agreed:'Hem se yes',child:'Andanit 18',guardian:'Mami, dadi o gardian wea se yes',addPerson:'+ Narafala man o mere',removePerson:'Tekemaot',
   check:'Lukim an seivim',note:'Eni samting moa?',recordedBy:'Hu nao raetem',you:'iu',reviewNote:'Wanfala manija bae lukim evri ripot fastaem.',
   required:'Mas putim',optional:'Sapos iu laek',save:'Seivim ripot',saveChanges:'Seivim cheinj',done:'Finis',undo:'Tekemaot',
@@ -156,7 +156,7 @@ function sentTab(){const list=sentReports().map(e=>({...e,_s:e.status}));
  ${list.length?reportList(list):`<p class="fempty">${ft('sentNone')}</p>`}`}
 
 /* ---------- the report ---------- */
-const newReport=type=>({si:type?'where':'kind',err:'',cid:uid(),ref:'',placeLabel:'',pillar:'',type:type||'',date:today(),m:{},est:false,photos:[],oldPhotos:0,story:'',note:'',people:[],lat:null,lng:null,acc:null,gps:'wait',edit:null});
+const newReport=type=>({si:type?'where':'kind',err:'',cid:uid(),ref:'',placeLabel:'',pillar:'',type:type||'',date:today(),m:{},est:false,photos:[],oldPhotos:0,voice:null,story:'',note:'',people:[],lat:null,lng:null,acc:null,gps:'wait',edit:null});
 function startReport(type){U.rp=newReport(type);const last=(S.myPlaces||[]).find(x=>x.ref?placesFor(type).some(p=>p.id===x.ref):type!=='business');if(last){if(last.ref)U.rp.ref=last.ref;else{U.rp.ref='__other';U.rp.placeLabel=last.name;U.rp.pillar=last.pillar||''}}
  if(U.rp.ref&&U.rp.ref!=='__other')U.rp.pillar=place(U.rp.ref).pillar;render();scrollTo(0,0);locate()}
 /* open a saved report again: one still on this phone, or one already sent */
@@ -167,10 +167,10 @@ function editReport(cid){const q=S.queue.find(x=>x.cid===cid),src=q||myReports()
  const people=src.people&&src.people.length?src.people.map(p=>({...p})):src.consentBy?[{name:src.consentBy,agreed:true,child:!!src.child,guardian:src.guardian||''}]:[];
  Object.assign(f,{cid,ref:src.ref||(src.placeLabel?'__other':''),placeLabel:src.ref?'':(src.placeLabel||''),pillar:src.pillar||'',m:{...(src.m||{})},est,story,note,people,
   lat:src.lat??null,lng:src.lng??null,approx:!!src.approx,gps:src.lat!=null?'kept':'off',date:src.date||today(),
-  photos:q?[...(q.photos||[])]:[],oldPhotos:q?(q.photoStart||0):(src.photoCount||(src.photos||[]).length||0),
+  photos:q?[...(q.photos||[])]:[],oldPhotos:q?(q.photoStart||0):(src.photoCount||(src.photos||[]).length||0),voice:q?.voice||null,
   edit:q?(q.edit?'sent':'queue'):'sent',wasStatus:q?null:src.status,noPeople:!!src.noPeople||(!!src.consentBy&&/^No people shown/.test(src.consentBy)),baseVersion:q?q.baseVersion||null:src.version||null});
  if(f.noPeople)f.people=[];
- f.err=q?.problemDetail||'';f.si='check';U.rp=f;render();scrollTo(0,0)}
+ f.err=q?.problemDetail||'';f.si=q?.voice&&src.type==='story'&&!story?'story':'check';U.rp=f;render();scrollTo(0,0)}
 function locate(){const f=U.rp;if(!f)return;f.gps='wait';paintGps();if(!navigator.geolocation){f.gps='off';return paintGps()}
  try{navigator.geolocation.getCurrentPosition(p=>{if(U.rp!==f)return;f.lat=+p.coords.latitude.toFixed(5);f.lng=+p.coords.longitude.toFixed(5);f.acc=Math.round(p.coords.accuracy);f.approx=false;f.gps='on';paintGps()},
   ()=>{if(U.rp===f){f.gps='off';paintGps()}},{timeout:15000,maximumAge:300000,enableHighAccuracy:true})}catch{f.gps='off';paintGps()}}
@@ -224,7 +224,7 @@ function stepBody(f,id){
  if(id==='where')return placeSelect(f);
  if(id==='date')return `<label class="sr" for="f-date">${ft('date')}</label><input id="f-date" type="date" data-fi="date" value="${f.date}" max="${today()}"><p class="hint">${ft('dateHint')}</p>`;
  if(id==='nums'){const nums=numsFor(f);return `<p class="hint" style="margin:0 0 6px">${ft('numsHint')}</p>${nums.map(([k,r])=>counter(k,r)).join('')}<label class="chk"><input type="checkbox" data-fc="est" ${f.est?'checked':''}>${ft('estimate')}</label>`}
- if(id==='story')return `<label class="sr" for="f-story">${ft('story')}</label><textarea data-fi="story" id="f-story" rows="7" placeholder="${ft('storyHint')}">${esc(f.story)}</textarea>
+ if(id==='story')return `${f.voice?`<div class="ferr" style="margin-bottom:12px">${esc(ft('legacyVoice'))}</div><audio controls src="${esc(f.voice)}" style="width:100%;margin-bottom:12px"></audio>`:''}<label class="sr" for="f-story">${ft('story')}</label><textarea data-fi="story" id="f-story" rows="7" placeholder="${ft('storyHint')}">${esc(f.story)}</textarea>
    <p class="hint" style="margin:14px 0 0">Type only what SR&amp;C needs for the story. It stays in SR&amp;C until a reviewer approves it.</p>`;
  if(id==='photos')return `<p class="hint" style="margin:0 0 12px">${ft('photosHint')}</p>${f.oldPhotos?`<p class="muted" style="margin:0 0 8px">${f.oldPhotos} ${ft('photosSent')}</p>`:''}
    ${f.photos.length?`<div class="thumbs">${f.photos.map((p,i)=>`<span><img src="${p}" alt="Photo ${i+1}"><button data-f="rmphoto" data-k="${i}" aria-label="Remove photo">×</button></span>`).join('')}</div>`:''}

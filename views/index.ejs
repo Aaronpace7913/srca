@@ -1676,7 +1676,13 @@ async function apiSync(manual){
   await mediaReady;
   if(!FIELD_CODE||!U.user||!online()||!S.queue.length||U.syncing)return;U.syncing=true;
   const here=currentScreen()==='field';let sent=0,fix=0,conflicts=0;
-  try{const todo=S.queue.filter(x=>!x.synced);
+  try{
+    /* Older installed versions allowed voice recordings. Keep those recordings on the phone:
+       the worker can play one while fixing the report, but beneficiary audio is never uploaded. */
+    const legacyVoice=S.queue.filter(x=>!x.synced&&x.voice);
+    for(const x of legacyVoice){x.problem=true;x.problemDetail='This recording stays on this phone. Tap the report, play it, and type the story before sending.'}
+    if(legacyVoice.length)save();
+    const todo=S.queue.filter(x=>!x.synced&&!x.voice);
     if(todo.length){const r=await api('POST','/api/field/entries',{entries:todo.slice(0,20).map(({problem,problemDetail,photos,synced,...q})=>({...q,photosPending:(photos||[]).length,photoStart:q.photoStart||0}))});
       const done=new Set([...r.saved,...r.duplicates]),bad=new Set(r.rejected),retry=new Set(r.retry||[]);sent=r.saved.length;fix=r.rejected.length;conflicts=(r.conflicts||[]).length;
       S.queue.forEach(x=>{if(done.has(x.cid)){x.synced=true;x.voice=null;x.problem=false;x.problemDetail=''}else if(bad.has(x.cid)){x.problem=true;x.problemDetail=r.problems?.[x.cid]||''}else if(retry.has(x.cid)){x.problem=false;x.problemDetail=''}});
